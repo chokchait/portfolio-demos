@@ -1,0 +1,825 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- ═══════════════════════ 1. HEAD / BRAND CONFIG ═══════════════════════ -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bloom — Interactive Demo</title>
+<meta name="description" content="Interactive single-file demo of Bloom, a hotel sales proposal and quotation tool. Radial target gauge, proposal pipeline, follow-up queue and a print-ready quote sheet. All data is fictional.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap&subset=thai,latin" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        blush: '#EFE0DC',          // page background — dusty blush
+        shell: '#FCF7F5',          // soft surface hover
+        ink:   '#3B2D33',          // primary text
+        mauve: {
+          50:  '#F7EDF0',
+          100: '#EFDCE3',
+          200: '#D8B6C0',          // light
+          300: '#C98AA0',          // mid
+          400: '#B87284',
+          500: '#A85A70',          // accent
+          600: '#914C60',
+          700: '#763D4E',
+        },
+      },
+      fontFamily: {
+        sans:    ['Sarabun', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        heading: ['Prompt', 'Sarabun', 'ui-sans-serif', 'sans-serif'],
+      },
+      boxShadow: {
+        card: '0 1px 3px 0 rgba(59,45,51,0.06)',
+        glow: '0 8px 24px -8px rgba(168,90,112,0.5)',
+      },
+    }
+  }
+}
+</script>
+<style>
+  [v-cloak]{display:none}
+  ::-webkit-scrollbar{height:8px;width:8px}
+  ::-webkit-scrollbar-thumb{background:#D8B6C0;border-radius:8px}
+  ::-webkit-scrollbar-track{background:transparent}
+
+  /* ── toast + view transitions ── */
+  @keyframes toast-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  .toast-enter-active{animation:toast-in .18s ease-out}
+  .toast-leave-active{transition:opacity .25s ease}
+  .toast-leave-to{opacity:0}
+  @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+  .view-enter-active{animation:rise .22s ease-out}
+
+  /* ── signature motion: drifting petals behind content ── */
+  .petal{position:fixed;border-radius:9999px;pointer-events:none;z-index:0;filter:blur(22px)}
+  .petal-1{width:230px;height:230px;left:-70px;top:12%;background:rgba(216,182,192,.50);animation:drift-a 26s ease-in-out infinite alternate}
+  .petal-2{width:150px;height:150px;right:8%;top:5%;background:rgba(201,138,160,.34);animation:drift-b 22s ease-in-out infinite alternate}
+  .petal-3{width:270px;height:270px;right:-90px;bottom:8%;background:rgba(168,90,112,.20);animation:drift-a 30s ease-in-out infinite alternate-reverse}
+  .petal-4{width:120px;height:120px;left:16%;bottom:5%;background:rgba(201,138,150,.30);animation:drift-b 24s ease-in-out infinite alternate}
+  .petal-5{width:90px;height:90px;left:56%;top:42%;background:rgba(216,182,192,.28);animation:drift-a 20s ease-in-out infinite alternate-reverse}
+  @keyframes drift-a{from{transform:translate(0,0) rotate(0deg)}to{transform:translate(42px,-58px) rotate(24deg)}}
+  @keyframes drift-b{from{transform:translate(0,0) scale(1)}to{transform:translate(-48px,42px) scale(1.14)}}
+  @media (prefers-reduced-motion: reduce){
+    .petal{animation:none!important}
+    .view-enter-active,.toast-enter-active{animation:none!important}
+  }
+
+  /* ── print: the quote sheet prints clean and standalone ── */
+  @page{margin:12mm}
+  @media print{
+    .no-print{display:none!important}
+    body{background:#fff!important}
+    main{padding:0!important}
+    .quote-sheet{border:0!important;box-shadow:none!important;border-radius:0!important;max-width:none!important}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/vue@3.4.38/dist/vue.global.prod.js"></script>
+</head>
+<body class="bg-blush font-sans text-ink antialiased">
+<div id="app" v-cloak class="flex min-h-screen">
+
+  <!-- drifting petal field (decorative, behind everything) -->
+  <div class="no-print" aria-hidden="true">
+    <div class="petal petal-1"></div>
+    <div class="petal petal-2"></div>
+    <div class="petal petal-3"></div>
+    <div class="petal petal-4"></div>
+    <div class="petal petal-5"></div>
+  </div>
+
+  <!-- ═══════════════════════ 2. LAYOUT SHELL ═══════════════════════ -->
+
+  <!-- Desktop sidebar -->
+  <aside class="no-print relative z-10 hidden md:flex md:w-60 shrink-0 flex-col border-r border-mauve-100 bg-white/85 backdrop-blur">
+    <div class="flex items-center gap-3 px-5 pt-6 pb-5">
+      <div class="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-mauve-500 to-mauve-300 text-base text-white shadow-glow">✿</div>
+      <div>
+        <div class="font-heading text-[15px] font-bold leading-tight tracking-wide">BLOOM</div>
+        <div class="text-[11px] font-medium text-mauve-400">Hotel Sales · demo</div>
+      </div>
+    </div>
+    <nav class="mt-1 flex-1 space-y-1 px-3">
+      <button v-for="n in nav" :key="n.id" @click="view = n.id"
+        class="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-[13.5px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mauve-400"
+        :class="view === n.id ? 'bg-mauve-50 text-mauve-600' : 'text-ink/55 hover:bg-shell hover:text-ink'">
+        <span v-html="n.icon" class="shrink-0"></span>{{ n.label }}
+      </button>
+    </nav>
+    <div class="border-t border-mauve-100 p-4">
+      <div class="flex items-center gap-3">
+        <div class="grid h-8 w-8 place-items-center rounded-full bg-mauve-100 text-[11px] font-bold text-mauve-600">MS</div>
+        <div class="min-w-0">
+          <div class="truncate text-[13px] font-semibold">Malai S.</div>
+          <div class="text-[11px] text-ink/45">Sales Manager · Chiang Mai</div>
+        </div>
+      </div>
+      <a href="./index.html" class="mt-3 block rounded-xl border border-mauve-100 px-3 py-1.5 text-center text-[12px] font-medium text-ink/55 transition-colors hover:border-mauve-300 hover:text-mauve-600">← Back to portfolio</a>
+    </div>
+  </aside>
+
+  <!-- Main column -->
+  <div class="relative z-10 flex min-w-0 flex-1 flex-col">
+
+    <!-- Topbar -->
+    <header class="no-print sticky top-0 z-20 flex items-center justify-between border-b border-mauve-100 bg-white/80 px-4 py-3 backdrop-blur md:px-8">
+      <div class="flex items-center gap-3">
+        <div class="grid h-8 w-8 place-items-center rounded-full bg-gradient-to-br from-mauve-500 to-mauve-300 text-sm text-white md:hidden">✿</div>
+        <div>
+          <h1 class="font-heading text-[15px] font-semibold md:text-lg">{{ currentNav.label }}</h1>
+          <p class="hidden text-[12px] text-ink/45 md:block">{{ currentNav.sub }}</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="hidden rounded-full border border-mauve-200 bg-mauve-50 px-2.5 py-1 text-[11px] font-semibold text-mauve-600 sm:block">Interactive demo · fictional data</span>
+        <a href="./index.html" class="rounded-full border border-mauve-200 px-2.5 py-1 text-[11px] font-semibold text-ink/55 transition-colors hover:border-mauve-300 hover:text-mauve-600 md:hidden">Portfolio</a>
+      </div>
+    </header>
+
+    <!-- ═══════════════════════ 3. VIEWS ═══════════════════════ -->
+    <main class="flex-1 px-4 pb-24 pt-5 md:px-8 md:pb-10">
+
+      <!-- ── Dashboard ── -->
+      <section v-if="view === 'dashboard'" class="view-enter-active mx-auto max-w-5xl space-y-5">
+
+        <div class="grid gap-4 lg:grid-cols-5">
+          <!-- July target gauge -->
+          <div class="rounded-2xl border border-mauve-100 bg-white p-5 shadow-card md:p-6 lg:col-span-3">
+            <div class="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-mauve-500">July target</div>
+            <div class="mt-4 flex flex-col items-center gap-5 sm:flex-row sm:gap-8">
+              <radial-gauge :won="wonRevenue" :target="target"></radial-gauge>
+              <div class="text-center sm:text-left">
+                <div class="font-heading text-2xl font-bold leading-tight md:text-3xl">{{ thb(wonRevenue) }} <span class="text-ink/40">won</span></div>
+                <p class="mt-1 text-[13px] text-ink/55">of {{ thb(target) }} monthly target across all properties</p>
+                <p class="mt-3 inline-block rounded-full bg-mauve-50 px-3 py-1 text-[12px] font-semibold text-mauve-600">{{ thb(target - wonRevenue) }} to bloom before 31 Jul 🌸</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent wins -->
+          <div class="rounded-2xl border border-mauve-100 bg-white p-5 shadow-card md:p-6 lg:col-span-2">
+            <div class="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-mauve-500">Recent wins</div>
+            <ol class="mt-4 space-y-3">
+              <li v-for="w in recentWins" :key="w.hotel + w.date" class="flex items-start justify-between gap-3 rounded-xl border border-mauve-100/70 bg-shell/60 px-3.5 py-3">
+                <div class="min-w-0">
+                  <div class="truncate text-[13px] font-semibold">{{ w.hotel }}</div>
+                  <div class="truncate text-[11.5px] text-ink/45">{{ w.event }}</div>
+                </div>
+                <div class="shrink-0 text-right">
+                  <div class="text-[13px] font-bold text-emerald-700">{{ thb(w.total) }}</div>
+                  <div class="text-[11px] text-ink/40">{{ w.date }}</div>
+                </div>
+              </li>
+              <li v-if="recentWins.length === 0" class="rounded-xl border border-dashed border-mauve-200 px-3 py-6 text-center text-[12px] text-ink/45">
+                No wins yet this month — the garden is still growing.
+              </li>
+            </ol>
+          </div>
+        </div>
+
+        <!-- Stat row -->
+        <div class="grid grid-cols-3 gap-3">
+          <div v-for="s in statRow" :key="s.label" class="rounded-2xl border border-mauve-100 bg-white p-4 shadow-card">
+            <div class="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-mauve-500">{{ s.label }}</div>
+            <div class="mt-1.5 font-heading text-xl font-bold md:text-2xl">{{ s.value }}</div>
+            <div class="mt-0.5 text-[11px] text-ink/45">{{ s.sub }}</div>
+          </div>
+        </div>
+
+        <!-- Per-status count bars -->
+        <div class="rounded-2xl border border-mauve-100 bg-white p-5 shadow-card md:p-6">
+          <div class="mb-4 flex items-center justify-between">
+            <div class="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-mauve-500">Pipeline by status</div>
+            <span class="text-[11px] font-medium text-ink/45">{{ proposals.length }} live proposals</span>
+          </div>
+          <div class="space-y-2.5">
+            <div v-for="s in statusCounts" :key="s.label" class="flex items-center gap-3">
+              <span class="w-24 shrink-0 text-[12px] font-semibold text-ink/60">{{ s.label }}</span>
+              <div class="h-2.5 flex-1 overflow-hidden rounded-full bg-mauve-50">
+                <div class="h-full rounded-full transition-all duration-500" :class="statusBar[s.label]"
+                  :style="{ width: (s.count / maxStatusCount * 100) + '%' }"></div>
+              </div>
+              <span class="w-6 shrink-0 text-right text-[12px] font-bold">{{ s.count }}</span>
+            </div>
+          </div>
+          <p class="mt-4 border-t border-mauve-100 pt-3 text-[12px] text-ink/45">Counts update live as proposals move — try the Proposals tab.</p>
+        </div>
+      </section>
+
+      <!-- ── Proposals ── -->
+      <section v-if="view === 'proposals'" class="view-enter-active mx-auto max-w-5xl">
+
+        <!-- filter chips -->
+        <div class="mb-4 flex flex-wrap items-center gap-2">
+          <button v-for="c in chips" :key="c" @click="filter = c"
+            class="rounded-full px-3.5 py-1.5 text-[12px] font-semibold transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mauve-400"
+            :class="filter === c
+              ? 'bg-gradient-to-r from-[#A85A70] to-[#C98A96] text-white shadow-[0_8px_24px_-8px_rgba(168,90,112,0.5)]'
+              : 'border border-mauve-200 bg-white/70 text-ink/55 hover:border-mauve-300 hover:text-ink'">
+            {{ c }}<span v-if="c !== 'All'" class="ml-1.5 opacity-70">{{ countFor(c) }}</span>
+          </button>
+        </div>
+
+        <!-- proposal rows -->
+        <div class="space-y-2.5">
+          <div v-for="p in filteredProposals" :key="p.id" @click="openProposal(p)"
+            class="cursor-pointer rounded-2xl border border-mauve-100 bg-white p-4 shadow-card transition-colors hover:bg-shell md:px-5">
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <div class="min-w-0 flex-1 basis-52">
+                <div class="flex items-center gap-2">
+                  <span class="truncate text-[13.5px] font-semibold">{{ p.hotel }}</span>
+                  <span class="hidden shrink-0 text-[11px] text-ink/40 sm:inline">{{ p.city }}</span>
+                </div>
+                <div class="mt-0.5 truncate text-[11.5px] text-ink/45">{{ p.event }} · {{ p.contact }}</div>
+              </div>
+              <div class="text-[13.5px] font-bold">{{ thb(grandOf(p)) }}</div>
+              <span class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold" :class="statusPill[p.status]">{{ p.status }}</span>
+              <span class="text-[11px] text-ink/40">touched {{ touchLabel(p.days) }}</span>
+              <button @click.stop="openQuote(p)"
+                class="ml-auto rounded-full border border-mauve-200 px-3 py-1.5 text-[12px] font-semibold text-mauve-600 transition-colors hover:border-mauve-400 hover:bg-mauve-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mauve-400">
+                Open quote →
+              </button>
+            </div>
+          </div>
+
+          <!-- empty state -->
+          <div v-if="filteredProposals.length === 0" class="rounded-2xl border border-dashed border-mauve-200 bg-white/50 px-4 py-12 text-center">
+            <div class="text-2xl">🌸</div>
+            <p class="mt-2 text-[13.5px] font-semibold">No {{ filter.toLowerCase() }} proposals right now</p>
+            <p class="mt-1 text-[12.5px] text-ink/50">When a proposal reaches this status it will appear here.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Follow-ups ── -->
+      <section v-if="view === 'followups'" class="view-enter-active mx-auto max-w-3xl space-y-6">
+
+        <!-- Overdue -->
+        <div>
+          <div class="mb-2.5 flex items-center gap-2">
+            <span class="h-2 w-2 rounded-full bg-rose-500"></span>
+            <h2 class="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-ink/60">Overdue</h2>
+            <span class="rounded-full bg-rose-100 px-1.5 text-[10.5px] font-bold text-rose-700">{{ overdueList.length }}</span>
+          </div>
+          <div class="space-y-2">
+            <div v-for="f in overdueList" :key="f.id" class="rounded-2xl border border-mauve-100 bg-white p-4 shadow-card">
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <div class="min-w-0 flex-1 basis-48">
+                  <div class="text-[13.5px] font-semibold">{{ f.hotel }}</div>
+                  <div class="mt-0.5 text-[12.5px] text-ink/55">{{ f.note }}</div>
+                </div>
+                <span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold" :class="badgeClass[f.bucket]">{{ f.badge }}</span>
+                <div class="flex gap-2">
+                  <button @click="markDone(f.id)" class="rounded-full border border-emerald-200 px-3 py-1.5 text-[12px] font-semibold text-emerald-700 transition-colors hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500">Mark done</button>
+                  <button @click="snoozeFu(f.id)" class="rounded-full border border-mauve-200 px-3 py-1.5 text-[12px] font-semibold text-mauve-600 transition-colors hover:bg-mauve-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mauve-400">Snooze 3d</button>
+                </div>
+              </div>
+            </div>
+            <div v-if="overdueList.length === 0" class="rounded-2xl border border-dashed border-mauve-200 bg-white/50 px-4 py-8 text-center">
+              <div class="text-xl">🌷</div>
+              <p class="mt-1.5 text-[13px] font-semibold">Nothing overdue. Enjoy the calm 🌷</p>
+              <p class="mt-0.5 text-[12px] text-ink/50">Every reminder is handled — a rare and lovely sight.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Due today -->
+        <div>
+          <div class="mb-2.5 flex items-center gap-2">
+            <span class="h-2 w-2 rounded-full bg-amber-400"></span>
+            <h2 class="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-ink/60">Due today</h2>
+            <span class="rounded-full bg-amber-100 px-1.5 text-[10.5px] font-bold text-amber-800">{{ todayList.length }}</span>
+          </div>
+          <div class="space-y-2">
+            <div v-for="f in todayList" :key="f.id" class="rounded-2xl border border-mauve-100 bg-white p-4 shadow-card">
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <div class="min-w-0 flex-1 basis-48">
+                  <div class="text-[13.5px] font-semibold">{{ f.hotel }}</div>
+                  <div class="mt-0.5 text-[12.5px] text-ink/55">{{ f.note }}</div>
+                </div>
+                <span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold" :class="badgeClass[f.bucket]">{{ f.badge }}</span>
+                <div class="flex gap-2">
+                  <button @click="markDone(f.id)" class="rounded-full border border-emerald-200 px-3 py-1.5 text-[12px] font-semibold text-emerald-700 transition-colors hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500">Mark done</button>
+                  <button @click="snoozeFu(f.id)" class="rounded-full border border-mauve-200 px-3 py-1.5 text-[12px] font-semibold text-mauve-600 transition-colors hover:bg-mauve-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mauve-400">Snooze 3d</button>
+                </div>
+              </div>
+            </div>
+            <div v-if="todayList.length === 0" class="rounded-2xl border border-dashed border-mauve-200 bg-white/50 px-4 py-6 text-center text-[12.5px] text-ink/50">
+              Nothing due today — a good day to draft something new.
+            </div>
+          </div>
+        </div>
+
+        <!-- This week -->
+        <div>
+          <div class="mb-2.5 flex items-center gap-2">
+            <span class="h-2 w-2 rounded-full bg-mauve-300"></span>
+            <h2 class="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-ink/60">This week</h2>
+            <span class="rounded-full bg-mauve-100 px-1.5 text-[10.5px] font-bold text-mauve-600">{{ weekList.length }}</span>
+          </div>
+          <div class="space-y-2">
+            <div v-for="f in weekList" :key="f.id" class="rounded-2xl border border-mauve-100 bg-white p-4 shadow-card">
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <div class="min-w-0 flex-1 basis-48">
+                  <div class="text-[13.5px] font-semibold">{{ f.hotel }}</div>
+                  <div class="mt-0.5 text-[12.5px] text-ink/55">{{ f.note }}</div>
+                </div>
+                <span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold" :class="badgeClass[f.bucket]">{{ f.badge }}</span>
+                <div class="flex gap-2">
+                  <button @click="markDone(f.id)" class="rounded-full border border-emerald-200 px-3 py-1.5 text-[12px] font-semibold text-emerald-700 transition-colors hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500">Mark done</button>
+                </div>
+              </div>
+            </div>
+            <div v-if="weekList.length === 0" class="rounded-2xl border border-dashed border-mauve-200 bg-white/50 px-4 py-6 text-center text-[12.5px] text-ink/50">
+              A quiet week ahead — snoozed items land here.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Quote preview ── -->
+      <section v-if="view === 'quote'" class="view-enter-active mx-auto max-w-[760px]">
+
+        <!-- controls (hidden in print) -->
+        <div class="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-mauve-500">Quote preview</div>
+            <p class="mt-0.5 text-[12.5px] text-ink/55">Viewing {{ activeQuote.quoteNo }} for {{ activeQuote.hotel }} — open others from Proposals.</p>
+          </div>
+          <button @click="printQuote"
+            class="rounded-full bg-gradient-to-r from-[#A85A70] to-[#C98A96] px-5 py-2 text-[13px] font-semibold text-white shadow-[0_8px_24px_-8px_rgba(168,90,112,0.5)] transition-transform hover:scale-[1.02] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mauve-500">
+            Print / Save PDF
+          </button>
+        </div>
+
+        <!-- A4-style sheet -->
+        <div class="quote-sheet mx-auto max-w-[720px] rounded-2xl border border-mauve-100 bg-white p-6 shadow-card md:p-12">
+
+          <!-- letterhead -->
+          <div class="flex flex-wrap items-start justify-between gap-4 border-b-2 border-mauve-500 pb-5">
+            <div class="flex items-center gap-3">
+              <div class="grid h-10 w-10 place-items-center rounded-full bg-gradient-to-br from-mauve-500 to-mauve-300 text-lg text-white">✿</div>
+              <div>
+                <div class="font-heading text-lg font-bold tracking-[0.22em]">BLOOM</div>
+                <div class="text-[11px] font-medium uppercase tracking-[0.18em] text-mauve-500">Hotel Sales</div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="font-heading text-[15px] font-semibold">Quotation {{ activeQuote.quoteNo }}</div>
+              <div class="mt-0.5 text-[12px] text-ink/50">Issued 10 July 2026 · valid 30 days</div>
+            </div>
+          </div>
+
+          <!-- prepared for -->
+          <div class="mt-6 grid gap-4 sm:grid-cols-2">
+            <div>
+              <div class="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-mauve-500">Prepared for</div>
+              <div class="mt-1.5 text-[14px] font-semibold">{{ activeQuote.hotel }}</div>
+              <div class="text-[12.5px] text-ink/55">{{ activeQuote.city }}, Thailand</div>
+              <div class="mt-1 text-[12.5px] text-ink/55">Attn: {{ activeQuote.contact }}</div>
+            </div>
+            <div class="sm:text-right">
+              <div class="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-mauve-500">Engagement</div>
+              <div class="mt-1.5 text-[13px] font-medium">{{ activeQuote.event }}</div>
+              <div class="mt-1 text-[12.5px] text-ink/55">Prepared by Malai Srisuk, Sales Manager</div>
+            </div>
+          </div>
+
+          <!-- line items -->
+          <div class="mt-7 overflow-x-auto">
+            <table class="w-full min-w-[480px] text-left">
+              <thead>
+                <tr class="border-b border-mauve-200 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-ink/45">
+                  <th class="py-2.5 pr-3">Description</th>
+                  <th class="py-2.5 pr-3">Qty</th>
+                  <th class="py-2.5 pr-3 text-right">Unit price</th>
+                  <th class="py-2.5 text-right">Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="it in activeQuote.items" :key="it.desc" class="border-b border-mauve-100/70 text-[13px]">
+                  <td class="py-3 pr-3">
+                    <div class="font-semibold">{{ it.desc }}</div>
+                    <div class="text-[11.5px] text-ink/45">{{ it.detail }}</div>
+                  </td>
+                  <td class="py-3 pr-3 whitespace-nowrap text-ink/70">{{ it.qty }} {{ it.unitLabel }}</td>
+                  <td class="py-3 pr-3 text-right text-ink/70">{{ thb(it.unit) }}</td>
+                  <td class="py-3 text-right font-semibold">{{ thb(it.qty * it.unit) }}</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr class="text-[13px]">
+                  <td colspan="3" class="pt-4 text-right text-ink/55">Subtotal</td>
+                  <td class="pt-4 text-right font-semibold">{{ thb(quoteTotals.sub) }}</td>
+                </tr>
+                <tr class="text-[13px]">
+                  <td colspan="3" class="pt-1.5 text-right text-ink/55">VAT 7%</td>
+                  <td class="pt-1.5 text-right font-semibold">{{ thb(quoteTotals.vat) }}</td>
+                </tr>
+                <tr>
+                  <td colspan="3" class="pt-3 text-right font-heading text-[14px] font-bold uppercase tracking-[0.12em] text-mauve-600">Total</td>
+                  <td class="pt-3 text-right font-heading text-[17px] font-bold text-mauve-600">{{ thb(quoteTotals.grand) }}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+
+          <!-- payment terms -->
+          <div class="mt-8 rounded-xl bg-shell p-4">
+            <div class="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-mauve-500">Payment terms</div>
+            <p class="mt-1.5 text-[12.5px] leading-relaxed text-ink/65">
+              A 50% deposit confirms the booking and is due within 7 days of acceptance; the balance is due
+              14 days before the event date. Rates are quoted in Thai Baht, include service charge, and exclude
+              items billed on consumption. This quotation is valid for 30 days from the issue date and is subject
+              to availability at the time of confirmation.
+            </p>
+          </div>
+
+          <!-- signatures -->
+          <div class="mt-10 grid gap-8 sm:grid-cols-2">
+            <div>
+              <div class="h-10 border-b border-ink/30"></div>
+              <div class="mt-2 text-[12.5px] font-semibold">Malai Srisuk</div>
+              <div class="text-[11.5px] text-ink/50">Sales Manager · BLOOM Hotel Sales</div>
+            </div>
+            <div>
+              <div class="h-10 border-b border-ink/30"></div>
+              <div class="mt-2 text-[12.5px] font-semibold">Accepted by {{ activeQuote.contact }}</div>
+              <div class="text-[11.5px] text-ink/50">{{ activeQuote.hotel }} · name, signature & date</div>
+            </div>
+          </div>
+
+          <!-- sheet footer -->
+          <p class="mt-10 border-t border-mauve-100 pt-4 text-center text-[11px] text-ink/40">
+            BLOOM · Hotel Sales — 88 Charoen Road, Chiang Mai 50100 · hello@bloomsales.example · +66 53 555 019
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Mobile bottom tab bar -->
+    <nav class="no-print fixed inset-x-0 bottom-0 z-30 flex border-t border-mauve-100 bg-white/95 backdrop-blur md:hidden">
+      <button v-for="n in nav" :key="n.id" @click="view = n.id"
+        class="flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[10.5px] font-semibold transition-colors"
+        :class="view === n.id ? 'text-mauve-600' : 'text-ink/40'">
+        <span v-html="n.icon"></span>{{ n.label }}
+      </button>
+    </nav>
+  </div>
+
+  <!-- ═══════════════════════ 4. MODALS + TOASTS ═══════════════════════ -->
+
+  <div v-if="modal" class="no-print fixed inset-0 z-40 grid place-items-center bg-ink/40 p-4 backdrop-blur-[2px]" @click.self="modal = null">
+
+    <!-- Proposal detail -->
+    <div v-if="modal.type === 'proposal'" class="w-full max-w-lg rounded-2xl bg-white p-5 shadow-2xl md:p-6">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <h3 class="font-heading text-[17px] font-bold">{{ modal.payload.hotel }}</h3>
+            <span class="rounded-full px-2 py-0.5 text-[11px] font-semibold" :class="statusPill[modal.payload.status]">{{ modal.payload.status }}</span>
+          </div>
+          <p class="mt-0.5 text-[12.5px] text-ink/45">{{ modal.payload.city }} · {{ modal.payload.event }}</p>
+        </div>
+        <button @click="modal = null" class="rounded-lg p-1.5 text-ink/40 transition-colors hover:bg-shell hover:text-ink" aria-label="Close">✕</button>
+      </div>
+
+      <div class="mt-4 grid grid-cols-2 gap-3">
+        <div class="rounded-xl bg-shell p-3">
+          <div class="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-mauve-500">Quote total</div>
+          <div class="mt-0.5 text-[15px] font-bold">{{ thb(grandOf(modal.payload)) }}</div>
+        </div>
+        <div class="rounded-xl bg-shell p-3">
+          <div class="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-mauve-500">Last touch</div>
+          <div class="mt-0.5 text-[15px] font-bold">{{ touchLabel(modal.payload.days) }}</div>
+        </div>
+      </div>
+
+      <div class="mt-4 rounded-xl border border-mauve-100 p-3">
+        <div class="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-mauve-500">Contact</div>
+        <div class="mt-1.5 text-[13px] font-semibold">{{ modal.payload.contact }}</div>
+        <div class="text-[12px] text-ink/50">Quotation {{ modal.payload.quoteNo }} · issued 10 July 2026</div>
+      </div>
+
+      <div class="mt-4">
+        <div class="mb-2 text-[10.5px] font-semibold uppercase tracking-[0.18em] text-mauve-500">Line items</div>
+        <ul class="space-y-1.5">
+          <li v-for="it in modal.payload.items" :key="it.desc" class="flex items-baseline justify-between gap-3 text-[12.5px]">
+            <span class="text-ink/65">{{ it.desc }} · {{ it.qty }} {{ it.unitLabel }}</span>
+            <span class="font-semibold">{{ thb(it.qty * it.unit) }}</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="mt-5 flex justify-end gap-2">
+        <button @click="modal = null" class="rounded-full px-3.5 py-2 text-[13px] font-semibold text-ink/55 transition-colors hover:bg-shell">Close</button>
+        <button @click="openQuote(modal.payload)"
+          class="rounded-full bg-gradient-to-r from-[#A85A70] to-[#C98A96] px-4 py-2 text-[13px] font-semibold text-white shadow-[0_8px_24px_-8px_rgba(168,90,112,0.5)] transition-transform hover:scale-[1.02]">
+          Open quote →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toasts -->
+  <div class="no-print pointer-events-none fixed bottom-20 right-4 z-50 flex flex-col items-end gap-2 md:bottom-6">
+    <transition-group name="toast">
+      <div v-for="t in toasts" :key="t.id"
+        class="toast-enter-active flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-[12.5px] font-semibold text-white shadow-lg"
+        :class="t.kind === 'success' ? 'bg-ink' : 'bg-rose-600'">
+        <span v-if="t.kind === 'success'" class="text-mauve-200">✿</span><span v-else>!</span>{{ t.msg }}
+      </div>
+    </transition-group>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════ 5. DATA (all fictional) ═══════════════════════
+
+const PROPOSALS = [
+  {
+    id: 1, hotel: 'The Lanna Riverside', city: 'Chiang Mai', contact: 'Khun Nan',
+    status: 'Negotiating', days: 2, quoteNo: 'BLM-2026-041', event: 'MICE retreat · 12–14 Nov 2026',
+    items: [
+      { desc: 'Deluxe Room',            detail: 'River wing · breakfast for two',            qty: 40, unitLabel: 'room-nights', unit: 3200 },
+      { desc: 'Garden Banquet Package', detail: 'Dinner for 120 · stage, florals & sound',   qty: 1,  unitLabel: 'package',     unit: 180000 },
+      { desc: 'Spa Credit Bundle',      detail: 'Redeemable at Sala Spa during stay',        qty: 20, unitLabel: 'vouchers',    unit: 1500 },
+    ],
+  },
+  {
+    id: 2, hotel: 'Azure Sands Resort', city: 'Krabi', contact: 'Khun Beam',
+    status: 'Sent', days: 5, quoteNo: 'BLM-2026-038', event: 'Incentive trip · 9–12 Oct 2026',
+    items: [
+      { desc: 'Sea View Deluxe',          detail: 'High floor · late checkout included',     qty: 60, unitLabel: 'room-nights', unit: 4100 },
+      { desc: 'Beachfront BBQ Dinner',    detail: 'Two evenings · live seafood station',     qty: 2,  unitLabel: 'nights',      unit: 95000 },
+      { desc: 'Airport Transfer Package', detail: 'Round trip · shared minivan, 30 pax',     qty: 30, unitLabel: 'pax',         unit: 1200 },
+    ],
+  },
+  {
+    id: 3, hotel: 'Siam Orchid Hotel', city: 'Bangkok', contact: 'Khun Prae',
+    status: 'Won', wonDate: 'Jul 8', days: 1, quoteNo: 'BLM-2026-032', event: 'Annual gala · 21 Aug 2026',
+    items: [
+      { desc: 'Grand Ballroom · Full Day', detail: 'Setup day + event day · AV included',    qty: 2,  unitLabel: 'days',        unit: 220000 },
+      { desc: 'Executive Room Block',      detail: 'Guaranteed allotment · gala rate',       qty: 80, unitLabel: 'room-nights', unit: 3800 },
+      { desc: 'Welcome Cocktail Hour',     detail: 'Sparkling & canapés for 150 guests',     qty: 1,  unitLabel: 'event',       unit: 68000 },
+    ],
+  },
+  {
+    id: 4, hotel: 'Palm Breeze Villa', city: 'Samui', contact: 'Khun Fah',
+    status: 'Draft', days: 1, quoteNo: 'BLM-2026-043', event: 'Wellness escape · Sep 2026',
+    items: [
+      { desc: 'Pool Villa',           detail: 'Private plunge pool · garden view',           qty: 24, unitLabel: 'villa-nights', unit: 7500 },
+      { desc: 'Sunset Cruise Add-on', detail: 'Catamaran · drinks & light bites',            qty: 12, unitLabel: 'seats',        unit: 2800 },
+    ],
+  },
+  {
+    id: 5, hotel: 'Mountain Dew Retreat', city: 'Khao Yai', contact: 'Khun Mek',
+    status: 'Sent', days: 7, quoteNo: 'BLM-2026-039', event: 'Team offsite · 3–5 Oct 2026',
+    items: [
+      { desc: 'Hillside Cabin',           detail: 'Twin share · mountain breakfast',         qty: 30, unitLabel: 'room-nights', unit: 2900 },
+      { desc: 'Ropes Course · Full Team', detail: 'Certified facilitators · half day',       qty: 1,  unitLabel: 'session',     unit: 55000 },
+      { desc: 'Farm-to-table Dinner',     detail: 'Two evenings · own-farm produce',         qty: 2,  unitLabel: 'nights',      unit: 32000 },
+    ],
+  },
+  {
+    id: 6, hotel: 'Coral Bay Suites', city: 'Phuket', contact: 'Khun Ploy',
+    status: 'Negotiating', days: 4, quoteNo: 'BLM-2026-040', event: 'Product launch · 28 Nov 2026',
+    items: [
+      { desc: 'Ocean Suite',          detail: 'Corner suites · club lounge access',          qty: 45, unitLabel: 'room-nights', unit: 5200 },
+      { desc: 'Rooftop Reception',    detail: 'Canapés & free flow for 90 · 3 hours',        qty: 1,  unitLabel: 'event',       unit: 120000 },
+      { desc: 'Dive Excursion Pack',  detail: 'Two-tank dive · gear & boat included',        qty: 16, unitLabel: 'divers',      unit: 3500 },
+    ],
+  },
+  {
+    id: 7, hotel: 'The Lanna Riverside', city: 'Chiang Mai', contact: 'Khun Golf',
+    status: 'Won', wonDate: 'Jul 5', days: 3, quoteNo: 'BLM-2026-029', event: 'Riverside wedding · 14 Feb 2027',
+    items: [
+      { desc: 'Riverside Lawn Wedding', detail: 'Ceremony + dinner for 100 · full styling',  qty: 1,  unitLabel: 'package',     unit: 326000 },
+      { desc: 'Deluxe Room Block',      detail: 'Wedding-party rate · river wing',           qty: 30, unitLabel: 'room-nights', unit: 3400 },
+    ],
+  },
+  {
+    id: 8, hotel: 'Azure Sands Resort', city: 'Krabi', contact: 'Khun Ice',
+    status: 'Draft', days: 1, quoteNo: 'BLM-2026-044', event: 'Family reunion · Dec 2026',
+    items: [
+      { desc: 'Junior Suite',          detail: 'Connecting rooms available',                 qty: 20, unitLabel: 'room-nights', unit: 4800 },
+      { desc: 'Kids Club Day Pass',    detail: 'Ages 4–12 · lunch included',                 qty: 24, unitLabel: 'passes',      unit: 900 },
+      { desc: 'Family Buffet Credits', detail: 'Redeemable at Sands Terrace',                qty: 40, unitLabel: 'credits',     unit: 1600 },
+    ],
+  },
+  {
+    id: 9, hotel: 'Mountain Dew Retreat', city: 'Khao Yai', contact: 'Khun Tar',
+    status: 'Lost', days: 12, quoteNo: 'BLM-2026-035', event: 'Sales kickoff · Sep 2026',
+    items: [
+      { desc: 'Retreat Hall · Half Day', detail: 'Projector, PA & breakout corner',          qty: 3,  unitLabel: 'sessions',    unit: 28000 },
+      { desc: 'Standard Room',           detail: 'Garden wing · breakfast included',         qty: 40, unitLabel: 'room-nights', unit: 2400 },
+    ],
+  },
+  {
+    id: 10, hotel: 'Coral Bay Suites', city: 'Phuket', contact: 'Khun June',
+    status: 'Sent', days: 3, quoteNo: 'BLM-2026-042', event: 'Agency fam trip · Aug 2026',
+    items: [
+      { desc: 'Deluxe Sea View',      detail: 'Fam-trip rate · welcome amenities',           qty: 36, unitLabel: 'room-nights', unit: 4300 },
+      { desc: 'Longtail Island Hop',  detail: 'Full day · lunch on Bamboo Island',           qty: 20, unitLabel: 'seats',       unit: 2200 },
+      { desc: 'Spa Morning Ritual',   detail: '60-min massage · herbal compress',            qty: 12, unitLabel: 'sessions',    unit: 1900 },
+    ],
+  },
+];
+
+const FOLLOWUPS = [
+  { id: 1, hotel: 'The Lanna Riverside', note: 'Waiting on GM sign-off for the banquet quote',        bucket: 'overdue', badge: '3d overdue' },
+  { id: 2, hotel: 'Coral Bay Suites',    note: 'Resend rooftop reception floor plan to Khun Ploy',    bucket: 'overdue', badge: '2d overdue' },
+  { id: 3, hotel: 'Azure Sands Resort',  note: 'Chase PO number from procurement',                    bucket: 'overdue', badge: '1d overdue' },
+  { id: 4, hotel: 'Mountain Dew Retreat',note: 'Confirm ropes-course vendor availability',            bucket: 'today',   badge: 'Due today' },
+  { id: 5, hotel: 'Palm Breeze Villa',   note: 'Send revised pool-villa rates before Khun Fah flies', bucket: 'today',   badge: 'Due today' },
+  { id: 6, hotel: 'Coral Bay Suites',    note: 'Resend banquet menu with the vegetarian set',         bucket: 'week',    badge: 'Mon 13 Jul' },
+  { id: 7, hotel: 'Siam Orchid Hotel',   note: 'Book ballroom AV walkthrough with the events team',   bucket: 'week',    badge: 'Tue 14 Jul' },
+];
+
+const STAT_ROW = [
+  { label: 'Proposals sent', value: '14',    sub: 'this month, all properties' },
+  { label: 'Win rate',       value: '36%',   sub: 'rolling 90 days' },
+  { label: 'Avg deal',       value: '฿410k', sub: 'accepted quotes' },
+];
+
+const JULY_TARGET = 2000000;
+
+// ═══════════════════════ 6. APP ═══════════════════════
+const { createApp, ref, computed, onMounted } = Vue;
+
+const ICONS = {
+  home:    '<svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 22V12h6v10"/></svg>',
+  file:    '<svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h6"/></svg>',
+  bell:    '<svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',
+  receipt: '<svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8M8 11h8M12 15h4"/></svg>',
+};
+
+const app = createApp({
+  setup() {
+    const nav = [
+      { id: 'dashboard', label: 'Dashboard',  sub: 'July pipeline at a glance',            icon: ICONS.home },
+      { id: 'proposals', label: 'Proposals',  sub: 'Every quote, from draft to signed',    icon: ICONS.file },
+      { id: 'followups', label: 'Follow-ups', sub: 'Touchpoints that keep deals warm',     icon: ICONS.bell },
+      { id: 'quote',     label: 'Quote',      sub: 'Client-ready quotation preview',       icon: ICONS.receipt },
+    ];
+    const view = ref('dashboard');
+    const currentNav = computed(() => nav.find(n => n.id === view.value));
+
+    const proposals = ref(PROPOSALS);
+    const followups = ref(FOLLOWUPS);
+    const filter = ref('All');
+    const modal = ref(null);
+    const toasts = ref([]);
+    let toastSeq = 0;
+
+    // default quote = the Negotiating proposal BLM-2026-041 (The Lanna Riverside)
+    const activeQuoteId = ref(1);
+
+    // ── formatters / helpers ──
+    const thb = n => new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB', maximumFractionDigits: 0 }).format(n);
+    const touchLabel = d => d === 0 ? 'today' : d + 'd ago';
+    const totalsOf = items => {
+      const sub = items.reduce((s, it) => s + it.qty * it.unit, 0);
+      const vat = Math.round(sub * 0.07);
+      return { sub, vat, grand: sub + vat };
+    };
+    const grandOf = p => totalsOf(p.items).grand;
+
+    // literal Tailwind class maps — never string-concatenated
+    const statusPill = {
+      'Draft':       'bg-stone-100 text-stone-600',
+      'Sent':        'bg-sky-100 text-sky-700',
+      'Negotiating': 'bg-amber-100 text-amber-800',
+      'Won':         'bg-emerald-100 text-emerald-700',
+      'Lost':        'bg-rose-100 text-rose-600',
+    };
+    const statusBar = {
+      'Draft':       'bg-stone-300',
+      'Sent':        'bg-sky-400',
+      'Negotiating': 'bg-amber-400',
+      'Won':         'bg-emerald-400',
+      'Lost':        'bg-rose-300',
+    };
+    const badgeClass = {
+      'overdue': 'bg-rose-100 text-rose-700',
+      'today':   'bg-amber-100 text-amber-800',
+      'week':    'bg-mauve-100 text-mauve-600',
+    };
+
+    // ── proposals ──
+    const STATUSES = ['Draft', 'Sent', 'Negotiating', 'Won', 'Lost'];
+    const chips = ['All', ...STATUSES];
+    const countFor = s => proposals.value.filter(p => p.status === s).length;
+    const filteredProposals = computed(() =>
+      filter.value === 'All' ? proposals.value : proposals.value.filter(p => p.status === filter.value)
+    );
+    const statusCounts = computed(() => STATUSES.map(s => ({ label: s, count: countFor(s) })));
+    const maxStatusCount = computed(() => Math.max(...statusCounts.value.map(s => s.count), 1));
+
+    // ── dashboard ──
+    const target = JULY_TARGET;
+    const wonRevenue = computed(() =>
+      proposals.value.filter(p => p.status === 'Won').reduce((s, p) => s + totalsOf(p.items).sub, 0)
+    );
+    const recentWins = computed(() =>
+      proposals.value.filter(p => p.status === 'Won')
+        .map(p => ({ hotel: p.hotel, event: p.event, total: grandOf(p), date: p.wonDate }))
+    );
+
+    // ── quote ──
+    const activeQuote = computed(() =>
+      proposals.value.find(p => p.id === activeQuoteId.value) || proposals.value[0]
+    );
+    const quoteTotals = computed(() => totalsOf(activeQuote.value.items));
+    const printQuote = () => window.print();
+
+    // ── follow-up buckets ──
+    const overdueList = computed(() => followups.value.filter(f => f.bucket === 'overdue'));
+    const todayList = computed(() => followups.value.filter(f => f.bucket === 'today'));
+    const weekList = computed(() => followups.value.filter(f => f.bucket === 'week'));
+
+    // ── toast ──
+    const toast = (msg, kind = 'success') => {
+      const id = ++toastSeq;
+      toasts.value.push({ id, msg, kind });
+      setTimeout(() => { toasts.value = toasts.value.filter(t => t.id !== id); }, 2600);
+    };
+
+    // ── actions ──
+    const openProposal = p => { modal.value = { type: 'proposal', payload: p }; };
+    const openQuote = p => {
+      activeQuoteId.value = p.id;
+      modal.value = null;
+      view.value = 'quote';
+      toast(`Quote ${p.quoteNo} loaded — ${p.hotel}`);
+    };
+    const markDone = id => {
+      followups.value = followups.value.filter(f => f.id !== id);
+      toast('Follow-up done — nice pace 🌸');
+    };
+    const snoozeFu = id => {
+      followups.value = followups.value.map(f =>
+        f.id === id ? { ...f, bucket: 'week', badge: 'Snoozed · Mon 13 Jul' } : f
+      );
+      toast('Snoozed 3 days — back on Monday 🌱');
+    };
+
+    onMounted(() => {
+      window.addEventListener('keydown', e => { if (e.key === 'Escape') modal.value = null; });
+    });
+
+    return {
+      nav, view, currentNav, proposals, followups, filter, modal, toasts,
+      chips, countFor, filteredProposals, statusCounts, maxStatusCount,
+      statRow: STAT_ROW, target, wonRevenue, recentWins,
+      activeQuote, quoteTotals, printQuote,
+      overdueList, todayList, weekList,
+      thb, touchLabel, grandOf, statusPill, statusBar, badgeClass,
+      toast, openProposal, openQuote, markDone, snoozeFu,
+    };
+  },
+});
+
+// Radial target gauge (string template avoids in-DOM case pitfalls)
+app.component('radial-gauge', {
+  props: {
+    won:    { type: Number, required: true },
+    target: { type: Number, required: true },
+  },
+  computed: {
+    pct()  { return this.target > 0 ? Math.min(100, Math.round(this.won / this.target * 100)) : 0; },
+    circ() { return 2 * Math.PI * 78; },
+    offset() { return this.circ * (1 - Math.min(1, this.target > 0 ? this.won / this.target : 0)); },
+  },
+  template: `
+    <div class="relative h-[180px] w-[180px] shrink-0">
+      <svg width="180" height="180" viewBox="0 0 180 180" class="-rotate-90" role="img" aria-label="Progress toward July sales target">
+        <defs>
+          <linearGradient id="bloom-gauge-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#A85A70"></stop>
+            <stop offset="100%" stop-color="#C98A96"></stop>
+          </linearGradient>
+        </defs>
+        <circle cx="90" cy="90" r="78" fill="none" stroke="#EFDCE3" stroke-width="13"></circle>
+        <circle cx="90" cy="90" r="78" fill="none" stroke="url(#bloom-gauge-grad)" stroke-width="13"
+          stroke-linecap="round" :stroke-dasharray="circ" :stroke-dashoffset="offset"
+          style="transition:stroke-dashoffset .8s ease"></circle>
+      </svg>
+      <div class="absolute inset-0 grid place-items-center text-center">
+        <div>
+          <div class="font-heading text-3xl font-bold text-mauve-600">{{ pct }}%</div>
+          <div class="mt-0.5 text-[11px] font-medium text-ink/45">of July target</div>
+        </div>
+      </div>
+    </div>`,
+});
+
+app.mount('#app');
+</script>
+</body>
+</html>

@@ -1,0 +1,1029 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- ═══════════════════════ 1. HEAD / BRAND CONFIG ═══════════════════════ -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FunCRM — Interactive Demo</title>
+<meta name="description" content="Interactive single-file demo of FunCRM, a dual-persona B2B sales CRM (BD/AM app + Manager Command) for merchant acquisition across TH/TW/HK. Kanban pipeline, e-signature contract flow, lead map, and BD/SO leaderboards. Fictional data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        brand: {
+          50:'#fff7ed', 100:'#ffede4', 200:'#ffd6c6', 300:'#ffb49a',
+          400:'#ff8563', 500:'#FF5537', 600:'#e03e20', 700:'#bc2f16'
+        }
+      },
+      fontFamily: { sans: ['Inter','ui-sans-serif','system-ui','sans-serif'] },
+      boxShadow: { card: '0 1px 2px 0 rgb(0 0 0 / 0.05)' }
+    }
+  }
+}
+</script>
+<style>
+  [v-cloak]{display:none}
+  ::-webkit-scrollbar{height:8px;width:8px}
+  ::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:8px}
+  ::-webkit-scrollbar-track{background:transparent}
+  .kanban-col{scroll-snap-align:start}
+  .drag-ghost{opacity:.4}
+  .drag-chosen{box-shadow:0 8px 24px -6px rgb(255 85 55 / .35)}
+  @keyframes toast-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  .toast-enter-active{animation:toast-in .18s ease-out}
+  .toast-leave-active{transition:opacity .25s ease}
+  .toast-leave-to{opacity:0}
+  @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+  .view-enter-active{animation:rise .22s ease-out}
+  .map-grid{background-image:radial-gradient(circle,#cbd5e1 1.5px,transparent 1.5px);background-size:24px 24px}
+  .map-grid-stone{background-image:radial-gradient(circle,#d6d3d1 1.5px,transparent 1.5px);background-size:24px 24px}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/vue@3.4.38/dist/vue.global.prod.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
+</head>
+<body class="bg-slate-50 font-sans text-slate-900 antialiased">
+<div id="app" v-cloak class="flex min-h-screen">
+
+  <!-- ═══════════════════════ 2. LAYOUT SHELL ═══════════════════════ -->
+
+  <!-- Desktop sidebar -->
+  <aside class="hidden md:flex md:w-60 shrink-0 flex-col border-r border-slate-200 bg-white">
+    <div class="flex items-center gap-3 px-5 pt-6 pb-5">
+      <div class="grid h-9 w-9 place-items-center rounded-lg bg-brand-500 text-lg font-extrabold text-white">F</div>
+      <div>
+        <div class="text-[15px] font-bold leading-tight">FunCRM</div>
+        <div class="text-[11px] font-medium text-slate-400">Sales · demo</div>
+      </div>
+    </div>
+    <nav class="mt-1 flex-1 space-y-1 px-3">
+      <button v-for="n in nav" :key="n.id" @click="view = n.id"
+        class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-[13.5px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
+        :class="view === n.id ? 'bg-brand-50 text-brand-600' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'">
+        <span v-html="n.icon" class="shrink-0"></span>{{ n.label }}
+      </button>
+    </nav>
+    <div class="border-t border-slate-100 p-4">
+      <div class="flex items-center gap-3">
+        <div class="grid h-8 w-8 place-items-center rounded-full bg-violet-100 text-[11px] font-bold text-violet-700">{{ initials(profileName) }}</div>
+        <div class="min-w-0">
+          <div class="truncate text-[13px] font-semibold">{{ profileName }}</div>
+          <div class="text-[11px] text-slate-400">{{ profileRole }}</div>
+        </div>
+      </div>
+      <a href="./index.html" class="mt-3 block rounded-lg border border-slate-200 px-3 py-1.5 text-center text-[12px] font-medium text-slate-500 transition-colors hover:border-brand-300 hover:text-brand-600">← Back to portfolio</a>
+    </div>
+  </aside>
+
+  <!-- Main column -->
+  <div class="flex min-w-0 flex-1 flex-col">
+
+    <!-- Topbar -->
+    <header class="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur md:px-8">
+      <div class="flex min-w-0 items-center gap-3">
+        <div class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-500 text-base font-extrabold text-white md:hidden">F</div>
+        <div class="min-w-0">
+          <h1 class="truncate text-[15px] font-bold md:text-lg">{{ currentNav.label }}</h1>
+          <p class="hidden truncate text-[12px] text-slate-400 md:block">{{ currentNav.sub }}</p>
+        </div>
+      </div>
+      <div class="flex shrink-0 items-center gap-1.5">
+        <div class="flex items-center gap-0.5 rounded-full border border-slate-200 bg-slate-50 p-0.5" role="group" aria-label="Choose your app">
+          <button @click="setPersona('bd')" type="button"
+            class="rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
+            :class="persona === 'bd' ? 'bg-white text-brand-600 shadow-sm' : 'text-slate-400 hover:text-slate-600'">BD app</button>
+          <button @click="setPersona('manager')" type="button"
+            class="rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
+            :class="persona === 'manager' ? 'bg-white text-brand-600 shadow-sm' : 'text-slate-400 hover:text-slate-600'">Command</button>
+        </div>
+        <span class="hidden rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700 lg:block">Interactive demo · fictional data</span>
+        <a href="./index.html" aria-label="Back to portfolio" class="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-slate-200 text-[13px] font-semibold text-slate-500 hover:border-brand-300 hover:text-brand-600 md:hidden">←</a>
+      </div>
+    </header>
+
+    <!-- ═══════════════════════ 3. VIEWS ═══════════════════════ -->
+    <main class="flex-1 px-4 pb-24 pt-5 md:px-8 md:pb-10" :class="persona === 'manager' ? 'bg-stone-50' : ''">
+
+      <div v-if="persona === 'manager'" class="mx-auto mb-4 max-w-6xl rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[12px] font-medium text-amber-700 md:hidden">
+        FunCRM Command is built for desktop — tables, the funnel and the map scroll or stack on narrow screens.
+      </div>
+
+      <!-- ── Dashboard (BD) ── -->
+      <section v-if="view === 'dashboard'" class="view-enter-active mx-auto max-w-6xl space-y-5">
+
+        <!-- KPI cards -->
+        <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div v-for="k in kpis" :key="k.label" class="rounded-xl border border-slate-200 bg-white p-4 shadow-card">
+            <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{{ k.label }}</div>
+            <div class="mt-1.5 flex items-baseline gap-2">
+              <span class="text-xl font-bold md:text-2xl">{{ k.value }}</span>
+              <span v-if="k.delta" class="text-[11px] font-bold" :class="k.up ? 'text-emerald-600' : 'text-rose-500'">{{ k.delta }}</span>
+            </div>
+            <div class="mt-0.5 text-[11px] text-slate-400">{{ k.sub }}</div>
+          </div>
+        </div>
+
+        <!-- Lifecycle strip -->
+        <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-card md:p-5">
+          <div class="mb-3 flex items-center justify-between">
+            <h2 class="text-[13px] font-bold">Merchant lifecycle</h2>
+            <span class="text-[11px] text-slate-400">TH · TW · HK</span>
+          </div>
+          <div class="flex items-stretch gap-1 overflow-x-auto pb-1 md:gap-2">
+            <template v-for="(s, i) in lifecycle" :key="s.label">
+              <div class="min-w-[86px] flex-1 rounded-lg border px-3 py-2.5"
+                :class="i === 2 ? 'border-brand-200 bg-brand-50' : 'border-slate-100 bg-slate-50'">
+                <div class="text-[10.5px] font-semibold uppercase tracking-wide" :class="i === 2 ? 'text-brand-600' : 'text-slate-400'">{{ s.label }}</div>
+                <div class="mt-0.5 text-lg font-bold" :class="i === 2 ? 'text-brand-600' : 'text-slate-700'">{{ s.count }}</div>
+              </div>
+              <div v-if="i < lifecycle.length - 1" class="grid shrink-0 place-items-center text-slate-300">›</div>
+            </template>
+          </div>
+        </div>
+
+        <div class="grid gap-4 lg:grid-cols-5">
+          <!-- Closed Won chart -->
+          <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-card md:p-5 lg:col-span-3">
+            <div class="mb-1 flex items-center justify-between">
+              <h2 class="text-[13px] font-bold">Closed Won — last 6 months</h2>
+              <span class="text-[11px] font-semibold text-emerald-600">9 deals in Jul</span>
+            </div>
+            <bar-chart :items="wonByMonth" unit=" deals"></bar-chart>
+            <div class="mt-4 border-t border-slate-100 pt-3">
+              <div class="mb-1.5 flex items-center justify-between text-[11px] font-medium text-slate-400">
+                <span>Pipeline by market</span><span>{{ merchants.length }} merchants</span>
+              </div>
+              <div class="flex h-2.5 overflow-hidden rounded-full">
+                <div class="bg-brand-500" style="width:54%"></div>
+                <div class="bg-sky-400" style="width:28%"></div>
+                <div class="bg-violet-400" style="width:18%"></div>
+              </div>
+              <div class="mt-2 flex gap-4 text-[11px] font-medium text-slate-500">
+                <span class="flex items-center gap-1.5"><i class="h-2 w-2 rounded-full bg-brand-500"></i>TH 54%</span>
+                <span class="flex items-center gap-1.5"><i class="h-2 w-2 rounded-full bg-sky-400"></i>TW 28%</span>
+                <span class="flex items-center gap-1.5"><i class="h-2 w-2 rounded-full bg-violet-400"></i>HK 18%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Activity feed -->
+          <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-card md:p-5 lg:col-span-2">
+            <h2 class="mb-3 text-[13px] font-bold">Recent activity</h2>
+            <ol class="space-y-3">
+              <li v-for="a in activity" :key="a.text" class="flex gap-3">
+                <div class="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full text-[10px] font-bold" :class="avatarClass(a.who)">{{ initials(a.who) }}</div>
+                <div class="min-w-0">
+                  <p class="text-[12.5px] leading-snug text-slate-600"><span class="font-semibold text-slate-800">{{ a.who }}</span> {{ a.text }}</p>
+                  <p class="text-[11px] text-slate-400">{{ a.when }}</p>
+                </div>
+              </li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Overview (Manager) ── -->
+      <section v-if="view === 'overview'" class="view-enter-active mx-auto max-w-6xl space-y-5">
+
+        <div class="rounded-xl border border-stone-200 bg-white p-4 shadow-card md:p-6">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-[13px] font-bold text-stone-900">Merchant lifecycle funnel</h2>
+            <span class="text-[11px] text-stone-400">Quarter to date · all markets</span>
+          </div>
+          <funnel-chart :stages="funnel"></funnel-chart>
+          <p class="mt-4 border-t border-stone-100 pt-3 text-[11.5px] text-stone-500">Acquire → Qualify is the widest drop this quarter — worth checking whether Qualify criteria are too strict, or acquisition sourcing needs tightening.</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div v-for="k in managerKpis" :key="k.label" class="rounded-xl border border-stone-200 bg-white p-4 shadow-card">
+            <div class="text-[11px] font-semibold uppercase tracking-wide text-stone-400">{{ k.label }}</div>
+            <div class="mt-1.5 text-xl font-bold text-stone-900 md:text-2xl">{{ k.value }}</div>
+            <div class="mt-0.5 text-[11px] text-stone-400">{{ k.sub }}</div>
+          </div>
+        </div>
+
+        <div class="rounded-xl border border-stone-200 bg-white p-4 shadow-card md:p-5">
+          <div class="mb-3 flex items-center justify-between">
+            <h2 class="text-[13px] font-bold text-stone-900">Open pipeline by stage</h2>
+            <span class="text-[11px] text-stone-400">{{ merchants.length }} branches company-wide</span>
+          </div>
+          <div class="space-y-2.5">
+            <div v-for="s in stages" :key="s" class="flex items-center gap-3">
+              <span class="w-24 shrink-0 text-[11.5px] font-semibold text-stone-500">{{ s }}</span>
+              <div class="h-2.5 flex-1 overflow-hidden rounded-full bg-stone-100">
+                <div class="h-full rounded-full transition-all duration-500" :class="stageDot[s]" :style="{ width: (byStageAll(s).length / maxStageCount * 100) + '%' }"></div>
+              </div>
+              <span class="w-8 shrink-0 text-right text-[12px] font-bold text-stone-700">{{ byStageAll(s).length }}</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Pipeline (Kanban — shared BD/Manager) ── -->
+      <section v-if="view === 'pipeline'" class="view-enter-active">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <p class="text-[12px] text-slate-500">Drag cards between stages — totals update live.</p>
+          <span class="hidden rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-500 sm:block">{{ boardOpenCount }} open deals · {{ thbShort(boardOpenValue) }}</span>
+        </div>
+        <div v-if="persona === 'manager'" class="mb-3 inline-flex rounded-lg border border-stone-200 bg-white p-1">
+          <button @click="setManagerScope('all')" type="button"
+            class="rounded-md px-3.5 py-1.5 text-[12px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
+            :class="managerScope === 'all' ? 'bg-brand-500 text-white shadow-sm' : 'text-stone-500 hover:text-stone-800'">All BDs</button>
+          <button @click="setManagerScope('mine')" type="button"
+            class="rounded-md px-3.5 py-1.5 text-[12px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
+            :class="managerScope === 'mine' ? 'bg-brand-500 text-white shadow-sm' : 'text-stone-500 hover:text-stone-800'">My deals</button>
+        </div>
+        <div :key="boardKey" class="flex snap-x gap-3 overflow-x-auto pb-4">
+          <div v-for="stage in stages" :key="stage" class="kanban-col w-[240px] shrink-0 md:w-[248px]">
+            <div class="mb-2 flex items-center justify-between px-1">
+              <div class="flex items-center gap-2">
+                <span class="h-2 w-2 rounded-full" :class="stageDot[stage]"></span>
+                <span class="text-[12px] font-bold text-slate-700">{{ stage }}</span>
+                <span class="rounded-full bg-slate-200/70 px-1.5 text-[10.5px] font-bold text-slate-500">{{ byStage(stage).length }}</span>
+              </div>
+              <span class="text-[11px] font-semibold text-slate-400">{{ thbShort(stageValue(stage)) }}</span>
+            </div>
+            <div :data-stage="stage" class="min-h-[120px] space-y-2 rounded-xl bg-slate-100/70 p-2">
+              <div v-for="m in byStage(stage)" :key="m.id" :data-id="m.id"
+                class="cursor-grab rounded-lg border border-slate-200 bg-white p-3 shadow-card transition-shadow hover:shadow-md active:cursor-grabbing"
+                @click="openMerchant(m)">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="text-[13px] font-semibold leading-tight">{{ m.name }}</div>
+                  <span class="rounded px-1.5 py-0.5 text-[10px] font-bold" :class="marketChip[m.market]">{{ m.market }}</span>
+                </div>
+                <div class="mt-1 text-[11.5px] text-slate-400">{{ m.category }}</div>
+                <div class="mt-2.5 flex items-center justify-between">
+                  <span class="text-[12.5px] font-bold text-slate-700">{{ thb(m.value) }}</span>
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[10.5px] text-slate-400">{{ m.days }}d</span>
+                    <div class="grid h-6 w-6 place-items-center rounded-full text-[9px] font-bold" :class="avatarClass(m.owner)">{{ initials(m.owner) }}</div>
+                  </div>
+                </div>
+              </div>
+              <div v-if="byStage(stage).length === 0" class="rounded-lg border border-dashed border-slate-300 px-3 py-6 text-center text-[11.5px] text-slate-400">
+                {{ stage === 'Lost' ? 'No lost deals this month 🎉' : stage === 'On Hold' ? 'Nothing paused right now' : 'Drop a card here' }}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Map / Leads (shared BD/Manager) ── -->
+      <section v-if="view === 'map'" class="view-enter-active mx-auto max-w-6xl">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <p class="text-[12px]" :class="persona === 'manager' ? 'text-stone-500' : 'text-slate-500'">
+            {{ persona === 'bd' ? 'Your merchants, plotted by market. Tap a pin for details.' : 'Every lead company-wide, plotted by market. Tap a pin for details.' }}
+          </p>
+          <span class="hidden rounded-full px-2.5 py-1 text-[11px] font-semibold sm:block" :class="persona === 'manager' ? 'bg-stone-100 text-stone-500' : 'bg-slate-100 text-slate-500'">{{ mapPins.length }} pins</span>
+        </div>
+        <div v-if="persona === 'manager'" class="mb-3 flex flex-wrap gap-1.5">
+          <button v-for="mk in ['All','TH','TW','HK']" :key="mk" type="button" @click="mapMarketFilter = mk"
+            class="rounded-full px-3 py-1.5 text-[12px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
+            :class="mapMarketFilter === mk ? 'bg-brand-500 text-white shadow-sm' : 'border border-stone-200 bg-white text-stone-500 hover:border-brand-300'">{{ mk }}</button>
+        </div>
+        <div class="relative h-[380px] overflow-hidden rounded-xl border" :class="persona === 'manager' ? 'border-stone-200 map-grid-stone' : 'border-slate-200 map-grid'">
+          <market-map :pins="mapPins" :stage-dot="stageDot" @pin-click="openMerchant"></market-map>
+        </div>
+        <div class="mt-3 flex flex-wrap gap-x-4 gap-y-1.5">
+          <span v-for="s in stages" :key="s" class="flex items-center gap-1.5 text-[11px] font-medium" :class="persona === 'manager' ? 'text-stone-500' : 'text-slate-500'">
+            <i class="h-2.5 w-2.5 rounded-full" :class="stageDot[s]"></i>{{ s }}
+          </span>
+        </div>
+      </section>
+
+      <!-- ── Contracts (BD) ── -->
+      <section v-if="view === 'contracts'" class="view-enter-active mx-auto max-w-4xl">
+        <div class="mb-4 flex items-center justify-between">
+          <p class="text-[12px] text-slate-500">Contracts move Draft → Sent for Signature → Signed, mirroring the Zoho Sign automation.</p>
+          <span class="hidden rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-500 sm:block">{{ contracts.length }} contracts</span>
+        </div>
+        <div class="space-y-2.5">
+          <div v-for="c in contracts" :key="c.id" class="rounded-xl border border-slate-200 bg-white p-4 shadow-card">
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <div class="min-w-0 flex-1 basis-48">
+                <div class="flex items-center gap-2">
+                  <span class="truncate text-[13.5px] font-semibold">{{ c.merchantName }}</span>
+                  <span class="rounded px-1.5 py-0.5 text-[10px] font-bold" :class="marketChip[c.market]">{{ c.market }}</span>
+                </div>
+                <div class="mt-0.5 text-[11.5px] text-slate-400">{{ thb(c.value) }}</div>
+              </div>
+              <span class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold" :class="contractStatusChip[c.status]">{{ c.status }}</span>
+              <span v-if="c.status === 'Signed'" class="flex items-center gap-1 text-[11px] font-semibold text-emerald-600">✓ signed {{ c.signedAt }}</span>
+              <span v-else-if="c.sentAt" class="text-[11px] text-slate-400">sent {{ c.sentAt }}</span>
+              <button v-if="c.status === 'Draft'" @click="sendForSignature(c)" type="button"
+                class="ml-auto rounded-lg bg-brand-500 px-3.5 py-1.5 text-[12px] font-semibold text-white shadow-sm transition-colors hover:bg-brand-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">Send for signature</button>
+              <span v-else-if="c.status === 'Sent for Signature'" class="ml-auto text-[11px] italic text-slate-400">Awaiting counter-signature…</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Merchants (BD) ── -->
+      <section v-if="view === 'merchants'" class="view-enter-active mx-auto max-w-6xl">
+        <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div class="relative w-full sm:max-w-xs">
+            <svg class="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4-4"/></svg>
+            <input v-model="q" type="search" placeholder="Search merchants, markets, categories…"
+              class="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-[13px] outline-none transition-colors placeholder:text-slate-400 focus:border-brand-400 focus:ring-2 focus:ring-brand-100">
+          </div>
+          <button @click="modal = { type: 'add' }"
+            class="rounded-lg bg-brand-500 px-4 py-2 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-brand-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">
+            + Add merchant
+          </button>
+        </div>
+
+        <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-card">
+          <div class="overflow-x-auto">
+            <table class="w-full min-w-[640px] text-left">
+              <thead>
+                <tr class="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                  <th class="px-4 py-3">Merchant</th><th class="px-4 py-3">Market</th><th class="px-4 py-3">Category</th>
+                  <th class="px-4 py-3">Stage</th><th class="px-4 py-3 text-right">Deal value</th><th class="px-4 py-3">Owner</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="m in filtered" :key="m.id" @click="openMerchant(m)"
+                  class="cursor-pointer border-b border-slate-50 text-[13px] transition-colors last:border-0 hover:bg-brand-50/40">
+                  <td class="px-4 py-3 font-semibold">{{ m.name }}</td>
+                  <td class="px-4 py-3"><span class="rounded px-1.5 py-0.5 text-[10px] font-bold" :class="marketChip[m.market]">{{ m.market }}</span></td>
+                  <td class="px-4 py-3 text-slate-500">{{ m.category }}</td>
+                  <td class="px-4 py-3"><span class="rounded-full px-2 py-0.5 text-[11px] font-semibold" :class="stageChip[m.stage]">{{ m.stage }}</span></td>
+                  <td class="px-4 py-3 text-right font-semibold">{{ thb(m.value) }}</td>
+                  <td class="px-4 py-3">
+                    <div class="flex items-center gap-2">
+                      <div class="grid h-6 w-6 place-items-center rounded-full text-[9px] font-bold" :class="avatarClass(m.owner)">{{ initials(m.owner) }}</div>
+                      <span class="text-[12px] text-slate-500">{{ m.owner }}</span>
+                    </div>
+                  </td>
+                </tr>
+                <tr v-if="filtered.length === 0">
+                  <td colspan="6" class="px-4 py-10 text-center text-[13px] text-slate-400">No merchants match “{{ q }}” — try another keyword.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Branches (Manager) ── -->
+      <section v-if="view === 'branches'" class="view-enter-active mx-auto max-w-6xl">
+        <div class="mb-4 flex items-center justify-between">
+          <p class="text-[12px] text-stone-500">Every merchant branch across TH · TW · HK.</p>
+          <span class="rounded-full bg-stone-100 px-2.5 py-1 text-[11px] font-semibold text-stone-500">{{ merchants.length }} branches</span>
+        </div>
+        <div class="overflow-hidden rounded-xl border border-stone-200 bg-white shadow-card">
+          <div class="overflow-x-auto">
+            <table class="w-full min-w-[560px] text-left">
+              <thead>
+                <tr class="border-b border-stone-100 text-[11px] font-semibold uppercase tracking-wide text-stone-400">
+                  <th class="px-4 py-3">Branch</th><th class="px-4 py-3">Market</th><th class="px-4 py-3">Stage</th><th class="px-4 py-3">Owner (BD)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="m in merchants" :key="m.id" @click="openMerchant(m)"
+                  class="cursor-pointer border-b border-stone-50 text-[13px] transition-colors last:border-0 hover:bg-brand-50/40">
+                  <td class="px-4 py-3 font-semibold text-stone-900">{{ m.name }}</td>
+                  <td class="px-4 py-3"><span class="rounded px-1.5 py-0.5 text-[10px] font-bold" :class="marketChip[m.market]">{{ m.market }}</span></td>
+                  <td class="px-4 py-3"><span class="rounded-full px-2 py-0.5 text-[11px] font-semibold" :class="stageChip[m.stage]">{{ m.stage }}</span></td>
+                  <td class="px-4 py-3">
+                    <div class="flex items-center gap-2">
+                      <div class="grid h-6 w-6 place-items-center rounded-full text-[9px] font-bold" :class="avatarClass(m.owner)">{{ initials(m.owner) }}</div>
+                      <span class="text-stone-500">{{ m.owner }}</span>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Performance (Manager) ── -->
+      <section v-if="view === 'performance'" class="view-enter-active mx-auto max-w-4xl space-y-4">
+        <div class="inline-flex rounded-lg border border-stone-200 bg-white p-1">
+          <button @click="perfTab = 'bd'" type="button"
+            class="rounded-md px-3.5 py-1.5 text-[12px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
+            :class="perfTab === 'bd' ? 'bg-brand-500 text-white shadow-sm' : 'text-stone-500 hover:text-stone-800'">BD Performance</button>
+          <button @click="perfTab = 'so'" type="button"
+            class="rounded-md px-3.5 py-1.5 text-[12px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
+            :class="perfTab === 'so' ? 'bg-brand-500 text-white shadow-sm' : 'text-stone-500 hover:text-stone-800'">SO Performance</button>
+        </div>
+        <p class="text-[12px] text-stone-500">{{ perfTab === 'bd' ? 'Ranked by deals closed this quarter — pipeline value and win rate from live merchant data.' : 'Ranked by branches taken live this quarter — setup speed and on-time rate.' }}</p>
+        <leaderboard-table v-if="perfTab === 'bd'" :rows="bdRows" :columns="bdColumns"></leaderboard-table>
+        <leaderboard-table v-else :rows="soRows" :columns="soColumns"></leaderboard-table>
+      </section>
+    </main>
+
+    <!-- Mobile bottom tab bar -->
+    <nav class="fixed inset-x-0 bottom-0 z-30 flex border-t border-slate-200 bg-white/95 backdrop-blur md:hidden">
+      <button v-for="n in nav" :key="n.id" @click="view = n.id"
+        class="flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[10px] font-semibold transition-colors"
+        :class="view === n.id ? 'text-brand-600' : 'text-slate-400'">
+        <span v-html="n.icon"></span>{{ n.short }}
+      </button>
+    </nav>
+  </div>
+
+  <!-- ═══════════════════════ 4. MODALS + TOASTS ═══════════════════════ -->
+
+  <div v-if="modal" class="fixed inset-0 z-40 grid place-items-center bg-slate-900/40 p-4 backdrop-blur-[2px]" @click.self="modal = null">
+
+    <!-- Merchant detail -->
+    <div v-if="modal.type === 'merchant'" class="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl md:p-6">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <h3 class="text-[17px] font-bold">{{ modal.payload.name }}</h3>
+            <span class="rounded px-1.5 py-0.5 text-[10px] font-bold" :class="marketChip[modal.payload.market]">{{ modal.payload.market }}</span>
+          </div>
+          <p class="mt-0.5 text-[12.5px] text-slate-400">{{ modal.payload.category }} · owner {{ modal.payload.owner }}</p>
+        </div>
+        <button @click="modal = null" class="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700" aria-label="Close">✕</button>
+      </div>
+
+      <div class="mt-4 grid grid-cols-2 gap-3">
+        <div class="rounded-lg bg-slate-50 p-3">
+          <div class="text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">Deal value</div>
+          <div class="mt-0.5 text-[15px] font-bold">{{ thb(modal.payload.value) }}</div>
+        </div>
+        <div class="rounded-lg bg-slate-50 p-3">
+          <div class="text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">Stage</div>
+          <div class="mt-1"><span class="rounded-full px-2 py-0.5 text-[11px] font-semibold" :class="stageChip[modal.payload.stage]">{{ modal.payload.stage }}</span></div>
+        </div>
+      </div>
+
+      <div class="mt-4 rounded-lg border border-slate-100 p-3">
+        <div class="text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">Contact</div>
+        <div class="mt-1.5 text-[13px] font-semibold">{{ modal.payload.contact }}</div>
+        <div class="text-[12px] text-slate-500">{{ modal.payload.phone }} · {{ modal.payload.email }}</div>
+      </div>
+
+      <div class="mt-4">
+        <div class="mb-2 text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">Timeline</div>
+        <ol class="space-y-2 border-l-2 border-slate-100 pl-4">
+          <li v-for="t in modal.payload.timeline" :key="t.text" class="relative">
+            <span class="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-brand-400"></span>
+            <p class="text-[12.5px] text-slate-600">{{ t.text }}</p>
+            <p class="text-[11px] text-slate-400">{{ t.when }}</p>
+          </li>
+        </ol>
+      </div>
+
+      <div class="mt-4">
+        <label class="mb-1.5 block text-[10.5px] font-semibold uppercase tracking-wide text-slate-400" for="note">Add note</label>
+        <textarea id="note" v-model="noteDraft" rows="2" placeholder="e.g. Owner wants revised commission tier before signing…"
+          class="w-full rounded-lg border border-slate-200 p-2.5 text-[13px] outline-none transition-colors placeholder:text-slate-400 focus:border-brand-400 focus:ring-2 focus:ring-brand-100"></textarea>
+        <div class="mt-2 flex justify-end gap-2">
+          <button @click="modal = null" class="rounded-lg px-3.5 py-2 text-[13px] font-semibold text-slate-500 transition-colors hover:bg-slate-100">Close</button>
+          <button @click="saveNote" class="rounded-lg bg-brand-500 px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-brand-600">Save note</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add merchant -->
+    <div v-if="modal.type === 'add'" class="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl md:p-6">
+      <div class="flex items-start justify-between">
+        <h3 class="text-[17px] font-bold">Add merchant</h3>
+        <button @click="modal = null" class="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700" aria-label="Close">✕</button>
+      </div>
+      <div class="mt-4 space-y-3">
+        <div>
+          <label class="mb-1 block text-[11px] font-semibold text-slate-500" for="f-name">Merchant name</label>
+          <input id="f-name" v-model="form.name" placeholder="e.g. Riverside Grill House"
+            class="w-full rounded-lg border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="mb-1 block text-[11px] font-semibold text-slate-500" for="f-market">Market</label>
+            <select id="f-market" v-model="form.market" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-brand-400">
+              <option>TH</option><option>TW</option><option>HK</option>
+            </select>
+          </div>
+          <div>
+            <label class="mb-1 block text-[11px] font-semibold text-slate-500" for="f-value">Deal value (THB)</label>
+            <input id="f-value" v-model.number="form.value" type="number" min="0" placeholder="45000"
+              class="w-full rounded-lg border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100">
+          </div>
+        </div>
+        <div>
+          <label class="mb-1 block text-[11px] font-semibold text-slate-500" for="f-cat">Category</label>
+          <select id="f-cat" v-model="form.category" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-brand-400">
+            <option>Restaurant</option><option>Café</option><option>Spa & Wellness</option><option>Fitness</option><option>Salon</option><option>Hotel dining</option>
+          </select>
+        </div>
+        <p v-if="formError" class="text-[12px] font-medium text-rose-500">{{ formError }}</p>
+      </div>
+      <div class="mt-5 flex justify-end gap-2">
+        <button @click="modal = null" class="rounded-lg px-3.5 py-2 text-[13px] font-semibold text-slate-500 transition-colors hover:bg-slate-100">Cancel</button>
+        <button @click="addMerchant" class="rounded-lg bg-brand-500 px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-brand-600">Add to Cold</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toasts -->
+  <div class="pointer-events-none fixed bottom-20 right-4 z-50 flex flex-col items-end gap-2 md:bottom-6">
+    <transition-group name="toast">
+      <div v-for="t in toasts" :key="t.id"
+        class="toast-enter-active flex items-center gap-2 rounded-lg px-3.5 py-2.5 text-[12.5px] font-semibold text-white shadow-lg"
+        :class="t.kind === 'success' ? 'bg-slate-900' : 'bg-rose-600'">
+        <span v-if="t.kind === 'success'" class="text-emerald-400">✓</span><span v-else>!</span>{{ t.msg }}
+      </div>
+    </transition-group>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════ 5. DATA (all fictional) ═══════════════════════
+const OWNERS = ['Ploy T.', 'Ken W.', 'Mei L.', 'Arthit S.', 'Bank P.', 'June K.'];
+const CURRENT_BD = 'Ploy T.';       // signed-in BD persona
+const MANAGER_NAME = 'Nat R.';      // signed-in Manager persona (personally tracks 2 key accounts)
+
+// deterministic "random" placement — same layout every load, no runtime randomness
+const MARKET_BOX = {
+  TH: { x: [12, 40], y: [50, 90] },
+  TW: { x: [58, 82], y: [10, 42] },
+  HK: { x: [76, 96], y: [46, 84] },
+};
+const seededPct = (seed, range) => {
+  const h = Math.abs(Math.sin(seed * 12.9898) * 43758.5453);
+  const frac = h - Math.floor(h);
+  return Math.round((range[0] + frac * (range[1] - range[0])) * 10) / 10;
+};
+
+const MERCHANTS = [
+  { name:'Siam Bistro',           market:'TH', category:'Restaurant',     stage:'Hot',        value:64000,  days:4,  owner:'Ploy T.',  contact:'Khun Nok',      phone:'+66 81 555 0142', email:'nok@siambistro.example' },
+  { name:'Baan Suan Kitchen',     market:'TH', category:'Restaurant',     stage:'Warm',       value:38000,  days:9,  owner:'Ploy T.',  contact:'Khun Golf',     phone:'+66 89 555 0117', email:'golf@baansuan.example' },
+  { name:'Mango Alley Café',      market:'TH', category:'Café',           stage:'Cold',       value:12000,  days:2,  owner:'June K.',  contact:'Khun Fah',      phone:'+66 92 555 0163', email:'fah@mangoalley.example' },
+  { name:'Lagoon Spa',            market:'TH', category:'Spa & Wellness', stage:'Hot',        value:98000,  days:6,  owner:'Ploy T.',  contact:'Khun Praew',    phone:'+66 86 555 0128', email:'praew@lagoonspa.example' },
+  { name:'Emerald Wellness',      market:'TH', category:'Spa & Wellness', stage:'Closed Won', value:120000, days:1,  owner:'Bank P.',  contact:'Khun Beam',     phone:'+66 84 555 0195', email:'beam@emeraldwell.example' },
+  { name:'Sathorn Sky Bar',       market:'TH', category:'Restaurant',     stage:'Warm',       value:74000,  days:12, owner:'Bank P.',  contact:'Khun Ice',      phone:'+66 95 555 0171', email:'ice@sathornsky.example' },
+  { name:'Old Town Fit Studio',   market:'TH', category:'Fitness',        stage:'On Hold',    value:22000,  days:5,  owner:'Ploy T.',  contact:'Khun Tar',      phone:'+66 82 555 0136', email:'tar@oldtownfit.example' },
+  { name:'Riverside Teahouse',    market:'TH', category:'Café',           stage:'Lost',       value:15000,  days:21, owner:'Ploy T.',  contact:'Khun Ming',     phone:'+66 87 555 0109', email:'ming@riversidetea.example' },
+  { name:'Taipei Night Grill',    market:'TW', category:'Restaurant',     stage:'Hot',        value:82000,  days:3,  owner:'Nat R.',   contact:'Chen Wei-Ting', phone:'+886 912 555 044', email:'weiting@tpnightgrill.example' },
+  { name:"Da'an Coffee Lab",      market:'TW', category:'Café',           stage:'Warm',       value:26000,  days:8,  owner:'Mei L.',   contact:'Lin Yu-Hsuan',  phone:'+886 921 555 087', email:'yuhsuan@daancoffee.example' },
+  { name:'Lotus Teppan House',    market:'TW', category:'Restaurant',     stage:'Cold',       value:54000,  days:1,  owner:'Ken W.',   contact:'Huang Chia-Hao',phone:'+886 933 555 062', email:'chiahao@lotusteppan.example' },
+  { name:'Ximen Glow Salon',      market:'TW', category:'Salon',          stage:'On Hold',    value:19000,  days:15, owner:'Mei L.',   contact:'Wu Pei-Chi',    phone:'+886 955 555 023', email:'peichi@ximenglow.example' },
+  { name:'Beitou Hot Spring Spa', market:'TW', category:'Spa & Wellness', stage:'Closed Won', value:105000, days:2,  owner:'Ken W.',   contact:'Tsai Ming-Che', phone:'+886 977 555 051', email:'mingche@beitouspring.example' },
+  { name:'Jade Garden Dim Sum',   market:'HK', category:'Restaurant',     stage:'Hot',        value:88000,  days:5,  owner:'Ken W.',   contact:'Wong Ka-Ming',  phone:'+852 9155 5027',  email:'kaming@jadegarden.example' },
+  { name:'Victoria Peak Bistro',  market:'HK', category:'Restaurant',     stage:'Warm',       value:67000,  days:11, owner:'Nat R.',   contact:'Chan Siu-Fung', phone:'+852 9255 5083',  email:'siufung@vpeakbistro.example' },
+  { name:'Harbour Steam House',   market:'HK', category:'Restaurant',     stage:'Cold',       value:41000,  days:3,  owner:'Mei L.',   contact:'Lau Hoi-Yan',   phone:'+852 9355 5019',  email:'hoiyan@harboursteam.example' },
+  { name:'Mong Kok Barber Co.',   market:'HK', category:'Salon',          stage:'On Hold',    value:9000,   days:7,  owner:'June K.',  contact:'Ng Chun-Kit',   phone:'+852 9455 5066',  email:'chunkit@mkbarber.example' },
+  { name:'Kowloon Zen Spa',       market:'HK', category:'Spa & Wellness', stage:'Closed Won', value:76000,  days:1,  owner:'Ploy T.',  contact:'Cheung Wai-Yin',phone:'+852 9555 5091',  email:'waiyin@kowloonzen.example' },
+  { name:'Ari Morning Bakery',    market:'TH', category:'Café',           stage:'Cold',       value:8000,   days:4,  owner:'Ploy T.',  contact:'Khun Ploen',    phone:'+66 90 555 0154', email:'ploen@arimorning.example' },
+  { name:'Thonglor Craft Kitchen',market:'TH', category:'Restaurant',     stage:'Lost',       value:33000,  days:18, owner:'Bank P.',  contact:'Khun Krit',     phone:'+66 93 555 0180', email:'krit@thonglorcraft.example' },
+].map((m, i) => {
+  const box = MARKET_BOX[m.market];
+  return {
+    ...m, id: i + 1,
+    mapX: seededPct(i * 7 + 3, box.x),
+    mapY: seededPct(i * 13 + 5, box.y),
+    timeline: [
+      { text: 'Lead qualified from acquisition sweep', when: 'Jun 18' },
+      { text: 'Intro call — walked through commission tiers', when: 'Jun 25' },
+      { text: 'Sent rate card and onboarding checklist', when: 'Jul 2' },
+    ],
+  };
+});
+
+// contracts reference merchants by name so value/market never drift out of sync
+const CONTRACT_SEED = [
+  { merchant: 'Siam Bistro',            status: 'Draft' },
+  { merchant: 'Lagoon Spa',             status: 'Sent for Signature', sentAt: 'Jul 6' },
+  { merchant: 'Emerald Wellness',       status: 'Signed', sentAt: 'Jun 30', signedAt: 'Jul 3' },
+  { merchant: 'Taipei Night Grill',     status: 'Draft' },
+  { merchant: 'Beitou Hot Spring Spa',  status: 'Signed', sentAt: 'Jun 24', signedAt: 'Jun 28' },
+  { merchant: 'Jade Garden Dim Sum',    status: 'Sent for Signature', sentAt: 'Jul 7' },
+  { merchant: 'Kowloon Zen Spa',        status: 'Signed', sentAt: 'Jun 27', signedAt: 'Jul 1' },
+  { merchant: 'Sathorn Sky Bar',        status: 'Draft' },
+  { merchant: 'Victoria Peak Bistro',   status: 'Draft' },
+  { merchant: "Da'an Coffee Lab",       status: 'Sent for Signature', sentAt: 'Jul 8' },
+  { merchant: 'Baan Suan Kitchen',      status: 'Draft' },
+];
+const CONTRACTS = CONTRACT_SEED.map((c, i) => {
+  const m = MERCHANTS.find(x => x.name === c.merchant);
+  return {
+    id: i + 1, merchantId: m.id, merchantName: m.name, market: m.market, value: m.value,
+    status: c.status, sentAt: c.sentAt || null, signedAt: c.signedAt || null,
+  };
+});
+
+// Manager Overview funnel — quarter-to-date, intentionally a true decreasing funnel
+const FUNNEL = [
+  { label: 'Acquire',  count: 480 },
+  { label: 'Qualify',  count: 210 },
+  { label: 'Pipeline', count: 96  },
+  { label: 'Close',    count: 34  },
+  { label: 'Live',     count: 24  },
+];
+
+// SO = Setup Officer team — onboards branches after Closed Won, tracked separately from BD
+const SO_ROWS_RAW = [
+  { name: 'Fon T.',  branchesLive: 18, avgSetupDays: 4.2, onTimeRate: 92 },
+  { name: 'Nan L.',  branchesLive: 15, avgSetupDays: 5.1, onTimeRate: 88 },
+  { name: 'Job S.',  branchesLive: 13, avgSetupDays: 3.8, onTimeRate: 95 },
+  { name: 'Ice P.',  branchesLive: 11, avgSetupDays: 6.0, onTimeRate: 80 },
+  { name: 'Boat K.', branchesLive: 9,  avgSetupDays: 5.6, onTimeRate: 84 },
+  { name: 'Gap W.',  branchesLive: 7,  avgSetupDays: 7.2, onTimeRate: 76 },
+];
+
+const DATA = {
+  stages: ['Cold', 'Warm', 'Hot', 'On Hold', 'Closed Won', 'Lost'],
+  lifecycle: [
+    { label: 'Acquire', count: 132 }, { label: 'Qualify', count: 58 },
+    { label: 'Pipeline', count: 24 }, { label: 'Close', count: 9 }, { label: 'Live', count: 210 },
+  ],
+  kpis: [
+    { label: 'New leads', value: '47', delta: '▲ 12%', up: true, sub: 'vs last week' },
+    { label: 'Pipeline value', value: '', delta: '', up: true, sub: 'open deals, computed live' },
+    { label: 'Won this month', value: '9', delta: '▲ 3', up: true, sub: 'July, all markets' },
+    { label: 'Win rate', value: '23%', delta: '▼ 2pt', up: false, sub: 'rolling 90 days' },
+  ],
+  wonByMonth: [
+    { label: 'Feb', value: 5 }, { label: 'Mar', value: 7 }, { label: 'Apr', value: 4 },
+    { label: 'May', value: 8 }, { label: 'Jun', value: 6 }, { label: 'Jul', value: 9 },
+  ],
+  activity: [
+    { who: 'Ploy T.',   text: 'moved Siam Bistro to Hot', when: '12m ago' },
+    { who: 'Ken W.',    text: 'sent contract to Jade Garden Dim Sum', when: '1h ago' },
+    { who: 'Mei L.',    text: 'logged a call with Taipei Night Grill', when: '3h ago' },
+    { who: 'Bank P.',   text: 'closed Emerald Wellness — ฿120,000', when: '5h ago' },
+    { who: 'June K.',   text: 'added Mango Alley Café from acquisition list', when: '1d ago' },
+    { who: 'Arthit S.', text: 'scheduled follow-up with Baan Suan Kitchen', when: '2d ago' },
+  ],
+};
+
+// ═══════════════════════ 6. APP ═══════════════════════
+const { createApp, ref, computed, watch, onMounted, nextTick } = Vue;
+
+const ICONS = {
+  home:     '<svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 22V12h6v10"/></svg>',
+  board:    '<svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="5" height="18" rx="1"/><rect x="10" y="3" width="5" height="12" rx="1"/><rect x="17" y="3" width="5" height="8" rx="1"/></svg>',
+  list:     '<svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>',
+  map:      '<svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-7.58 7-13A7 7 0 0 0 5 9c0 5.42 7 13 7 13Z"/><circle cx="12" cy="9" r="2.5"/></svg>',
+  file:     '<svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h6"/></svg>',
+  building: '<svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 21v-4h6v4M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1"/></svg>',
+  trophy:   '<svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0Z"/><path d="M7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3"/></svg>',
+};
+
+const BD_NAV = [
+  { id: 'dashboard', label: 'Dashboard',   short: 'Dash',      sub: 'Sales summary across TH · TW · HK',           icon: ICONS.home },
+  { id: 'pipeline',  label: 'My Pipeline', short: 'Pipeline',  sub: 'Drag your deals across temperature stages',   icon: ICONS.board },
+  { id: 'map',       label: 'Map',         short: 'Map',       sub: 'Your merchants, plotted by market',           icon: ICONS.map },
+  { id: 'contracts', label: 'Contracts',   short: 'Contracts', sub: 'Track e-signature status',                   icon: ICONS.file },
+  { id: 'merchants', label: 'Merchants',   short: 'Merchants', sub: 'Every merchant in the funnel',                icon: ICONS.list },
+];
+const MANAGER_NAV = [
+  { id: 'overview',    label: 'Overview',    short: 'Overview',  sub: 'Acquire → Qualify → Pipeline → Close → Live', icon: ICONS.home },
+  { id: 'pipeline',    label: 'Pipeline',    short: 'Pipeline',  sub: 'Company-wide deals across all BDs',           icon: ICONS.board },
+  { id: 'map',         label: 'Leads / Map', short: 'Leads',     sub: 'Every lead company-wide, by market',          icon: ICONS.map },
+  { id: 'branches',    label: 'Branches',    short: 'Branches',  sub: 'Every merchant branch and its owner',         icon: ICONS.building },
+  { id: 'performance', label: 'Performance', short: 'Perf',      sub: 'BD and SO leaderboards',                      icon: ICONS.trophy },
+];
+
+const app = createApp({
+  setup() {
+    const persona = ref('bd'); // 'bd' | 'manager'
+    const nav = computed(() => persona.value === 'bd' ? BD_NAV : MANAGER_NAV);
+    const view = ref('dashboard');
+    const currentNav = computed(() => nav.value.find(n => n.id === view.value) || nav.value[0]);
+
+    const profileName = computed(() => persona.value === 'bd' ? CURRENT_BD : MANAGER_NAME);
+    const profileRole = computed(() => persona.value === 'bd' ? 'BD · Bangkok' : 'Sales Manager · Bangkok');
+
+    const merchants = ref(MERCHANTS);
+    const contracts = ref(CONTRACTS);
+    const stages = DATA.stages;
+    const funnel = FUNNEL;
+    const boardKey = ref(0);
+    const managerScope = ref('all'); // 'all' | 'mine'
+    const mapMarketFilter = ref('All');
+    const perfTab = ref('bd');
+    const q = ref('');
+    const modal = ref(null);
+    const noteDraft = ref('');
+    const form = ref({ name: '', market: 'TH', category: 'Restaurant', value: null });
+    const formError = ref('');
+    const toasts = ref([]);
+    let toastSeq = 0;
+
+    // ── formatters / helpers ──
+    const thb = n => new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB', maximumFractionDigits: 0 }).format(n);
+    const thbShort = n => n >= 1e6 ? '฿' + (n / 1e6).toFixed(1) + 'M' : '฿' + Math.round(n / 1e3) + 'k';
+    const initials = name => name.split(' ').map(w => w[0]).join('').replace('.', '').toUpperCase();
+    const AVATARS = ['bg-violet-100 text-violet-700', 'bg-sky-100 text-sky-700', 'bg-emerald-100 text-emerald-700', 'bg-amber-100 text-amber-700', 'bg-rose-100 text-rose-700', 'bg-indigo-100 text-indigo-700'];
+    const avatarClass = name => AVATARS[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % AVATARS.length];
+
+    const stageChip = {
+      'Cold': 'bg-slate-100 text-slate-600', 'Warm': 'bg-amber-100 text-amber-700', 'Hot': 'bg-brand-100 text-brand-600',
+      'On Hold': 'bg-indigo-100 text-indigo-600', 'Closed Won': 'bg-emerald-100 text-emerald-700', 'Lost': 'bg-rose-100 text-rose-600',
+    };
+    const stageDot = {
+      'Cold': 'bg-slate-400', 'Warm': 'bg-amber-400', 'Hot': 'bg-brand-500',
+      'On Hold': 'bg-indigo-400', 'Closed Won': 'bg-emerald-500', 'Lost': 'bg-rose-400',
+    };
+    const marketChip = { TH: 'bg-brand-50 text-brand-600', TW: 'bg-sky-50 text-sky-600', HK: 'bg-violet-50 text-violet-600' };
+    const contractStatusChip = {
+      'Draft': 'bg-slate-100 text-slate-600',
+      'Sent for Signature': 'bg-amber-100 text-amber-700',
+      'Signed': 'bg-emerald-100 text-emerald-700',
+    };
+
+    // ── persona / scope switching ──
+    const setPersona = p => {
+      persona.value = p;
+      view.value = nav.value[0].id;
+      boardKey.value++;
+    };
+    const setManagerScope = s => { managerScope.value = s; boardKey.value++; };
+
+    // ── kanban board source (scoped by persona / manager toggle) ──
+    const boardMerchants = computed(() => {
+      if (persona.value === 'bd') return merchants.value.filter(m => m.owner === CURRENT_BD);
+      if (managerScope.value === 'mine') return merchants.value.filter(m => m.owner === MANAGER_NAME);
+      return merchants.value;
+    });
+    const OPEN = ['Cold', 'Warm', 'Hot', 'On Hold'];
+    const byStage = stage => boardMerchants.value.filter(m => m.stage === stage);
+    const stageValue = stage => byStage(stage).reduce((s, m) => s + m.value, 0);
+    const boardOpenCount = computed(() => boardMerchants.value.filter(m => OPEN.includes(m.stage)).length);
+    const boardOpenValue = computed(() => boardMerchants.value.filter(m => OPEN.includes(m.stage)).reduce((s, m) => s + m.value, 0));
+
+    // ── company-wide (unscoped) derived stats — dashboard KPIs + manager overview ──
+    const byStageAll = stage => merchants.value.filter(m => m.stage === stage);
+    const maxStageCount = computed(() => Math.max(...stages.map(s => byStageAll(s).length), 1));
+    const openDeals = computed(() => merchants.value.filter(m => OPEN.includes(m.stage)).length);
+    const openValue = computed(() => merchants.value.filter(m => OPEN.includes(m.stage)).reduce((s, m) => s + m.value, 0));
+    const kpis = computed(() => DATA.kpis.map(k => k.label === 'Pipeline value' ? { ...k, value: thbShort(openValue.value) } : k));
+
+    const managerKpis = computed(() => {
+      const won = merchants.value.filter(m => m.stage === 'Closed Won');
+      const lost = merchants.value.filter(m => m.stage === 'Lost');
+      const wonVal = won.reduce((s, m) => s + m.value, 0);
+      const winRate = (won.length + lost.length) > 0 ? Math.round(won.length / (won.length + lost.length) * 100) : 0;
+      return [
+        { label: 'Open pipeline value', value: thbShort(openValue.value), sub: openDeals.value + ' open deals, all BDs' },
+        { label: 'Won this quarter', value: thbShort(wonVal), sub: won.length + ' deals closed' },
+        { label: 'Avg deal size', value: thbShort(Math.round((openValue.value + wonVal) / (merchants.value.length || 1))), sub: 'across all live + open deals' },
+        { label: 'Team win rate', value: winRate + '%', sub: 'won ÷ (won + lost)' },
+      ];
+    });
+
+    // ── merchants search (BD directory) ──
+    const filtered = computed(() => {
+      const s = q.value.trim().toLowerCase();
+      if (!s) return merchants.value;
+      return merchants.value.filter(m => [m.name, m.market, m.category, m.stage, m.owner].join(' ').toLowerCase().includes(s));
+    });
+
+    // ── map pins ──
+    const mapPins = computed(() => {
+      let list = persona.value === 'bd' ? merchants.value.filter(m => m.owner === CURRENT_BD) : merchants.value;
+      if (persona.value === 'manager' && mapMarketFilter.value !== 'All') list = list.filter(m => m.market === mapMarketFilter.value);
+      return list;
+    });
+
+    // ── leaderboards ──
+    const bdColumns = { primary: 'Deals closed', secondary: 'Pipeline value', tertiary: 'Win rate' };
+    const soColumns = { primary: 'Branches live', secondary: 'Avg setup time', tertiary: 'On-time rate' };
+    const bdRows = computed(() => OWNERS.map(name => {
+      const mine = merchants.value.filter(m => m.owner === name);
+      const won = mine.filter(m => m.stage === 'Closed Won').length;
+      const lost = mine.filter(m => m.stage === 'Lost').length;
+      const openVal = mine.filter(m => OPEN.includes(m.stage)).reduce((s, m) => s + m.value, 0);
+      const winRate = (won + lost) > 0 ? Math.round(won / (won + lost) * 100) : 0;
+      return {
+        name, avatarClass: avatarClass(name), initials: initials(name),
+        primary: won, primaryLabel: String(won),
+        secondaryLabel: thbShort(openVal), tertiaryLabel: winRate + '%',
+      };
+    }).sort((a, b) => b.primary - a.primary || a.name.localeCompare(b.name)));
+    const soRows = computed(() => SO_ROWS_RAW.map(r => ({
+      name: r.name, avatarClass: avatarClass(r.name), initials: initials(r.name),
+      primary: r.branchesLive, primaryLabel: String(r.branchesLive),
+      secondaryLabel: r.avgSetupDays + 'd', tertiaryLabel: r.onTimeRate + '%',
+    })).sort((a, b) => b.primary - a.primary));
+
+    // ── toast ──
+    const toast = (msg, kind = 'success') => {
+      const id = ++toastSeq;
+      toasts.value.push({ id, msg, kind });
+      setTimeout(() => { toasts.value = toasts.value.filter(t => t.id !== id); }, 2600);
+    };
+
+    // ── kanban (SortableJS × Vue: mutate state, then re-key) ──
+    let sortables = [];
+    const initBoard = () => {
+      sortables.forEach(s => s.destroy());
+      sortables = [];
+      document.querySelectorAll('[data-stage]').forEach(col => {
+        sortables.push(Sortable.create(col, {
+          group: 'pipeline', animation: 150, delay: 150, delayOnTouchOnly: true,
+          ghostClass: 'drag-ghost', chosenClass: 'drag-chosen',
+          onEnd(evt) {
+            const id = Number(evt.item.dataset.id);
+            const toStage = evt.to.dataset.stage;
+            moveCard(id, toStage);
+          },
+        }));
+      });
+    };
+    const moveCard = (id, toStage) => {
+      const m = merchants.value.find(x => x.id === id);
+      if (!m || m.stage === toStage) { boardKey.value++; return; }
+      m.stage = toStage;
+      toast(`${m.name} moved to ${toStage}`);
+      boardKey.value++; // rebuild board from state so Vue and Sortable never fight
+    };
+    watch([view, boardKey], ([v]) => { if (v === 'pipeline') nextTick(initBoard); });
+
+    // ── modals ──
+    const openMerchant = m => { noteDraft.value = ''; modal.value = { type: 'merchant', payload: m }; };
+    const saveNote = () => {
+      if (!noteDraft.value.trim()) { toast('Write a note first', 'error'); return; }
+      modal.value.payload.timeline.push({ text: noteDraft.value.trim(), when: 'Just now' });
+      noteDraft.value = '';
+      toast('Note saved to timeline');
+    };
+    const addMerchant = () => {
+      if (!form.value.name.trim()) { formError.value = 'Merchant name is required.'; return; }
+      if (!form.value.value || form.value.value <= 0) { formError.value = 'Deal value must be a positive number.'; return; }
+      const box = MARKET_BOX[form.value.market];
+      merchants.value.unshift({
+        id: Math.max(...merchants.value.map(m => m.id)) + 1,
+        name: form.value.name.trim(), market: form.value.market, category: form.value.category,
+        stage: 'Cold', value: form.value.value, days: 0, owner: CURRENT_BD,
+        contact: '—', phone: '—', email: '—',
+        mapX: seededPct(Date.now() % 97, box.x), mapY: seededPct(Date.now() % 89, box.y),
+        timeline: [{ text: 'Added manually from demo form', when: 'Just now' }],
+      });
+      toast(`${form.value.name.trim()} added to Cold`);
+      form.value = { name: '', market: 'TH', category: 'Restaurant', value: null };
+      formError.value = '';
+      modal.value = null;
+    };
+
+    // ── contracts: Draft → Sent for Signature → Signed (simulated Zoho Sign webhook) ──
+    const sendForSignature = c => {
+      c.status = 'Sent for Signature';
+      c.sentAt = 'just now';
+      toast(`Sent ${c.merchantName}'s contract for e-signature`);
+      setTimeout(() => {
+        if (c.status === 'Sent for Signature') {
+          c.status = 'Signed';
+          c.signedAt = 'just now';
+          toast(`🎉 ${c.merchantName} signed the contract!`);
+        }
+      }, 4500);
+    };
+
+    onMounted(() => {
+      window.addEventListener('keydown', e => { if (e.key === 'Escape') modal.value = null; });
+    });
+
+    return {
+      persona, nav, view, currentNav, profileName, profileRole, setPersona,
+      merchants, contracts, stages, funnel, boardKey, managerScope, setManagerScope, mapMarketFilter, perfTab,
+      q, modal, noteDraft, form, formError, toasts,
+      lifecycle: DATA.lifecycle, wonByMonth: DATA.wonByMonth, activity: DATA.activity, kpis, managerKpis,
+      thb, thbShort, initials, avatarClass, stageChip, stageDot, marketChip, contractStatusChip,
+      byStage, stageValue, byStageAll, maxStageCount, boardOpenCount, boardOpenValue, openDeals, openValue, filtered, mapPins,
+      bdColumns, soColumns, bdRows, soRows,
+      toast, moveCard, openMerchant, saveNote, addMerchant, sendForSignature,
+    };
+  },
+});
+
+// SVG bar chart (string template avoids in-DOM case pitfalls)
+app.component('bar-chart', {
+  props: { items: { type: Array, required: true }, unit: { type: String, default: '' } },
+  computed: {
+    max() { return Math.max(...this.items.map(i => i.value)) || 1; },
+  },
+  template: `
+    <div class="mt-3 flex h-36 items-end gap-2 md:gap-3">
+      <div v-for="i in items" :key="i.label" class="group flex flex-1 flex-col items-center gap-1.5">
+        <span class="text-[10.5px] font-bold text-slate-500 opacity-0 transition-opacity group-hover:opacity-100">{{ i.value }}{{ unit }}</span>
+        <div class="w-full rounded-t-md bg-brand-500 transition-colors group-hover:bg-brand-600"
+          :style="{ height: (i.value / max * 100) + 'px' }"></div>
+        <span class="text-[11px] font-medium text-slate-400">{{ i.label }}</span>
+      </div>
+    </div>`,
+});
+
+// Horizontal funnel with stage-to-stage conversion badges (Manager Overview)
+app.component('funnel-chart', {
+  props: { stages: { type: Array, required: true } },
+  computed: {
+    max() { return this.stages[0] ? this.stages[0].count : 1; },
+  },
+  methods: {
+    pct(c) { return Math.max(Math.round(c / this.max * 100), 12); },
+    conv(i) {
+      const a = this.stages[i].count, b = this.stages[i + 1].count;
+      return a > 0 ? Math.round(b / a * 100) : 0;
+    },
+  },
+  template: `
+    <div>
+      <template v-for="(s, i) in stages" :key="s.label">
+        <div class="flex items-center gap-3">
+          <div class="w-20 shrink-0 text-[11.5px] font-semibold text-stone-500">{{ s.label }}</div>
+          <div class="h-9 flex-1 overflow-hidden rounded-lg bg-stone-100">
+            <div class="flex h-full items-center rounded-lg bg-gradient-to-r from-brand-500 to-brand-400 pl-3 text-[12px] font-bold text-white transition-all duration-700"
+              :style="{ width: pct(s.count) + '%' }">{{ s.count }}</div>
+          </div>
+        </div>
+        <div v-if="i < stages.length - 1" class="my-1.5 flex items-center gap-3 pl-20">
+          <div class="flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+            <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
+            {{ conv(i) }}% converted to {{ stages[i + 1].label }}
+          </div>
+        </div>
+      </template>
+    </div>`,
+});
+
+// Stylized offline-friendly map — pins placed by fixed percentage coordinates, no tile server
+app.component('market-map', {
+  props: { pins: { type: Array, required: true }, stageDot: { type: Object, required: true } },
+  emits: ['pin-click'],
+  template: `
+    <div class="relative h-full w-full">
+      <button v-for="p in pins" :key="p.id" type="button" @click="$emit('pin-click', p)"
+        class="absolute grid h-4 w-4 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full ring-2 ring-white shadow-md transition-transform hover:z-10 hover:scale-125 focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 sm:h-5 sm:w-5"
+        :class="stageDot[p.stage]"
+        :style="{ left: p.mapX + '%', top: p.mapY + '%' }"
+        :title="p.name + ' · ' + p.market + ' · ' + p.stage">
+        <span class="sr-only">{{ p.name }}</span>
+      </button>
+      <p v-if="pins.length === 0" class="absolute inset-0 grid place-items-center px-4 text-center text-[12px] text-slate-400">No pins match this filter.</p>
+    </div>`,
+});
+
+// Podium + ranked table leaderboard (Manager Performance) — rows arrive pre-formatted
+app.component('leaderboard-table', {
+  props: {
+    rows: { type: Array, required: true },
+    columns: { type: Object, required: true },
+  },
+  computed: {
+    top3() { return this.rows.slice(0, 3); },
+    rest() { return this.rows.slice(3); },
+    podium() {
+      const t = this.top3;
+      return [t[1], t[0], t[2]].filter(Boolean).map(r => ({ ...r, place: t.indexOf(r) + 1 }));
+    },
+    maxPrimary() { return Math.max(...this.rows.map(r => r.primary), 1); },
+  },
+  template: `
+    <div class="space-y-4">
+      <div class="rounded-2xl border border-stone-200 bg-white p-4 pt-7 shadow-card md:p-6 md:pt-8">
+        <div class="grid grid-cols-3 items-end gap-2 md:gap-4">
+          <div v-for="p in podium" :key="p.name" class="flex min-w-0 flex-col items-center gap-1.5">
+            <div v-if="p.place === 1" class="text-xl">🥇</div>
+            <div class="grid place-items-center rounded-full font-bold"
+              :class="[p.avatarClass, p.place === 1 ? 'h-14 w-14 text-[14px] ring-2 ring-brand-400 shadow-lg' : 'h-11 w-11 text-[12px] ring-2 ring-stone-200']">
+              {{ p.initials }}
+            </div>
+            <div class="max-w-full truncate text-[12.5px] font-semibold text-stone-900">{{ p.name }}</div>
+            <div class="text-[15px] font-bold leading-none text-brand-600">{{ p.primaryLabel }}</div>
+            <div class="text-[10.5px] text-stone-400">{{ p.secondaryLabel }} · {{ p.tertiaryLabel }}</div>
+            <div class="w-full rounded-t-lg text-center"
+              :class="p.place === 1 ? 'h-16 bg-gradient-to-b from-brand-100 to-transparent' : p.place === 2 ? 'h-11 bg-gradient-to-b from-stone-100 to-transparent' : 'h-8 bg-gradient-to-b from-amber-100/70 to-transparent'">
+              <span class="text-lg font-bold text-stone-400">{{ p.place }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-card">
+        <div class="hidden items-center gap-3 border-b border-stone-100 px-4 py-2.5 text-[10.5px] font-semibold uppercase tracking-wide text-stone-400 sm:flex">
+          <span class="w-6">#</span><span class="flex-1">Name</span>
+          <span class="w-24 text-right">{{ columns.primary }}</span>
+          <span class="w-28 text-right">{{ columns.secondary }}</span>
+          <span class="w-20 text-right">{{ columns.tertiary }}</span>
+        </div>
+        <div v-for="(r, i) in rest" :key="r.name" class="flex items-center gap-3 border-b border-stone-50 px-4 py-3 last:border-0">
+          <span class="w-6 text-[13px] font-bold text-stone-400">{{ i + 4 }}</span>
+          <div class="grid h-7 w-7 shrink-0 place-items-center rounded-full text-[9.5px] font-bold" :class="r.avatarClass">{{ r.initials }}</div>
+          <div class="min-w-0 flex-1">
+            <div class="text-[13px] font-semibold text-stone-900">{{ r.name }}</div>
+            <div class="mt-1 h-1.5 w-full max-w-[200px] overflow-hidden rounded-full bg-stone-100">
+              <div class="h-full rounded-full bg-brand-400" :style="{ width: (r.primary / maxPrimary * 100) + '%' }"></div>
+            </div>
+          </div>
+          <span class="hidden w-24 text-right text-[12px] font-bold text-stone-700 sm:block">{{ r.primaryLabel }}</span>
+          <span class="w-28 text-right text-[11.5px] text-stone-400">{{ r.secondaryLabel }}</span>
+          <span class="w-20 text-right text-[11.5px] font-semibold text-stone-500">{{ r.tertiaryLabel }}</span>
+        </div>
+      </div>
+    </div>`,
+});
+
+app.mount('#app');
+</script>
+</body>
+</html>

@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- ═══════════════════════ 1. HEAD / BRAND CONFIG ═══════════════════════ -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the Automation Actually Works — Lead-Gen &amp; Campaign Pipelines</title>
+<meta name="description" content="An interactive walkthrough of two real n8n systems built for FunNow/Eatigo: a 6-market lead-gen agent (scrape, dedupe, enrich, approve, outreach) and a campaign auto-setup pipeline (naming, copy, payload, creative). Real workflow names, real numbers — this is how the process actually works, not a platform demo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        ink:   '#0F172A',   // page background — deep slate
+        panel: '#1E293B',   // node / card surfaces
+        edge:  '#334155',   // borders
+        accent: { DEFAULT: '#8B5CF6', hover: '#7C3AED' },
+      },
+      fontFamily: {
+        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+      },
+      boxShadow: { card: '0 1px 2px 0 rgb(0 0 0 / 0.45)' },
+    }
+  }
+}
+</script>
+<style>
+  :root{color-scheme:dark}
+  [v-cloak]{display:none}
+  ::-webkit-scrollbar{height:8px;width:8px}
+  ::-webkit-scrollbar-thumb{background:#334155;border-radius:8px}
+  ::-webkit-scrollbar-thumb:hover{background:#475569}
+  ::-webkit-scrollbar-track{background:transparent}
+  .canvas-grid{background-image:radial-gradient(circle,#1E293B 1px,transparent 1px);background-size:22px 22px}
+  @keyframes toast-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  .toast-enter-active{animation:toast-in .18s ease-out}
+  .toast-leave-active{transition:opacity .25s ease}
+  .toast-leave-to{opacity:0}
+  @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+  .view-enter-active{animation:rise .22s ease-out}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/vue@3.4.38/dist/vue.global.prod.js"></script>
+</head>
+<body class="bg-ink font-sans text-slate-200 antialiased">
+<div id="app" v-cloak class="flex min-h-screen">
+
+  <!-- ═══════════════════════ 2. LAYOUT SHELL ═══════════════════════ -->
+
+  <!-- Desktop sidebar -->
+  <aside class="hidden md:flex md:w-60 shrink-0 flex-col border-r border-edge bg-ink">
+    <div class="flex items-center gap-3 px-5 pt-6 pb-5">
+      <div class="grid h-9 w-9 place-items-center rounded-lg bg-accent font-mono text-sm font-bold text-white">wf</div>
+      <div>
+        <div class="text-[15px] font-bold leading-tight text-slate-100">n8n Practice</div>
+        <div class="font-mono text-[10.5px] font-medium tracking-wide text-slate-500">case studies · how it works</div>
+      </div>
+    </div>
+    <nav class="mt-1 flex-1 space-y-1 px-3">
+      <button v-for="n in nav" :key="n.id" @click="view = n.id"
+        class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-[13.5px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        :class="view === n.id ? 'bg-accent/15 text-accent' : 'text-slate-400 hover:bg-panel hover:text-slate-200'">
+        <span v-html="n.icon" class="shrink-0"></span>{{ n.label }}
+      </button>
+    </nav>
+    <div class="mx-3 mb-3 rounded-lg border border-edge bg-panel/60 p-3">
+      <div class="font-mono text-[10px] font-semibold tracking-[0.14em] text-slate-500">REAL SYSTEMS, NOT A PLATFORM</div>
+      <div class="mt-1.5 text-[11px] leading-snug text-slate-400">Two n8n pipelines Jab built and runs for FunNow/Eatigo — explained stage by stage, not sold as a product.</div>
+    </div>
+    <div class="border-t border-edge/60 p-4">
+      <div class="flex items-center gap-3">
+        <div class="grid h-8 w-8 place-items-center rounded-full bg-accent/20 text-[11px] font-bold text-accent">JB</div>
+        <div class="min-w-0">
+          <div class="truncate text-[13px] font-semibold text-slate-200">Jab C.</div>
+          <div class="text-[11px] text-slate-500">AI Growth · Corp Dev</div>
+        </div>
+      </div>
+      <a href="./index.html" class="mt-3 block rounded-lg border border-edge px-3 py-1.5 text-center text-[12px] font-medium text-slate-400 transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">← Back to portfolio</a>
+    </div>
+  </aside>
+
+  <!-- Main column -->
+  <div class="flex min-w-0 flex-1 flex-col">
+
+    <!-- Topbar -->
+    <header class="sticky top-0 z-20 flex items-center justify-between border-b border-edge bg-ink/90 px-4 py-3 backdrop-blur md:px-8">
+      <div class="flex items-center gap-3">
+        <div class="grid h-8 w-8 place-items-center rounded-lg bg-accent font-mono text-xs font-bold text-white md:hidden">wf</div>
+        <div>
+          <h1 class="text-[15px] font-bold text-slate-100 md:text-lg">{{ currentNav.label }}</h1>
+          <p class="hidden text-[12px] text-slate-500 md:block">{{ currentNav.sub }}</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="hidden rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-1 text-[11px] font-semibold text-amber-300 sm:block">Interactive demo · real workflows, real numbers</span>
+        <a href="./index.html" class="rounded-full border border-edge px-2.5 py-1 text-[11px] font-semibold text-slate-400 transition-colors hover:border-accent/60 hover:text-accent md:hidden">Portfolio</a>
+      </div>
+    </header>
+
+    <!-- ═══════════════════════ 3. VIEWS ═══════════════════════ -->
+    <main class="flex-1 px-4 pb-24 pt-5 md:px-8 md:pb-10">
+
+      <!-- ── Lead-Gen Agent ── -->
+      <section v-if="view === 'leadgen'" class="view-enter-active mx-auto max-w-5xl">
+        <div class="rounded-xl border border-edge bg-panel p-4 shadow-card md:p-5">
+          <h2 class="text-[14px] font-bold text-slate-100">The problem this replaced</h2>
+          <p class="mt-1.5 text-[12.5px] leading-relaxed text-slate-400">Before this system, the top of the funnel was a person with a spreadsheet — search a district, copy names and numbers, check one by one against the CRM, then start messaging. It worked, but only when that person had a free afternoon. This pipeline replaced the afternoon.</p>
+        </div>
+        <div class="canvas-grid mt-4 rounded-2xl border border-edge p-4 md:p-8">
+          <stage-pipeline
+            title="Scrape → Dedupe → Enrich &amp; draft → Approve → Outreach &amp; log"
+            subtitle="B2B merchant acquisition, 6 APAC markets — all five stages run in n8n"
+            :stages="leadgenStages"
+            :results="leadgenResults"
+            :change-note="leadgenChange"
+            @toast="toast">
+          </stage-pipeline>
+        </div>
+      </section>
+
+      <!-- ── Campaign Auto-Setup ── -->
+      <section v-if="view === 'campaigns'" class="view-enter-active mx-auto max-w-5xl">
+        <div class="rounded-xl border border-edge bg-panel p-4 shadow-card md:p-5">
+          <h2 class="text-[14px] font-bold text-slate-100">The problem this replaced</h2>
+          <p class="mt-1.5 text-[12.5px] leading-relaxed text-slate-400">At minimum two push campaigns a day per market, across seven markets — before counting email, in-app popups and banners. Every send used to be a chain of manual steps: name it, pick the segment, set the schedule, paste the copy, attach the creative, test, launch. One brief now fans out through all of it — one form, not one tool per channel.</p>
+        </div>
+        <div class="canvas-grid mt-4 rounded-2xl border border-edge p-4 md:p-8">
+          <stage-pipeline
+            title="Naming → Copy → Payload → Creative"
+            subtitle="Push, EDM, popups and banners, across 7 markets — live for push and EDM"
+            :stages="campaignStages"
+            :results="campaignResults"
+            :change-note="campaignChange"
+            @toast="toast">
+          </stage-pipeline>
+        </div>
+      </section>
+
+      <!-- ── Where it's headed ── -->
+      <section v-if="view === 'roadmap'" class="view-enter-active mx-auto max-w-5xl space-y-4">
+        <div class="rounded-xl border border-edge bg-panel p-4 shadow-card md:p-5">
+          <h2 class="text-[14px] font-bold text-slate-100">A 3-phase maturity model</h2>
+          <p class="mt-1.5 text-[12.5px] leading-relaxed text-slate-400">The two pipelines in the other tabs are Phase 1 — the manual grind, automated. Phases 2 and 3 are where the practice is headed next.</p>
+        </div>
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <article v-for="p in roadmapPhases" :key="p.phase" class="rounded-xl border border-edge bg-panel p-4 shadow-card md:p-5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-[10px] font-semibold tracking-[0.14em] text-slate-500">{{ p.phase }}</span>
+              <span class="rounded-full border px-2 py-0.5 font-mono text-[9.5px] font-bold" :class="statusChip[p.status]">{{ p.status.toUpperCase() }}</span>
+            </div>
+            <h3 class="mt-2 text-[15px] font-bold text-slate-100">{{ p.title }}</h3>
+            <p class="mt-1.5 text-[12.5px] leading-relaxed text-slate-400">{{ p.body }}</p>
+          </article>
+        </div>
+        <p class="text-center text-[11.5px] text-slate-500">Phase 2 is partly live today (LLM copy drafts, template creatives). Phase 3 is planned for later this year.</p>
+      </section>
+    </main>
+
+    <!-- Mobile bottom tab bar -->
+    <nav class="fixed inset-x-0 bottom-0 z-30 flex border-t border-edge bg-ink/95 backdrop-blur md:hidden">
+      <button v-for="n in nav" :key="n.id" @click="view = n.id"
+        class="flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[10.5px] font-semibold transition-colors"
+        :class="view === n.id ? 'text-accent' : 'text-slate-500'">
+        <span v-html="n.icon"></span>{{ n.label }}
+      </button>
+    </nav>
+  </div>
+
+  <!-- ═══════════════════════ 4. TOASTS ═══════════════════════ -->
+  <div class="pointer-events-none fixed bottom-20 right-4 z-50 flex flex-col items-end gap-2 md:bottom-6">
+    <transition-group name="toast">
+      <div v-for="t in toasts" :key="t.id"
+        class="toast-enter-active flex items-center gap-2 rounded-lg border px-3.5 py-2.5 text-[12.5px] font-semibold shadow-lg"
+        :class="t.kind === 'success' ? 'border-edge bg-panel text-slate-200' : 'border-rose-500/40 bg-rose-950 text-rose-200'">
+        <span v-if="t.kind === 'success'" class="text-lime-400">✓</span><span v-else class="text-rose-400">!</span>{{ t.msg }}
+      </div>
+    </transition-group>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════ 5. DATA (workflow names real · case-study numbers real, paraphrased from Jab's own write-ups) ═══════════════════════
+
+const LEADGEN_STAGES = [
+  {
+    id: 1, title: 'Scrape', summary: 'Source new candidates',
+    body: 'A request comes in through Slack — "lead gen for Bangkok, cafe segment." The workflow pulls candidate businesses from the Google Maps API for that region and segment.',
+    tools: ['Goldie Assistant', 'Google Maps API'],
+    why: 'Slack as the front door — BD lives in Slack, so the request interface is a bot, not a form on some internal page they’d have to remember. Adoption came almost entirely from this choice.',
+  },
+  {
+    id: 2, title: 'Dedupe', summary: 'Filter against the CRM',
+    body: 'Every candidate gets checked against the existing book of business in Zoho. Anything already worked with, or already contacted, drops out here.',
+    tools: ['Zoho CRM'],
+    why: 'Dedupe before enrich — enrichment costs money per lead and approval costs attention per lead. Filtering against the CRM first keeps both bills down, and keeps the approval batch short enough that people actually read it. This stage also bought the most trust: BD stopped worrying the system would embarrass them by cold-messaging an existing partner.',
+  },
+  {
+    id: 3, title: 'Enrich & draft', summary: 'LLM fills gaps, drafts outreach',
+    body: 'An LLM fills the gaps — category, size guess, talking points — and drafts personalised outreach per lead.',
+    tools: ['Lead Gen V2 · per-market'],
+    why: 'Per-market sub-workflows, one central writer — each market has its own sub-workflow for different languages, segments and quirks, but they all write to one place with one schema. When something breaks, there’s exactly one sheet to look at.',
+  },
+  {
+    id: 4, title: 'Approve', summary: 'A human reads the batch',
+    body: 'A human looks at the batch before anything sends. BD approves in the sheet — nothing goes out without that.',
+    tools: ['Lead Gen Master · central sheet'],
+    why: 'Human approval stays — it would be easy to remove this step and call the system fully automated. We kept it. Outreach carries the brand, and a person who spends thirty seconds scanning a batch catches the weird cases a pipeline can’t.',
+  },
+  {
+    id: 5, title: 'Outreach & log', summary: 'Send, then log everything back',
+    body: 'Approved leads get email or WhatsApp sequences. Once a merchant responds, the workflow creates the Zoho Account, Contact and Deal, logs the activity, and pulls email replies back into the sheet. Deal stage moves Cold to Warm on reply.',
+    tools: ['Cold Outreach Email', 'Zoho CRM'],
+    why: null,
+  },
+];
+
+const LEADGEN_RESULTS = [
+  { label: 'MARKETS', value: '6', sub: 'TH · SG · MY · HK · TW · PH' },
+  { label: 'BD SIDE', value: '3 steps', sub: 'request → approve → follow up warm ones' },
+  { label: 'CADENCE', value: 'On schedule', sub: 'not on spare afternoons' },
+];
+
+const LEADGEN_CHANGE = {
+  title: 'What I’d do differently',
+  bullets: [
+    'Replies land in a sheet before they land in the CRM — that made sense when the sheet was the source of truth, less so now. I’d have replies flow straight into the CRM and make the sheet just a view.',
+    'Dead-letter handling came too late. The first version silently skipped leads that failed enrichment — nobody noticed for weeks because the pipeline still produced plenty of output. Failures now go to their own channel.',
+  ],
+};
+
+const CAMPAIGN_STAGES = [
+  {
+    id: 1, title: 'Naming', summary: 'Convention, not memory',
+    body: 'Campaign names are generated to convention automatically. Nobody types a name like TH_push_reactivation_2026-07_v2 by hand anymore — which also means the analytics dashboards stopped filling up with almost-matching name variants.',
+    tools: ['Pidgie Assistant'],
+    why: 'Convention as code — the naming convention used to live in a wiki page nobody read. Now it lives in the workflow, so it’s simply impossible to name a campaign wrong.',
+  },
+  {
+    id: 2, title: 'Copy', summary: 'LLM drafts, humans edit',
+    body: 'An LLM drafts the message per locale. Humans review and edit — the draft is a starting point, not the final word.',
+    tools: ['LLM API'],
+    why: 'AI drafts, humans approve — same rule as the lead-gen system. Marketing copy across seven locales is exactly the kind of surface where silent AI mistakes get expensive.',
+  },
+  {
+    id: 3, title: 'Payload', summary: 'Assemble & call CleverTap',
+    body: 'The workflow assembles the full campaign payload — segment reference, schedule, creative slots — and calls the CleverTap API to create the campaign, with every call logged.',
+    tools: ['CleverTap API'],
+    why: 'Logging on every API call — when a campaign looks wrong in CleverTap, the first question is always "what did we actually send?" The log answers it in seconds. This was retrofitted after a confusing week; it should have been there from day one.',
+  },
+  {
+    id: 4, title: 'Creative', summary: 'Template-based assets',
+    body: 'Banner-style assets come from templates through APITemplate.io, so a campaign that needs an image doesn’t need a designer for the routine cases.',
+    tools: ['Auto Content Generation', 'APITemplate.io'],
+    why: null,
+  },
+];
+
+const CAMPAIGN_RESULTS = [
+  { label: 'SETUP TIME', value: 'Hours → minutes', sub: 'per campaign, down from a manual chain of steps' },
+  { label: 'TIME RETURNED', value: '~84 hrs/mo', sub: '~12 hrs per market per month' },
+  { label: 'MARKETS', value: '7', sub: 'TH · MY · HK · PH · TW · SG · JP' },
+  { label: 'VOLUME', value: '2+ / day', sub: 'push campaigns per market through the pipeline' },
+];
+
+const CAMPAIGN_CHANGE = {
+  title: 'What I’d do differently',
+  bullets: [
+    'Start with fewer channels. The first version tried to cover push, EDM and in-app at once, and debugging three integrations at the same time slowed the whole rollout. Shipping push alone first would have put real value in front of the team a month earlier.',
+  ],
+};
+
+const ROADMAP_PHASES = [
+  { phase: 'PHASE 1', title: 'Hands', status: 'Done', body: 'Manual setup work automated — naming, payload assembly, scheduling. This is what the lead-gen and campaign pipelines above do today.' },
+  { phase: 'PHASE 2', title: 'Brain — create', status: 'In progress', body: 'AI generates the content itself: copy, banners, video, localization. The first pieces — LLM copy drafts, template-based creatives — are already live; more channels are in progress.' },
+  { phase: 'PHASE 3', title: 'Brain — analyze', status: 'Planned', body: 'AI reads performance data from Mixpanel and Metabase and tunes the setup. A human still makes the final call.' },
+];
+
+// ═══════════════════════ 6. APP ═══════════════════════
+const { createApp, ref, computed } = Vue;
+
+const ICONS = {
+  pipeline: '<svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="12" r="2.5"/><path d="M6 7.5v9"/><path d="M8.5 5.6c4 .8 7 2.7 7 6.4"/></svg>',
+  megaphone: '<svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>',
+  route: '<svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15 9-1.5 5.5L9 16l1.5-5.5Z"/></svg>',
+};
+
+const app = createApp({
+  setup() {
+    const nav = [
+      { id: 'leadgen',   label: 'Lead-Gen Agent',       sub: 'Scrape → dedupe → enrich → approve → outreach, across 6 markets', icon: ICONS.pipeline },
+      { id: 'campaigns', label: 'Campaign Auto-Setup',  sub: 'Naming → copy → payload → creative, hours down to minutes', icon: ICONS.megaphone },
+      { id: 'roadmap',   label: 'Where It’s Headed', sub: 'Hands → brain that creates → brain that analyzes', icon: ICONS.route },
+    ];
+    const view = ref('leadgen');
+    const currentNav = computed(() => nav.find(n => n.id === view.value));
+
+    const toasts = ref([]);
+    let toastSeq = 0;
+    const toast = (msg, kind = 'success') => {
+      const id = ++toastSeq;
+      toasts.value = [...toasts.value, { id, msg, kind }];
+      setTimeout(() => { toasts.value = toasts.value.filter(t => t.id !== id); }, 2600);
+    };
+
+    const statusChip = {
+      'Done':        'border-lime-400/40 bg-lime-400/10 text-lime-400',
+      'In progress': 'border-amber-400/40 bg-amber-400/10 text-amber-300',
+      'Planned':     'border-slate-400/40 bg-slate-400/10 text-slate-400',
+    };
+
+    return {
+      nav, view, currentNav, toasts, toast, statusChip,
+      leadgenStages: LEADGEN_STAGES, leadgenResults: LEADGEN_RESULTS, leadgenChange: LEADGEN_CHANGE,
+      campaignStages: CAMPAIGN_STAGES, campaignResults: CAMPAIGN_RESULTS, campaignChange: CAMPAIGN_CHANGE,
+      roadmapPhases: ROADMAP_PHASES,
+    };
+  },
+});
+
+// Reusable click-through stepper: stage grid + detail panel + results strip + "what I'd change."
+// Used for both the lead-gen (5 stages) and campaign (4 stages) pipelines.
+app.component('stage-pipeline', {
+  props: {
+    title:      { type: String, required: true },
+    subtitle:   { type: String, required: true },
+    stages:     { type: Array, required: true },
+    results:    { type: Array, required: true },
+    changeNote: { type: Object, default: null },
+  },
+  emits: ['toast'],
+  data() {
+    return { activeIndex: 0, playing: false };
+  },
+  computed: {
+    activeStage() { return this.stages[this.activeIndex]; },
+    progressPct() {
+      return this.stages.length > 1 ? (this.activeIndex / (this.stages.length - 1)) * 100 : 100;
+    },
+    gridClass() {
+      const map = {
+        4: 'grid grid-cols-2 gap-2 sm:grid-cols-4',
+        5: 'grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5',
+      };
+      return map[this.stages.length] || 'grid grid-cols-2 gap-2 sm:grid-cols-3';
+    },
+    resultsGridClass() {
+      const map = {
+        3: 'grid grid-cols-1 gap-3 sm:grid-cols-3',
+        4: 'grid grid-cols-2 gap-3 sm:grid-cols-4',
+      };
+      return map[this.results.length] || 'grid grid-cols-2 gap-3 sm:grid-cols-3';
+    },
+  },
+  methods: {
+    selectStage(i) {
+      if (i < 0 || i >= this.stages.length) return;
+      this.activeIndex = i;
+    },
+    stageClass(i) {
+      if (i === this.activeIndex) return 'border-accent bg-accent/10 text-accent shadow-[0_0_0_1px_rgba(139,92,246,0.4)]';
+      if (i < this.activeIndex) return 'border-edge bg-ink/40 text-slate-300 hover:border-accent/40';
+      return 'border-edge bg-panel text-slate-500 hover:border-accent/30 hover:text-slate-300';
+    },
+    badgeClass(i) {
+      if (i === this.activeIndex) return 'bg-accent text-white';
+      if (i < this.activeIndex) return 'bg-lime-400/20 text-lime-400';
+      return 'bg-edge text-slate-400';
+    },
+    playThrough() {
+      if (this.playing) return;
+      this.playing = true;
+      this.activeIndex = 0;
+      let i = 0;
+      const timer = setInterval(() => {
+        i++;
+        if (i >= this.stages.length) {
+          clearInterval(timer);
+          this.playing = false;
+          this.$emit('toast', 'Walked the full pipeline, stage by stage');
+          return;
+        }
+        this.activeIndex = i;
+      }, 1100);
+    },
+  },
+  template: `
+    <div>
+      <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 class="text-[14px] font-bold leading-snug text-slate-100">{{ title }}</h2>
+          <p class="mt-0.5 text-[12px] text-slate-500">{{ subtitle }}</p>
+        </div>
+        <button @click="playThrough" :disabled="playing"
+          class="shrink-0 rounded-lg border border-edge bg-panel px-3.5 py-2 text-[12.5px] font-semibold text-slate-300 transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50">
+          {{ playing ? '⏳ Playing…' : '▶ Play through' }}
+        </button>
+      </div>
+
+      <div class="mb-4 h-1.5 w-full overflow-hidden rounded-full bg-edge/60">
+        <div class="h-full rounded-full bg-accent transition-all duration-300" :style="{ width: progressPct + '%' }"></div>
+      </div>
+
+      <div :class="gridClass">
+        <button v-for="(s, i) in stages" :key="s.id" @click="selectStage(i)"
+          :aria-current="i === activeIndex ? 'step' : null"
+          class="rounded-xl border p-3 text-left transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          :class="stageClass(i)">
+          <div class="flex items-center gap-2">
+            <span class="grid h-5 w-5 shrink-0 place-items-center rounded-full font-mono text-[10px] font-bold" :class="badgeClass(i)">{{ i < activeIndex ? '✓' : i + 1 }}</span>
+            <span class="truncate text-[12.5px] font-bold">{{ s.title }}</span>
+          </div>
+          <p class="mt-1 text-[11px] leading-snug opacity-80">{{ s.summary }}</p>
+        </button>
+      </div>
+
+      <div :key="activeStage.id" class="view-enter-active mt-4 rounded-xl border border-edge bg-panel p-4 shadow-card md:p-5">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="rounded border border-accent/40 bg-accent/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-accent">STAGE {{ activeIndex + 1 }} / {{ stages.length }}</span>
+          <h3 class="text-[14px] font-bold text-slate-100">{{ activeStage.title }}</h3>
+        </div>
+        <p class="mt-2 text-[13px] leading-relaxed text-slate-300">{{ activeStage.body }}</p>
+        <div v-if="activeStage.tools.length" class="mt-3 flex flex-wrap gap-1.5">
+          <span v-for="t in activeStage.tools" :key="t" class="rounded border border-edge bg-ink px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-slate-400">{{ t }}</span>
+        </div>
+        <button v-if="activeStage.why" @click="$emit('toast', 'Design decision noted: ' + activeStage.title)"
+          class="mt-3 w-full rounded-lg border border-accent/30 bg-accent/5 p-3 text-left transition-colors hover:border-accent/60 hover:bg-accent/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+          <div class="font-mono text-[10px] font-semibold tracking-[0.14em] text-accent">WHY THIS MATTERED</div>
+          <p class="mt-1 text-[12px] leading-relaxed text-slate-300">{{ activeStage.why }}</p>
+        </button>
+        <div class="mt-4 flex items-center justify-between border-t border-edge/60 pt-3">
+          <button @click="selectStage(activeIndex - 1)" :disabled="activeIndex === 0"
+            class="rounded-lg px-3 py-1.5 text-[12px] font-semibold text-slate-400 transition-colors hover:bg-ink hover:text-slate-200 disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">← Back</button>
+          <button @click="selectStage(activeIndex + 1)" :disabled="activeIndex === stages.length - 1"
+            class="rounded-lg bg-accent px-3.5 py-1.5 text-[12px] font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Next stage →</button>
+        </div>
+      </div>
+
+      <div class="mt-5" :class="resultsGridClass">
+        <div v-for="r in results" :key="r.label" class="rounded-xl border border-edge bg-panel p-3.5 shadow-card">
+          <div class="font-mono text-[10px] font-semibold tracking-[0.14em] text-slate-500">{{ r.label }}</div>
+          <div class="mt-1 font-mono text-[15px] font-bold text-slate-100 md:text-lg">{{ r.value }}</div>
+          <div class="mt-0.5 text-[11px] text-slate-500">{{ r.sub }}</div>
+        </div>
+      </div>
+
+      <div v-if="changeNote" class="mt-4 rounded-xl border border-dashed border-edge p-4">
+        <div class="font-mono text-[10px] font-semibold tracking-[0.14em] text-slate-500">{{ changeNote.title.toUpperCase() }}</div>
+        <ul class="mt-2 space-y-1.5">
+          <li v-for="(b, i) in changeNote.bullets" :key="i" class="flex gap-2 text-[12px] leading-relaxed text-slate-400">
+            <span class="shrink-0 text-slate-600">—</span><span>{{ b }}</span>
+          </li>
+        </ul>
+      </div>
+    </div>`,
+});
+
+app.mount('#app');
+</script>
+</body>
+</html>

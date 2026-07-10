@@ -1,0 +1,929 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- ═══════════════════════ 1. HEAD / BRAND CONFIG ═══════════════════════ -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beavie — Interactive Demo</title>
+<meta name="description" content="Interactive single-file demo of Beavie, a PMO workspace with a daily Lodge overview, a standup feed, a task board, and an Ask Beavie assistant. All data is fictional.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        brand: {
+          50:'#fff7ed', 100:'#ffede4', 200:'#ffd6c6', 300:'#ffb49a',
+          400:'#ff8563', 500:'#FF5537', 600:'#e03e20', 700:'#bc2f16'
+        }
+      },
+      fontFamily: { sans: ['Inter','Noto Sans Thai','ui-sans-serif','system-ui','sans-serif'] },
+      boxShadow: { card: '0 1px 2px 0 rgb(0 0 0 / 0.05)' }
+    }
+  }
+}
+</script>
+<style>
+  [v-cloak]{display:none}
+  ::-webkit-scrollbar{height:8px;width:8px}
+  ::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:8px}
+  ::-webkit-scrollbar-track{background:transparent}
+  .dark ::-webkit-scrollbar-thumb{background:#3f3f46}
+  .kanban-col{scroll-snap-align:start}
+  .drag-ghost{opacity:.4}
+  .drag-chosen{box-shadow:0 8px 24px -6px rgb(255 85 55 / .35)}
+  @keyframes toast-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  .toast-enter-active{animation:toast-in .18s ease-out}
+  .toast-leave-active{transition:opacity .25s ease}
+  .toast-leave-to{opacity:0}
+  @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+  .view-enter-active{animation:rise .22s ease-out}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/vue@3.4.38/dist/vue.global.prod.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
+</head>
+<body class="bg-slate-50 font-sans text-slate-900 antialiased dark:bg-[#0B0B0E] dark:text-slate-100">
+<div id="app" v-cloak class="flex min-h-screen">
+
+  <!-- ═══════════════════════ 2. LAYOUT SHELL ═══════════════════════ -->
+
+  <!-- Desktop sidebar -->
+  <aside class="hidden md:flex md:w-60 shrink-0 flex-col border-r border-slate-200 bg-white dark:border-white/10 dark:bg-[#15151A]">
+    <div class="flex items-center gap-3 px-5 pt-6 pb-5">
+      <div class="grid h-9 w-9 place-items-center rounded-lg bg-brand-100 text-lg dark:bg-brand-500/20">🦫</div>
+      <div>
+        <div class="text-[15px] font-bold leading-tight">Beavie</div>
+        <div class="text-[11px] font-medium text-slate-400 dark:text-slate-500">Workspace · demo</div>
+      </div>
+    </div>
+    <nav class="mt-1 flex-1 space-y-1 px-3">
+      <button v-for="n in nav" :key="n.id" @click="view = n.id"
+        class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-[13.5px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
+        :class="view === n.id ? 'bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-slate-200'">
+        <span v-html="n.icon" class="shrink-0"></span>{{ n.label }}
+      </button>
+    </nav>
+    <div class="border-t border-slate-100 p-4 dark:border-white/10">
+      <div class="flex items-center gap-3">
+        <div class="grid h-8 w-8 place-items-center rounded-full bg-violet-100 text-[11px] font-bold text-violet-700 dark:bg-violet-500/20 dark:text-violet-300">PT</div>
+        <div class="min-w-0">
+          <div class="truncate text-[13px] font-semibold">Ploy T.</div>
+          <div class="text-[11px] text-slate-400 dark:text-slate-500">PMO · Bangkok</div>
+        </div>
+      </div>
+      <a href="./index.html" class="mt-3 block rounded-lg border border-slate-200 px-3 py-1.5 text-center text-[12px] font-medium text-slate-500 transition-colors hover:border-brand-300 hover:text-brand-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 dark:border-white/15 dark:text-slate-400 dark:hover:border-brand-400 dark:hover:text-brand-400">← Back to portfolio</a>
+    </div>
+  </aside>
+
+  <!-- Main column -->
+  <div class="flex min-w-0 flex-1 flex-col">
+
+    <!-- Topbar -->
+    <header class="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur dark:border-white/10 dark:bg-[#15151A]/90 md:px-8">
+      <div class="flex items-center gap-3">
+        <div class="grid h-8 w-8 place-items-center rounded-lg bg-brand-100 text-base dark:bg-brand-500/20 md:hidden">🦫</div>
+        <div>
+          <h1 class="text-[15px] font-bold md:text-lg">{{ currentNav.label }}</h1>
+          <p class="hidden text-[12px] text-slate-400 dark:text-slate-500 md:block">{{ currentNav.sub }}</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="hidden rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400 sm:block">Interactive demo · fictional data</span>
+        <button @click="toggleDark"
+          class="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 text-slate-500 transition-colors hover:border-brand-300 hover:text-brand-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 dark:border-white/15 dark:text-slate-400 dark:hover:border-brand-400 dark:hover:text-brand-400"
+          :aria-label="dark ? 'Switch to light theme' : 'Switch to dark theme'">
+          <svg v-if="!dark" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+          <svg v-else width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        </button>
+        <a href="./index.html" class="rounded-full border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-500 hover:border-brand-300 hover:text-brand-600 dark:border-white/15 dark:text-slate-400 dark:hover:border-brand-400 dark:hover:text-brand-400 md:hidden">Portfolio</a>
+      </div>
+    </header>
+
+    <!-- ═══════════════════════ 3. VIEWS ═══════════════════════ -->
+    <main class="flex-1 px-4 pb-24 pt-5 md:px-8 md:pb-10">
+
+      <!-- ── Lodge (my day) ── -->
+      <section v-if="view === 'lodge'" class="view-enter-active mx-auto max-w-6xl">
+
+        <div class="mb-5">
+          <h2 class="text-lg font-bold md:text-xl">{{ greeting }}, Ploy 👋</h2>
+          <p class="mt-0.5 text-[12.5px] text-slate-400 dark:text-slate-500">{{ todayLabel }} · {{ lodgeTasks.length }} tasks worth a look today</p>
+        </div>
+
+        <div class="grid gap-4 lg:grid-cols-5">
+          <div class="space-y-4 lg:col-span-3">
+
+            <!-- Standup reminder -->
+            <div v-if="!standupPostedToday" class="flex flex-col gap-3 rounded-xl border border-brand-200 bg-brand-50/60 p-4 shadow-card dark:border-brand-500/30 dark:bg-brand-500/10 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <div class="text-[13px] font-bold text-brand-700 dark:text-brand-400">You haven't posted today's standup yet</div>
+                <div class="mt-0.5 text-[11.5px] text-slate-500 dark:text-slate-400">Takes 30 seconds — Yesterday, Today, Blockers.</div>
+              </div>
+              <button @click="view = 'standup'"
+                class="shrink-0 rounded-lg bg-brand-500 px-3.5 py-2 text-[12px] font-bold text-white transition-colors hover:bg-brand-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">Post standup →</button>
+            </div>
+            <div v-else class="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 text-[12.5px] font-semibold text-emerald-700 shadow-card dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-400">
+              <span>✓</span>Standup posted for today — nice work.
+            </div>
+
+            <!-- Today's tasks -->
+            <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-card dark:border-white/10 dark:bg-[#15151A] md:p-5">
+              <div class="mb-3 flex items-center justify-between">
+                <h2 class="text-[13px] font-bold">Today's tasks</h2>
+                <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-500 dark:bg-white/10 dark:text-slate-400">{{ lodgeTasks.length }}</span>
+              </div>
+              <div class="space-y-2">
+                <div v-for="t in lodgeTasks" :key="t.id"
+                  class="flex items-center gap-3 rounded-lg border border-slate-100 px-3 py-2.5 dark:border-white/5">
+                  <button @click="toggleDone(t)"
+                    class="grid h-[18px] w-[18px] shrink-0 place-items-center rounded border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+                    :class="t.status === 'Done' ? 'border-brand-500 bg-brand-500 text-white' : 'border-slate-300 bg-white hover:border-brand-400 dark:border-white/25 dark:bg-transparent dark:hover:border-brand-400'"
+                    :aria-label="'Mark ' + t.title + ' done'">
+                    <svg v-if="t.status === 'Done'" width="10" height="10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 7"/></svg>
+                  </button>
+                  <div class="min-w-0 flex-1">
+                    <div class="truncate text-[13px] font-semibold"
+                      :class="t.status === 'Done' ? 'text-slate-400 line-through dark:text-slate-500' : 'text-slate-800 dark:text-slate-100'">{{ t.title }}</div>
+                    <span class="rounded px-1.5 py-0.5 text-[10px] font-bold" :class="projectChip[t.project]">{{ t.project }}</span>
+                  </div>
+                  <span class="shrink-0 text-[11px] font-medium"
+                    :class="isOverdue(t) ? 'font-bold text-rose-500 dark:text-rose-400' : 'text-slate-400 dark:text-slate-500'">{{ dueLabel(t.due) }}</span>
+                </div>
+                <div v-if="lodgeTasks.length === 0" class="rounded-lg border border-dashed border-slate-300 px-3 py-6 text-center text-[12px] text-slate-400 dark:border-white/15 dark:text-slate-500">
+                  Nothing urgent today — check Tasks for the full list.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pinned projects -->
+          <div class="lg:col-span-2">
+            <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-card dark:border-white/10 dark:bg-[#15151A] md:p-5">
+              <h2 class="mb-3 text-[13px] font-bold">Pinned projects</h2>
+              <div class="space-y-2.5">
+                <button v-for="p in projects" :key="p.name" type="button" @click="openProject(p)"
+                  class="flex w-full items-center gap-3 rounded-lg border border-slate-100 px-3 py-2.5 text-left transition-colors hover:border-brand-200 hover:bg-brand-50/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 dark:border-white/5 dark:hover:border-brand-500/30 dark:hover:bg-brand-500/5">
+                  <i class="h-2 w-2 shrink-0 rounded-full" :class="healthDot[p.health]"></i>
+                  <div class="min-w-0 flex-1">
+                    <div class="truncate text-[12.5px] font-semibold">{{ p.name }}</div>
+                    <div class="mt-1 h-1 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
+                      <div class="h-full rounded-full bg-brand-500" :style="{ width: p.progress + '%' }"></div>
+                    </div>
+                  </div>
+                  <span class="shrink-0 text-[11px] font-bold text-slate-400 dark:text-slate-500">{{ p.progress }}%</span>
+                </button>
+              </div>
+              <p class="mt-3 border-t border-slate-100 pt-3 text-[11px] text-slate-400 dark:border-white/10 dark:text-slate-500">Portfolios · Docs · Admin (not shown in this demo)</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Projects ── -->
+      <section v-if="view === 'projects'" class="view-enter-active mx-auto max-w-6xl">
+
+        <!-- Portfolio KPI strip -->
+        <div class="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-card dark:border-white/10 dark:bg-[#15151A]">
+            <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Active projects</div>
+            <div class="mt-1.5 text-xl font-bold md:text-2xl">{{ projects.length }}</div>
+            <div class="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500">standups synced daily</div>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-card dark:border-white/10 dark:bg-[#15151A]">
+            <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">On track</div>
+            <div class="mt-1.5 flex items-baseline gap-2">
+              <span class="text-xl font-bold md:text-2xl">{{ healthyCount }} of {{ projects.length }}</span>
+              <span class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">Healthy</span>
+            </div>
+            <div class="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500">1 flagged Risk this week</div>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-card dark:border-white/10 dark:bg-[#15151A]">
+            <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Open tasks</div>
+            <div class="mt-1.5 flex items-baseline gap-2">
+              <span class="text-xl font-bold md:text-2xl">{{ totalOpenTasks }}</span>
+              <span v-if="overdueCount > 0" class="text-[11px] font-bold text-rose-500 dark:text-rose-400">{{ overdueCount }} overdue</span>
+            </div>
+            <div class="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500">across all projects</div>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-card dark:border-white/10 dark:bg-[#15151A]">
+            <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Hours this week</div>
+            <div class="mt-1.5 text-xl font-bold md:text-2xl">{{ weekTotal }}h</div>
+            <div class="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500">team total · Mon–Fri</div>
+          </div>
+        </div>
+
+        <div class="mb-4 flex items-center justify-between">
+          <p class="text-[12px] text-slate-500 dark:text-slate-400">5 active projects · standup digests posted by Beavie every morning.</p>
+          <span class="hidden rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-500 dark:bg-white/10 dark:text-slate-400 sm:block">{{ healthSummary }}</span>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <button v-for="p in projects" :key="p.name" type="button" @click="openProject(p)"
+            class="rounded-xl border border-slate-200 bg-white p-4 text-left shadow-card transition-shadow hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 dark:border-white/10 dark:bg-[#15151A] md:p-5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="text-[14px] font-bold leading-snug">{{ p.name }}</div>
+              <span class="flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-bold" :class="healthChip[p.health]">
+                <i class="h-1.5 w-1.5 rounded-full" :class="healthDot[p.health]"></i>{{ p.health }}
+              </span>
+            </div>
+
+            <div class="mt-3">
+              <div class="mb-1 flex items-center justify-between text-[11px] font-medium text-slate-400 dark:text-slate-500">
+                <span>Progress</span><span class="font-bold text-slate-600 dark:text-slate-300">{{ p.progress }}%</span>
+              </div>
+              <div class="h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
+                <div class="h-full rounded-full bg-brand-500" :style="{ width: p.progress + '%' }"></div>
+              </div>
+            </div>
+
+            <div class="mt-3.5 flex items-center justify-between">
+              <div class="flex -space-x-1.5">
+                <div v-for="m in p.members" :key="m"
+                  class="grid h-6 w-6 place-items-center rounded-full text-[9px] font-bold ring-2 ring-white dark:ring-[#15151A]"
+                  :class="avatarClass(m)">{{ initials(m) }}</div>
+              </div>
+              <span class="text-[11px] font-medium text-slate-400 dark:text-slate-500">Next: {{ p.milestone }}</span>
+            </div>
+
+            <div class="mt-3 rounded-lg bg-slate-50 px-2.5 py-1.5 text-[11.5px] text-slate-500 dark:bg-white/5 dark:text-slate-400">{{ p.slack }}</div>
+          </button>
+        </div>
+      </section>
+
+      <!-- ── Tasks ── -->
+      <section v-if="view === 'tasks'" class="view-enter-active mx-auto max-w-6xl">
+        <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div class="flex items-center gap-2">
+            <label class="sr-only" for="task-filter">Filter by project</label>
+            <select id="task-filter" v-model="taskFilter"
+              class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-[12.5px] font-medium text-slate-600 outline-none transition-colors focus:border-brand-400 focus:ring-2 focus:ring-brand-100 dark:border-white/15 dark:bg-[#15151A] dark:text-slate-300 dark:focus:ring-brand-500/20">
+              <option>All projects</option>
+              <option v-for="p in projects" :key="p.short">{{ p.short }}</option>
+            </select>
+            <span class="hidden rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-500 dark:bg-white/10 dark:text-slate-400 sm:block">{{ openTaskCount }} open · {{ doneTaskCount }} done</span>
+          </div>
+          <div class="flex w-max rounded-lg border border-slate-200 bg-white p-0.5 dark:border-white/15 dark:bg-[#15151A]">
+            <button @click="taskMode = 'list'"
+              class="rounded-md px-3.5 py-1.5 text-[12px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
+              :class="taskMode === 'list' ? 'bg-brand-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'">List</button>
+            <button @click="taskMode = 'board'"
+              class="rounded-md px-3.5 py-1.5 text-[12px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
+              :class="taskMode === 'board' ? 'bg-brand-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'">Board</button>
+          </div>
+        </div>
+
+        <!-- List mode -->
+        <div v-if="taskMode === 'list'" class="space-y-5">
+          <div v-for="st in statuses" :key="st">
+            <div class="mb-2 flex items-center gap-2 px-1">
+              <span class="h-2 w-2 rounded-full" :class="statusDot[st]"></span>
+              <h2 class="text-[12.5px] font-bold text-slate-700 dark:text-slate-200">{{ st }}</h2>
+              <span class="rounded-full bg-slate-200/70 px-1.5 text-[10.5px] font-bold text-slate-500 dark:bg-white/10 dark:text-slate-400">{{ byStatus(st).length }}</span>
+            </div>
+            <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-card dark:border-white/10 dark:bg-[#15151A]">
+              <div v-for="t in byStatus(st)" :key="t.id"
+                class="flex items-center gap-3 border-b border-slate-50 px-3.5 py-2.5 transition-colors last:border-0 hover:bg-slate-50/60 dark:border-white/5 dark:hover:bg-white/[.03]">
+                <button @click="toggleDone(t)"
+                  class="grid h-[18px] w-[18px] shrink-0 place-items-center rounded border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+                  :class="t.status === 'Done' ? 'border-brand-500 bg-brand-500 text-white' : 'border-slate-300 bg-white hover:border-brand-400 dark:border-white/25 dark:bg-transparent dark:hover:border-brand-400'"
+                  :aria-label="t.status === 'Done' ? 'Reopen ' + t.title : 'Mark ' + t.title + ' done'">
+                  <svg v-if="t.status === 'Done'" width="10" height="10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 7"/></svg>
+                </button>
+                <div class="min-w-0 flex-1">
+                  <div class="truncate text-[13px] font-semibold"
+                    :class="t.status === 'Done' ? 'text-slate-400 line-through dark:text-slate-500' : 'text-slate-800 dark:text-slate-100'">{{ t.title }}</div>
+                  <div class="mt-1 flex items-center gap-1.5">
+                    <span class="rounded px-1.5 py-0.5 text-[10px] font-bold" :class="projectChip[t.project]">{{ t.project }}</span>
+                    <span class="rounded px-1.5 py-0.5 text-[10px] font-bold" :class="priorityChip[t.priority]">{{ t.priority }}</span>
+                  </div>
+                </div>
+                <span class="shrink-0 text-[11px] font-medium"
+                  :class="isOverdue(t) ? 'font-bold text-rose-500 dark:text-rose-400' : 'text-slate-400 dark:text-slate-500'">
+                  {{ dueLabel(t.due) }}<span class="hidden sm:inline">{{ isOverdue(t) ? ' · overdue' : '' }}</span>
+                </span>
+                <div class="grid h-6 w-6 shrink-0 place-items-center rounded-full text-[9px] font-bold" :class="avatarClass(t.assignee)" :title="t.assignee">{{ initials(t.assignee) }}</div>
+              </div>
+              <div v-if="byStatus(st).length === 0" class="px-3.5 py-6 text-center text-[12px] text-slate-400 dark:text-slate-500">
+                {{ st === 'Review' ? 'Nothing waiting for review ✨' : 'No ' + st.toLowerCase() + ' tasks for this filter.' }}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Board mode -->
+        <div v-if="taskMode === 'board'">
+          <p class="mb-3 text-[12px] text-slate-500 dark:text-slate-400">Drag cards between columns — Beavie posts the status change to Slack.</p>
+          <div :key="boardKey" class="flex snap-x gap-3 overflow-x-auto pb-4">
+            <div v-for="st in statuses" :key="st" class="kanban-col w-[240px] shrink-0 md:w-[248px]">
+              <div class="mb-2 flex items-center justify-between px-1">
+                <div class="flex items-center gap-2">
+                  <span class="h-2 w-2 rounded-full" :class="statusDot[st]"></span>
+                  <span class="text-[12px] font-bold text-slate-700 dark:text-slate-200">{{ st }}</span>
+                  <span class="rounded-full bg-slate-200/70 px-1.5 text-[10.5px] font-bold text-slate-500 dark:bg-white/10 dark:text-slate-400">{{ byStatus(st).length }}</span>
+                </div>
+              </div>
+              <div :data-status="st" class="min-h-[120px] space-y-2 rounded-xl bg-slate-100/70 p-2 dark:bg-white/5">
+                <div v-for="t in byStatus(st)" :key="t.id" :data-id="t.id"
+                  class="cursor-grab rounded-lg border border-slate-200 bg-white p-3 shadow-card transition-shadow hover:shadow-md active:cursor-grabbing dark:border-white/10 dark:bg-[#1C1C22]">
+                  <div class="text-[13px] font-semibold leading-tight"
+                    :class="t.status === 'Done' ? 'text-slate-400 line-through dark:text-slate-500' : ''">{{ t.title }}</div>
+                  <div class="mt-1.5"><span class="rounded px-1.5 py-0.5 text-[10px] font-bold" :class="projectChip[t.project]">{{ t.project }}</span></div>
+                  <div class="mt-2.5 flex items-center justify-between">
+                    <div class="flex items-center gap-1.5">
+                      <span class="rounded px-1.5 py-0.5 text-[10px] font-bold" :class="priorityChip[t.priority]">{{ t.priority }}</span>
+                      <span class="text-[10.5px] font-medium" :class="isOverdue(t) ? 'font-bold text-rose-500 dark:text-rose-400' : 'text-slate-400 dark:text-slate-500'">{{ dueLabel(t.due) }}</span>
+                    </div>
+                    <div class="grid h-6 w-6 place-items-center rounded-full text-[9px] font-bold" :class="avatarClass(t.assignee)" :title="t.assignee">{{ initials(t.assignee) }}</div>
+                  </div>
+                </div>
+                <div v-if="byStatus(st).length === 0" class="rounded-lg border border-dashed border-slate-300 px-3 py-6 text-center text-[11.5px] text-slate-400 dark:border-white/15 dark:text-slate-500">
+                  {{ st === 'Review' ? 'Nothing waiting for review ✨' : 'Drop a task here' }}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Standup ── -->
+      <section v-if="view === 'standup'" class="view-enter-active mx-auto max-w-5xl">
+        <div class="grid gap-4 lg:grid-cols-5">
+
+          <!-- Post form -->
+          <div class="lg:col-span-2">
+            <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-card dark:border-white/10 dark:bg-[#15151A] md:p-5">
+              <h2 class="mb-3 text-[13px] font-bold">Post today's standup</h2>
+              <label class="mb-3 block">
+                <span class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Project</span>
+                <select v-model="standupForm.project"
+                  class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-[12.5px] font-medium text-slate-600 outline-none transition-colors focus:border-brand-400 focus:ring-2 focus:ring-brand-100 dark:border-white/15 dark:bg-[#15151A] dark:text-slate-300 dark:focus:ring-brand-500/20">
+                  <option v-for="p in projects" :key="p.short" :value="p.short">{{ p.short }}</option>
+                </select>
+              </label>
+              <label class="mb-3 block">
+                <span class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Yesterday</span>
+                <textarea v-model="standupForm.yesterday" rows="2" placeholder="What did you ship?"
+                  class="w-full resize-none rounded-lg border border-slate-200 bg-white px-3 py-2 text-[12.5px] outline-none transition-colors focus:border-brand-400 focus:ring-2 focus:ring-brand-100 dark:border-white/15 dark:bg-[#15151A] dark:text-slate-300 dark:focus:ring-brand-500/20"></textarea>
+              </label>
+              <label class="mb-3 block">
+                <span class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Today</span>
+                <textarea v-model="standupForm.today" rows="2" placeholder="What's the plan?"
+                  class="w-full resize-none rounded-lg border border-slate-200 bg-white px-3 py-2 text-[12.5px] outline-none transition-colors focus:border-brand-400 focus:ring-2 focus:ring-brand-100 dark:border-white/15 dark:bg-[#15151A] dark:text-slate-300 dark:focus:ring-brand-500/20"></textarea>
+              </label>
+              <label class="mb-4 block">
+                <span class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Blockers <span class="normal-case text-slate-300 dark:text-slate-600">(optional)</span></span>
+                <textarea v-model="standupForm.blockers" rows="2" placeholder="Anything in the way?"
+                  class="w-full resize-none rounded-lg border border-slate-200 bg-white px-3 py-2 text-[12.5px] outline-none transition-colors focus:border-brand-400 focus:ring-2 focus:ring-brand-100 dark:border-white/15 dark:bg-[#15151A] dark:text-slate-300 dark:focus:ring-brand-500/20"></textarea>
+              </label>
+              <button @click="postStandup"
+                class="w-full rounded-lg bg-brand-500 py-2.5 text-[13px] font-bold text-white transition-colors hover:bg-brand-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">Post standup</button>
+            </div>
+          </div>
+
+          <!-- Feed -->
+          <div class="lg:col-span-3">
+            <div class="mb-3 flex items-center justify-between">
+              <p class="text-[12px] text-slate-500 dark:text-slate-400">Today's standups, newest first.</p>
+              <span class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-500 dark:bg-white/10 dark:text-slate-400">{{ standupFeed.length }} posted</span>
+            </div>
+            <div class="space-y-3">
+              <div v-for="s in standupFeed" :key="s.id" class="rounded-xl border border-slate-200 bg-white p-4 shadow-card dark:border-white/10 dark:bg-[#15151A]">
+                <div class="mb-2 flex items-center justify-between">
+                  <span class="rounded px-1.5 py-0.5 text-[10px] font-bold" :class="projectChip[s.project]">{{ s.project }}</span>
+                  <span class="text-[11px] text-slate-400 dark:text-slate-500">{{ s.time }}</span>
+                </div>
+                <ul class="space-y-1.5">
+                  <li v-for="d in s.digest" :key="d.label" class="flex gap-2.5 rounded-lg bg-slate-50 px-3 py-2 dark:bg-white/5">
+                    <span class="w-[68px] shrink-0 text-[11px] font-bold uppercase tracking-wide"
+                      :class="d.label === 'Blockers' ? 'text-rose-500 dark:text-rose-400' : 'text-slate-400 dark:text-slate-500'">{{ d.label }}</span>
+                    <span class="text-[12.5px] leading-snug text-slate-600 dark:text-slate-300">{{ d.text }}</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Mobile bottom tab bar -->
+    <nav class="fixed inset-x-0 bottom-0 z-30 flex border-t border-slate-200 bg-white/95 backdrop-blur dark:border-white/10 dark:bg-[#15151A]/95 md:hidden">
+      <button v-for="n in nav" :key="n.id" @click="view = n.id"
+        class="flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[10.5px] font-semibold transition-colors"
+        :class="view === n.id ? 'text-brand-600 dark:text-brand-400' : 'text-slate-400 dark:text-slate-500'">
+        <span v-html="n.icon"></span>{{ n.label }}
+      </button>
+    </nav>
+  </div>
+
+  <!-- Floating Ask Beavie button (available on every view — always-on assistant) -->
+  <button @click="modal = { type: 'chat' }"
+    class="fixed bottom-20 right-4 z-30 flex items-center gap-2 rounded-full bg-brand-500 py-2.5 pl-3.5 pr-4 text-[13px] font-bold text-white shadow-lg shadow-brand-500/30 transition-colors hover:bg-brand-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 md:bottom-6 md:right-6">
+    <span class="text-base leading-none">🦫</span>Ask Beavie
+  </button>
+
+  <!-- ═══════════════════════ 4. MODALS + TOASTS ═══════════════════════ -->
+
+  <div v-if="modal" class="fixed inset-0 z-40 grid place-items-center bg-slate-900/40 p-4 backdrop-blur-[2px] dark:bg-black/60" @click.self="modal = null">
+
+    <!-- Project detail -->
+    <div v-if="modal.type === 'project'" class="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl dark:bg-[#15151A] md:p-6">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <h3 class="text-[17px] font-bold">{{ modal.payload.name }}</h3>
+            <span class="flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-bold" :class="healthChip[modal.payload.health]">
+              <i class="h-1.5 w-1.5 rounded-full" :class="healthDot[modal.payload.health]"></i>{{ modal.payload.health }}
+            </span>
+          </div>
+          <p class="mt-0.5 text-[12.5px] text-slate-400 dark:text-slate-500">Next: {{ modal.payload.milestone }}</p>
+        </div>
+        <button @click="modal = null" class="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-slate-200" aria-label="Close">✕</button>
+      </div>
+
+      <p class="mt-3 text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">{{ modal.payload.summary }}</p>
+
+      <div class="mt-4 grid grid-cols-2 gap-3">
+        <div class="rounded-lg bg-slate-50 p-3 dark:bg-white/5">
+          <div class="text-[10.5px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Progress</div>
+          <div class="mt-1 flex items-center gap-2">
+            <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
+              <div class="h-full rounded-full bg-brand-500" :style="{ width: modal.payload.progress + '%' }"></div>
+            </div>
+            <span class="text-[13px] font-bold">{{ modal.payload.progress }}%</span>
+          </div>
+        </div>
+        <div class="rounded-lg bg-slate-50 p-3 dark:bg-white/5">
+          <div class="text-[10.5px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Budget</div>
+          <div class="mt-0.5 text-[15px] font-bold">{{ thb(modal.payload.budget) }}</div>
+        </div>
+      </div>
+
+      <div class="mt-4 rounded-lg border border-slate-100 p-3 dark:border-white/10">
+        <div class="mb-2 text-[10.5px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Team</div>
+        <div class="space-y-1.5">
+          <div v-for="m in modal.payload.members" :key="m" class="flex items-center gap-2.5">
+            <div class="grid h-6 w-6 place-items-center rounded-full text-[9px] font-bold" :class="avatarClass(m)">{{ initials(m) }}</div>
+            <span class="text-[12.5px] font-medium text-slate-700 dark:text-slate-200">{{ m }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-4">
+        <div class="mb-2 flex items-center justify-between">
+          <div class="text-[10.5px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Latest standup digest</div>
+          <span class="text-[11px] text-slate-400 dark:text-slate-500">Posted 9:00 by 🦫</span>
+        </div>
+        <ul class="space-y-2">
+          <li v-for="d in modal.payload.digest" :key="d.label" class="flex gap-2.5 rounded-lg bg-slate-50 px-3 py-2 dark:bg-white/5">
+            <span class="w-[68px] shrink-0 text-[11px] font-bold uppercase tracking-wide"
+              :class="d.label === 'Blockers' ? 'text-rose-500 dark:text-rose-400' : 'text-slate-400 dark:text-slate-500'">{{ d.label }}</span>
+            <span class="text-[12.5px] leading-snug text-slate-600 dark:text-slate-300">{{ d.text }}</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="mt-4">
+        <div class="mb-2 text-[10.5px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Open tasks ({{ openTasksFor(modal.payload.short).length }})</div>
+        <ul class="space-y-1.5">
+          <li v-for="t in openTasksFor(modal.payload.short)" :key="t.id"
+            class="flex items-center gap-2.5 rounded-lg border border-slate-100 px-3 py-2 dark:border-white/10">
+            <span class="h-1.5 w-1.5 shrink-0 rounded-full" :class="statusDot[t.status]" :title="t.status"></span>
+            <span class="min-w-0 flex-1 truncate text-[12.5px] font-medium text-slate-700 dark:text-slate-200">{{ t.title }}</span>
+            <span class="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold" :class="priorityChip[t.priority]">{{ t.priority }}</span>
+            <span class="shrink-0 text-[10.5px] font-medium"
+              :class="isOverdue(t) ? 'font-bold text-rose-500 dark:text-rose-400' : 'text-slate-400 dark:text-slate-500'">{{ dueLabel(t.due) }}</span>
+          </li>
+          <li v-if="openTasksFor(modal.payload.short).length === 0"
+            class="rounded-lg border border-dashed border-slate-300 px-3 py-4 text-center text-[12px] text-slate-400 dark:border-white/15 dark:text-slate-500">
+            Every task is done — nothing open 🎉
+          </li>
+        </ul>
+      </div>
+
+      <div class="mt-4 rounded-lg bg-slate-50 px-3 py-2 text-[11.5px] text-slate-500 dark:bg-white/5 dark:text-slate-400">{{ modal.payload.slack }}</div>
+
+      <div class="mt-4 flex justify-end">
+        <button @click="modal = null" class="rounded-lg px-3.5 py-2 text-[13px] font-semibold text-slate-500 transition-colors hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-white/10">Close</button>
+      </div>
+    </div>
+
+    <!-- Ask Beavie chat -->
+    <div v-if="modal.type === 'chat'" class="flex max-h-[90vh] w-full max-w-md flex-col rounded-2xl bg-white shadow-2xl dark:bg-[#15151A]">
+      <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-white/10">
+        <div class="flex items-center gap-3">
+          <div class="grid h-9 w-9 place-items-center rounded-lg bg-brand-100 text-lg dark:bg-brand-500/20">🦫</div>
+          <div>
+            <div class="text-[14px] font-bold">Ask Beavie</div>
+            <div class="text-[11px] text-slate-400 dark:text-slate-500">Project copilot · reads every standup & timer</div>
+          </div>
+        </div>
+        <button @click="modal = null" class="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-slate-200" aria-label="Close">✕</button>
+      </div>
+
+      <div ref="chatBox" class="h-72 space-y-3 overflow-y-auto px-5 py-4">
+        <div v-for="m in chatMsgs" :key="m.id" class="flex" :class="m.role === 'user' ? 'justify-end' : 'justify-start'">
+          <div class="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-[12.5px] leading-relaxed"
+            :class="m.role === 'user' ? 'rounded-br-md bg-brand-500 text-white' : 'rounded-bl-md bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-200'">{{ m.text }}</div>
+        </div>
+        <div v-if="chatTyping" class="flex justify-start">
+          <div class="animate-pulse rounded-2xl rounded-bl-md bg-slate-100 px-3.5 py-2.5 text-[12px] italic text-slate-400 dark:bg-white/10 dark:text-slate-500">Beavie is typing…</div>
+        </div>
+      </div>
+
+      <div class="border-t border-slate-100 px-5 py-3.5 dark:border-white/10">
+        <div class="flex flex-wrap gap-1.5">
+          <button v-for="c in chatChips" :key="c.q" @click="askBeavie(c)"
+            class="rounded-full border border-slate-200 px-3 py-1.5 text-left text-[11.5px] font-medium text-slate-600 transition-colors hover:border-brand-300 hover:bg-brand-50 hover:text-brand-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 dark:border-white/15 dark:text-slate-300 dark:hover:border-brand-400 dark:hover:bg-brand-500/10 dark:hover:text-brand-400">{{ c.q }}</button>
+        </div>
+        <p class="mt-2 text-[10.5px] text-slate-400 dark:text-slate-500">Demo bot — answers are canned and reference fictional data.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toasts -->
+  <div class="pointer-events-none fixed bottom-36 right-4 z-50 flex flex-col items-end gap-2 md:bottom-20">
+    <transition-group name="toast">
+      <div v-for="t in toasts" :key="t.id"
+        class="toast-enter-active flex items-center gap-2 rounded-lg px-3.5 py-2.5 text-[12.5px] font-semibold shadow-lg"
+        :class="t.kind === 'success' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'bg-rose-600 text-white'">
+        <span v-if="t.kind === 'success'" class="text-emerald-400 dark:text-emerald-600">✓</span><span v-else>!</span>{{ t.msg }}
+      </div>
+    </transition-group>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════ 5. DATA (all fictional) ═══════════════════════
+const MEMBERS = ['Ploy T.', 'Ken W.', 'Mei L.', 'Arthit S.', 'Bank P.', 'June K.'];
+const DEMO_TODAY = '2026-07-10'; // fixed "today" so overdue flags are deterministic
+
+const PROJECTS = [
+  {
+    name: 'Otter Gateway Revamp', short: 'Otter Gateway', health: 'Healthy', progress: 72, budget: 480000,
+    members: ['Ploy T.', 'Ken W.', 'Mei L.', 'Arthit S.'],
+    milestone: 'Beta cutover · Jul 18',
+    slack: '🦫 Standup posted to #proj-otter · 9:00',
+    summary: 'Rebuild of the payment gateway integration layer — retry queues, sandbox failover, and partner key rotation — ahead of the August partner onboarding wave.',
+    digest: [
+      { label: 'Yesterday', text: 'Webhook retry logic shipped to staging and passed the 10k-event soak test.' },
+      { label: 'Today', text: 'Ken wires exponential backoff caps; Mei starts sandbox failover QA.' },
+      { label: 'Blockers', text: 'None — partner API keys rotate Friday, Arthit owns the runbook.' },
+    ],
+  },
+  {
+    name: 'Merchant Portal v2', short: 'Merchant Portal', health: 'Watch', progress: 45, budget: 320000,
+    members: ['June K.', 'Ploy T.', 'Bank P.'],
+    milestone: 'Design freeze · Jul 15',
+    slack: '🦫 Standup posted to #proj-portal · 9:00',
+    summary: 'Second-generation self-serve merchant portal: settlement exports, saved filters, and a proper empty-state pass before the TH/TW rollout.',
+    digest: [
+      { label: 'Yesterday', text: 'Closed 4 portal bugs; saved-filter presets merged behind a feature flag.' },
+      { label: 'Today', text: 'Bank digs into the settlement CSV export failure on large date ranges.' },
+      { label: 'Blockers', text: 'CSV export still red — blocking the Jul 15 design freeze demo.' },
+    ],
+  },
+  {
+    name: 'Data Warehouse Sprint', short: 'Data Warehouse', health: 'Risk', progress: 28, budget: 250000,
+    members: ['Arthit S.', 'Bank P.', 'Ken W.'],
+    milestone: 'Schema sign-off · Jul 12',
+    slack: '🦫 Standup posted to #proj-dwh · 9:15',
+    summary: 'Six-week sprint to stand up the merchant analytics warehouse: June event backfill, dbt test coverage, and a deduped merchant dimension.',
+    digest: [
+      { label: 'Yesterday', text: 'Backfill hit a schema mismatch on refund events — now 2 days behind plan.' },
+      { label: 'Today', text: 'Arthit patches the refund mapping; Bank drafts the dbt test coverage doc.' },
+      { label: 'Blockers', text: 'Waiting on finance sign-off for the June backfill window.' },
+    ],
+  },
+  {
+    name: 'Onboarding Playbook', short: 'Onboarding', health: 'Healthy', progress: 88, budget: 90000,
+    members: ['June K.', 'Ploy T.', 'Bank P.'],
+    milestone: 'Handoff to Ops · Jul 24',
+    slack: '🦫 Standup posted to #proj-onboard · 9:30',
+    summary: 'Internal playbook and video library so Ops can onboard new merchants without BD hand-holding — 4 of 5 chapters are final.',
+    digest: [
+      { label: 'Yesterday', text: 'Chapter 3 signed off by Ops leads; feedback survey reached 24 responses.' },
+      { label: 'Today', text: 'Ploy final-edits chapter 4; June storyboards the walkthrough video.' },
+      { label: 'Blockers', text: 'None — on track for the Jul 24 handoff.' },
+    ],
+  },
+  {
+    name: 'Q3 Campaign Engine', short: 'Q3 Campaign', health: 'Watch', progress: 56, budget: 150000,
+    members: ['Mei L.', 'June K.', 'Ken W.', 'Arthit S.'],
+    milestone: 'Content lock · Jul 21',
+    slack: '🦫 Standup posted to #proj-q3 · 9:45',
+    summary: 'Automation engine for the Q3 lifecycle campaigns — audience sync, template versioning, and send-time experiments across six markets.',
+    digest: [
+      { label: 'Yesterday', text: 'Audience sync dry-run completed for TH + MY; 2 template bugs filed.' },
+      { label: 'Today', text: 'Mei writes the creative brief for launch assets; Ken fixes template diffs.' },
+      { label: 'Blockers', text: 'Creative brief was unowned until today — content lock at risk if it slips again.' },
+    ],
+  },
+];
+
+const TASKS = [
+  // Otter Gateway
+  { title: 'Wire up webhook retries',          project: 'Otter Gateway',   status: 'In Progress', priority: 'High', assignee: 'Ken W.',    due: '2026-07-08' },
+  { title: 'QA gateway sandbox failover',      project: 'Otter Gateway',   status: 'Todo',        priority: 'High', assignee: 'Mei L.',    due: '2026-07-14' },
+  { title: 'Rotate partner API keys',          project: 'Otter Gateway',   status: 'Review',      priority: 'Med',  assignee: 'Arthit S.', due: '2026-07-11' },
+  { title: 'Document rate-limit tiers',        project: 'Otter Gateway',   status: 'Done',        priority: 'Low',  assignee: 'Ploy T.',   due: '2026-07-07' },
+  { title: 'Load-test checkout path',          project: 'Otter Gateway',   status: 'Todo',        priority: 'Med',  assignee: 'Ken W.',    due: '2026-07-17' },
+  // Merchant Portal
+  { title: 'QA portal empty states',           project: 'Merchant Portal', status: 'Todo',        priority: 'Med',  assignee: 'June K.',   due: '2026-07-15' },
+  { title: 'Draft merchant onboarding email',  project: 'Merchant Portal', status: 'In Progress', priority: 'Med',  assignee: 'Ploy T.',   due: '2026-07-09' },
+  { title: 'Fix settlement CSV export',        project: 'Merchant Portal', status: 'In Progress', priority: 'High', assignee: 'Bank P.',   due: '2026-07-11' },
+  { title: 'Polish dark-mode tables',          project: 'Merchant Portal', status: 'Review',      priority: 'Low',  assignee: 'Mei L.',    due: '2026-07-16' },
+  { title: 'Ship saved-filter presets',        project: 'Merchant Portal', status: 'Done',        priority: 'Med',  assignee: 'June K.',   due: '2026-07-06' },
+  // Data Warehouse
+  { title: 'Backfill June order events',       project: 'Data Warehouse',  status: 'In Progress', priority: 'High', assignee: 'Arthit S.', due: '2026-07-07' },
+  { title: 'Define dbt test coverage',         project: 'Data Warehouse',  status: 'Todo',        priority: 'Med',  assignee: 'Bank P.',   due: '2026-07-18' },
+  { title: 'Dedupe merchant dimension',        project: 'Data Warehouse',  status: 'Review',      priority: 'High', assignee: 'Arthit S.', due: '2026-07-12' },
+  { title: 'Archive legacy ETL jobs',          project: 'Data Warehouse',  status: 'Done',        priority: 'Low',  assignee: 'Ken W.',    due: '2026-07-03' },
+  // Onboarding
+  { title: 'Record portal walkthrough video',  project: 'Onboarding',      status: 'Todo',        priority: 'Low',  assignee: 'June K.',   due: '2026-07-22' },
+  { title: 'Final edit: playbook chapter 4',   project: 'Onboarding',      status: 'In Progress', priority: 'Low',  assignee: 'Ploy T.',   due: '2026-07-16' },
+  { title: 'Collect BD feedback survey',       project: 'Onboarding',      status: 'Done',        priority: 'Med',  assignee: 'Bank P.',   due: '2026-07-05' },
+  // Q3 Campaign
+  { title: 'Brief creative on launch assets',  project: 'Q3 Campaign',     status: 'Todo',        priority: 'High', assignee: 'Mei L.',    due: '2026-07-13' },
+].map((t, i) => ({ ...t, id: i + 1, prev: null }));
+
+// Slugs used in "Standup posted to #proj-<slug>" toasts — matches the flavor text on each project card
+const PROJECT_SLUG = {
+  'Otter Gateway': 'otter',
+  'Merchant Portal': 'portal',
+  'Data Warehouse': 'dwh',
+  'Onboarding': 'onboard',
+  'Q3 Campaign': 'q3',
+};
+
+const WEEK_HOURS = [
+  { label: 'Mon', value: 6.5 },
+  { label: 'Tue', value: 7.2 },
+  { label: 'Wed', value: 5.8 },
+  { label: 'Thu', value: 8.1 },
+  { label: 'Fri', value: 4.5 },
+];
+
+const CHAT_CHIPS = [
+  {
+    q: 'Which projects are at risk?',
+    a: 'Data Warehouse Sprint is flagged Risk — schema sign-off is due Jul 12 and "Backfill June order events" is 3 days overdue (Arthit S.), blocked on finance sign-off. Q3 Campaign Engine is on Watch: the creative brief only got an owner today, so the Jul 21 content lock is tight. The other three projects are Healthy. 🦫',
+  },
+  {
+    q: "What's overdue this week?",
+    a: '3 tasks are overdue: "Wire up webhook retries" (Otter Gateway, Ken W., due Jul 8), "Draft merchant onboarding email" (Merchant Portal, Ploy T., due Jul 9), and "Backfill June order events" (Data Warehouse, Arthit S., due Jul 7). Want me to nudge the assignees in their project channels?',
+  },
+  {
+    q: "Summarize yesterday's standups",
+    a: 'Across 5 standups: Otter Gateway shipped webhook retry logic to staging and passed the soak test. Merchant Portal closed 4 bugs but the settlement CSV export is still red. Data Warehouse hit a refund-event schema mismatch — 2 days behind. Onboarding got chapter 3 signed off. Q3 Campaign finished the TH + MY audience dry-run. Blockers were raised in 2 of 5 rooms, tagged to Bank P. and Arthit S.',
+  },
+];
+
+// ═══════════════════════ 6. APP ═══════════════════════
+const { createApp, ref, computed, watch, onMounted, nextTick } = Vue;
+
+const ICONS = {
+  home:  '<svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 9-8 9 8"/><path d="M5 10v10a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V10"/></svg>',
+  mic:   '<svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v5M9 22h6"/></svg>',
+  grid:  '<svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>',
+  check: '<svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><path d="m3 6 1 1 2-2"/><path d="m3 12 1 1 2-2"/><path d="m3 18 1 1 2-2"/></svg>',
+};
+
+const app = createApp({
+  setup() {
+    const nav = [
+      { id: 'lodge',    label: 'Lodge',    sub: 'Your day at a glance', icon: ICONS.home },
+      { id: 'standup',  label: 'Standup',  sub: "Daily Yesterday / Today / Blockers feed", icon: ICONS.mic },
+      { id: 'tasks',    label: 'Tasks',    sub: 'Everything in flight — list or board', icon: ICONS.check },
+      { id: 'projects', label: 'Projects', sub: 'Portfolio health across 5 active projects', icon: ICONS.grid },
+    ];
+    const view = ref('lodge');
+    const currentNav = computed(() => nav.find(n => n.id === view.value));
+
+    const projects = ref(PROJECTS);
+    const tasks = ref(TASKS);
+    const statuses = ['Todo', 'In Progress', 'Review', 'Done'];
+    const taskMode = ref('list');
+    const taskFilter = ref('All projects');
+    const boardKey = ref(0);
+    const modal = ref(null);
+    const toasts = ref([]);
+    let toastSeq = 0;
+
+    // ── theme ──
+    const dark = ref(false);
+    const toggleDark = () => {
+      dark.value = !dark.value;
+      document.documentElement.classList.toggle('dark', dark.value);
+    };
+
+    // ── formatters / helpers ──
+    const thb = n => new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB', maximumFractionDigits: 0 }).format(n);
+    const initials = name => name.split(' ').map(w => w[0]).join('').replace('.', '').toUpperCase();
+    const AVATARS = [
+      'bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300',
+      'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300',
+      'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300',
+      'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
+      'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300',
+      'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300',
+    ];
+    const avatarClass = name => AVATARS[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % AVATARS.length];
+
+    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const dueLabel = iso => { const p = iso.split('-'); return MONTHS[Number(p[1]) - 1] + ' ' + Number(p[2]); };
+    const isOverdue = t => t.status !== 'Done' && t.due < DEMO_TODAY;
+
+    // ── chip maps (full literal class strings only) ──
+    const healthDot = { Healthy: 'bg-emerald-500', Watch: 'bg-amber-400', Risk: 'bg-rose-500' };
+    const healthChip = {
+      Healthy: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400',
+      Watch:   'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400',
+      Risk:    'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400',
+    };
+    const statusDot = { 'Todo': 'bg-slate-400', 'In Progress': 'bg-sky-400', 'Review': 'bg-violet-400', 'Done': 'bg-emerald-500' };
+    const priorityChip = {
+      High: 'bg-rose-100 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400',
+      Med:  'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400',
+      Low:  'bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-400',
+    };
+    const projectChip = {
+      'Otter Gateway':   'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400',
+      'Merchant Portal': 'bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300',
+      'Data Warehouse':  'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400',
+      'Onboarding':      'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400',
+      'Q3 Campaign':     'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400',
+    };
+
+    // ── derived ──
+    const healthSummary = computed(() => {
+      const counts = { Healthy: 0, Watch: 0, Risk: 0 };
+      projects.value.forEach(p => { counts[p.health]++; });
+      return counts.Healthy + ' healthy · ' + counts.Watch + ' watch · ' + counts.Risk + ' risk';
+    });
+    const filteredTasks = computed(() =>
+      taskFilter.value === 'All projects' ? tasks.value : tasks.value.filter(t => t.project === taskFilter.value)
+    );
+    const byStatus = st => filteredTasks.value.filter(t => t.status === st);
+    const openTaskCount = computed(() => filteredTasks.value.filter(t => t.status !== 'Done').length);
+    const doneTaskCount = computed(() => filteredTasks.value.filter(t => t.status === 'Done').length);
+    const healthyCount = computed(() => projects.value.filter(p => p.health === 'Healthy').length);
+    const totalOpenTasks = computed(() => tasks.value.filter(t => t.status !== 'Done').length);
+    const overdueCount = computed(() => tasks.value.filter(t => isOverdue(t)).length);
+    const openTasksFor = short => tasks.value.filter(t => t.project === short && t.status !== 'Done');
+
+    // ── toast ──
+    const toast = (msg, kind = 'success') => {
+      const id = ++toastSeq;
+      toasts.value.push({ id, msg, kind });
+      setTimeout(() => { toasts.value = toasts.value.filter(t => t.id !== id); }, 2600);
+    };
+
+    // ── tasks: list checkbox ──
+    const toggleDone = t => {
+      if (t.status === 'Done') {
+        t.status = t.prev || 'Todo';
+        toast(t.title + ' reopened → ' + t.status);
+      } else {
+        t.prev = t.status;
+        t.status = 'Done';
+        toast(t.title + ' marked done 🎉');
+      }
+    };
+
+    // ── tasks: kanban (SortableJS × Vue: mutate state, then re-key) ──
+    let sortables = [];
+    const initBoard = () => {
+      sortables.forEach(s => s.destroy());
+      sortables = [];
+      document.querySelectorAll('[data-status]').forEach(col => {
+        sortables.push(Sortable.create(col, {
+          group: 'tasks', animation: 150, delay: 150, delayOnTouchOnly: true,
+          ghostClass: 'drag-ghost', chosenClass: 'drag-chosen',
+          onEnd(evt) {
+            const id = Number(evt.item.dataset.id);
+            const toStatus = evt.to.dataset.status;
+            moveTask(id, toStatus);
+          },
+        }));
+      });
+    };
+    const moveTask = (id, toStatus) => {
+      const t = tasks.value.find(x => x.id === id);
+      if (!t || t.status === toStatus) { boardKey.value++; return; }
+      t.prev = t.status;
+      t.status = toStatus;
+      toast(t.title + ' → ' + toStatus);
+      boardKey.value++; // rebuild board from state so Vue and Sortable never fight
+    };
+    watch([view, taskMode, boardKey, taskFilter], ([v, m]) => {
+      if (v === 'tasks' && m === 'board') nextTick(initBoard);
+    });
+
+    const weekTotal = computed(() => WEEK_HOURS.reduce((s, d) => s + d.value, 0).toFixed(1));
+
+    // ── lodge (my day) ──
+    const greeting = computed(() => {
+      const h = new Date().getHours();
+      return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+    });
+    const todayLabel = computed(() =>
+      new Date(DEMO_TODAY + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+    );
+    const lodgeTasks = computed(() => {
+      const dueToday = tasks.value.filter(t => t.status !== 'Done' && t.due === DEMO_TODAY);
+      if (dueToday.length) return dueToday;
+      return tasks.value
+        .filter(t => t.status !== 'Done')
+        .slice()
+        .sort((a, b) => (a.due < b.due ? -1 : 1))
+        .slice(0, 5);
+    });
+
+    // ── standup feed + post form ──
+    const standupFeed = ref(projects.value.map(p => ({
+      id: p.short,
+      project: p.short,
+      time: p.slack.split('·').pop().trim(),
+      digest: p.digest,
+    })));
+    const standupPostedToday = ref(false);
+    const standupForm = ref({ project: PROJECTS[0].short, yesterday: '', today: '', blockers: '' });
+    let standupSeq = 0;
+    const postStandup = () => {
+      const f = standupForm.value;
+      if (!f.yesterday.trim() || !f.today.trim()) {
+        toast('Fill in Yesterday and Today before posting', 'error');
+        return;
+      }
+      const slug = PROJECT_SLUG[f.project] || 'team';
+      standupFeed.value.unshift({
+        id: 'post-' + (++standupSeq),
+        project: f.project,
+        time: 'Just now',
+        digest: [
+          { label: 'Yesterday', text: f.yesterday.trim() },
+          { label: 'Today', text: f.today.trim() },
+          { label: 'Blockers', text: f.blockers.trim() || 'None' },
+        ],
+      });
+      toast('🦫 Standup posted to #proj-' + slug);
+      standupForm.value = { project: f.project, yesterday: '', today: '', blockers: '' };
+      standupPostedToday.value = true;
+    };
+
+    // ── modals ──
+    const openProject = p => { modal.value = { type: 'project', payload: p }; };
+
+    // ── Ask Beavie chat ──
+    const chatBox = ref(null);
+    const chatChips = CHAT_CHIPS;
+    let msgSeq = 1;
+    const chatMsgs = ref([
+      { id: 1, role: 'beavie', text: "Hi, I'm Beavie 🦫 — I read every standup, task, and timer across your 5 projects. Pick a question below." },
+    ]);
+    const chatTyping = ref(false);
+    const scrollChat = () => nextTick(() => {
+      const el = chatBox.value;
+      if (el) el.scrollTop = el.scrollHeight;
+    });
+    const askBeavie = c => {
+      if (chatTyping.value) return;
+      chatMsgs.value.push({ id: ++msgSeq, role: 'user', text: c.q });
+      chatTyping.value = true;
+      scrollChat();
+      setTimeout(() => {
+        chatTyping.value = false;
+        chatMsgs.value.push({ id: ++msgSeq, role: 'beavie', text: c.a });
+        scrollChat();
+      }, 650);
+    };
+
+    onMounted(() => {
+      window.addEventListener('keydown', e => { if (e.key === 'Escape') modal.value = null; });
+    });
+
+    return {
+      nav, view, currentNav, dark, toggleDark, modal, toasts, toast,
+      projects, healthSummary, healthDot, healthChip, openProject,
+      tasks, statuses, taskMode, taskFilter, boardKey, filteredTasks, byStatus,
+      openTaskCount, doneTaskCount, statusDot, priorityChip, projectChip,
+      toggleDone, moveTask, dueLabel, isOverdue,
+      healthyCount, totalOpenTasks, overdueCount, openTasksFor,
+      weekTotal,
+      greeting, todayLabel, lodgeTasks,
+      standupFeed, standupPostedToday, standupForm, postStandup,
+      chatBox, chatChips, chatMsgs, chatTyping, askBeavie,
+      thb, initials, avatarClass,
+    };
+  },
+});
+
+app.mount('#app');
+</script>
+</body>
+</html>
