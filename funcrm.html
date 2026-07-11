@@ -4,7 +4,7 @@
 <!-- ═══════════════════════ 1. HEAD / BRAND CONFIG ═══════════════════════ -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FunCRM — Interactive Demo</title>
+<title>FunCRM · Interactive Demo</title>
 <meta name="description" content="Interactive single-file demo of FunCRM, a dual-persona B2B sales CRM (BD/AM app + Manager Command) for merchant acquisition across TH/TW/HK. Kanban pipeline, e-signature contract flow, lead map, and BD/SO leaderboards. Fictional data.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,7 +17,7 @@ tailwind.config = {
       colors: {
         brand: {
           50:'#fff7ed', 100:'#ffede4', 200:'#ffd6c6', 300:'#ffb49a',
-          400:'#ff8563', 500:'#FF5537', 600:'#e03e20', 700:'#bc2f16'
+          400:'#ff8563', 500:'#ff5537', 600:'#e03e20', 700:'#bc2f16', 800:'#98200c'
         }
       },
       fontFamily: { sans: ['Inter','ui-sans-serif','system-ui','sans-serif'] },
@@ -57,14 +57,14 @@ tailwind.config = {
       <div class="grid h-9 w-9 place-items-center rounded-lg bg-brand-500 text-lg font-extrabold text-white">F</div>
       <div>
         <div class="text-[15px] font-bold leading-tight">FunCRM</div>
-        <div class="text-[11px] font-medium text-slate-400">Sales · demo</div>
+        <div class="text-[11px] font-medium text-slate-500">Sales · demo</div>
       </div>
     </div>
     <nav class="mt-1 flex-1 space-y-1 px-3">
-      <button v-for="n in nav" :key="n.id" @click="view = n.id"
+      <button v-for="n in nav" :key="n.id" @click="view = n.id" :aria-current="view === n.id ? 'page' : null"
         class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-[13.5px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
-        :class="view === n.id ? 'bg-brand-50 text-brand-600' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'">
-        <span v-html="n.icon" class="shrink-0"></span>{{ n.label }}
+        :class="view === n.id ? 'bg-brand-50 text-brand-700' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'">
+        <span v-html="n.icon" class="shrink-0" aria-hidden="true"></span>{{ n.label }}
       </button>
     </nav>
     <div class="border-t border-slate-100 p-4">
@@ -72,10 +72,10 @@ tailwind.config = {
         <div class="grid h-8 w-8 place-items-center rounded-full bg-violet-100 text-[11px] font-bold text-violet-700">{{ initials(profileName) }}</div>
         <div class="min-w-0">
           <div class="truncate text-[13px] font-semibold">{{ profileName }}</div>
-          <div class="text-[11px] text-slate-400">{{ profileRole }}</div>
+          <div class="text-[11px] text-slate-500">{{ profileRole }}</div>
         </div>
       </div>
-      <a href="./index.html" class="mt-3 block rounded-lg border border-slate-200 px-3 py-1.5 text-center text-[12px] font-medium text-slate-500 transition-colors hover:border-brand-300 hover:text-brand-600">← Back to portfolio</a>
+      <a href="./index.html" class="mt-3 block rounded-lg border border-slate-200 px-3 py-1.5 text-center text-[12px] font-medium text-slate-500 transition-colors hover:border-brand-300 hover:text-brand-700">← Back to portfolio</a>
     </div>
   </aside>
 
@@ -88,20 +88,20 @@ tailwind.config = {
         <div class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-500 text-base font-extrabold text-white md:hidden">F</div>
         <div class="min-w-0">
           <h1 class="truncate text-[15px] font-bold md:text-lg">{{ currentNav.label }}</h1>
-          <p class="hidden truncate text-[12px] text-slate-400 md:block">{{ currentNav.sub }}</p>
+          <p class="hidden truncate text-[12px] text-slate-500 md:block">{{ currentNav.sub }}</p>
         </div>
       </div>
       <div class="flex shrink-0 items-center gap-1.5">
         <div class="flex items-center gap-0.5 rounded-full border border-slate-200 bg-slate-50 p-0.5" role="group" aria-label="Choose your app">
           <button @click="setPersona('bd')" type="button"
-            class="rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
-            :class="persona === 'bd' ? 'bg-white text-brand-600 shadow-sm' : 'text-slate-400 hover:text-slate-600'">BD app</button>
+            class="inline-flex min-h-11 items-center justify-center rounded-full px-3.5 text-[11px] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
+            :class="persona === 'bd' ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-500 hover:text-slate-600'">BD app</button>
           <button @click="setPersona('manager')" type="button"
-            class="rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
-            :class="persona === 'manager' ? 'bg-white text-brand-600 shadow-sm' : 'text-slate-400 hover:text-slate-600'">Command</button>
+            class="inline-flex min-h-11 items-center justify-center rounded-full px-3.5 text-[11px] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
+            :class="persona === 'manager' ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-500 hover:text-slate-600'">Command</button>
         </div>
         <span class="hidden rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700 lg:block">Interactive demo · fictional data</span>
-        <a href="./index.html" aria-label="Back to portfolio" class="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-slate-200 text-[13px] font-semibold text-slate-500 hover:border-brand-300 hover:text-brand-600 md:hidden">←</a>
+        <a href="./index.html" aria-label="Back to portfolio" class="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-slate-200 text-[13px] font-semibold text-slate-500 hover:border-brand-300 hover:text-brand-700 md:hidden">←</a>
       </div>
     </header>
 
@@ -109,7 +109,7 @@ tailwind.config = {
     <main class="flex-1 px-4 pb-24 pt-5 md:px-8 md:pb-10" :class="persona === 'manager' ? 'bg-stone-50' : ''">
 
       <div v-if="persona === 'manager'" class="mx-auto mb-4 max-w-6xl rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[12px] font-medium text-amber-700 md:hidden">
-        FunCRM Command is built for desktop — tables, the funnel and the map scroll or stack on narrow screens.
+        FunCRM Command is built for desktop: tables, the funnel, and the map scroll or stack on narrow screens.
       </div>
 
       <!-- ── Dashboard (BD) ── -->
@@ -118,12 +118,12 @@ tailwind.config = {
         <!-- KPI cards -->
         <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <div v-for="k in kpis" :key="k.label" class="rounded-xl border border-slate-200 bg-white p-4 shadow-card">
-            <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{{ k.label }}</div>
+            <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{{ k.label }}</div>
             <div class="mt-1.5 flex items-baseline gap-2">
               <span class="text-xl font-bold md:text-2xl">{{ k.value }}</span>
-              <span v-if="k.delta" class="text-[11px] font-bold" :class="k.up ? 'text-emerald-600' : 'text-rose-500'">{{ k.delta }}</span>
+              <span v-if="k.delta" class="text-[11px] font-bold" :class="k.up ? 'text-emerald-700' : 'text-rose-600'">{{ k.delta }}</span>
             </div>
-            <div class="mt-0.5 text-[11px] text-slate-400">{{ k.sub }}</div>
+            <div class="mt-0.5 text-[11px] text-slate-500">{{ k.sub }}</div>
           </div>
         </div>
 
@@ -131,14 +131,14 @@ tailwind.config = {
         <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-card md:p-5">
           <div class="mb-3 flex items-center justify-between">
             <h2 class="text-[13px] font-bold">Merchant lifecycle</h2>
-            <span class="text-[11px] text-slate-400">TH · TW · HK</span>
+            <span class="text-[11px] text-slate-500">TH · TW · HK</span>
           </div>
           <div class="flex items-stretch gap-1 overflow-x-auto pb-1 md:gap-2">
             <template v-for="(s, i) in lifecycle" :key="s.label">
               <div class="min-w-[86px] flex-1 rounded-lg border px-3 py-2.5"
                 :class="i === 2 ? 'border-brand-200 bg-brand-50' : 'border-slate-100 bg-slate-50'">
-                <div class="text-[10.5px] font-semibold uppercase tracking-wide" :class="i === 2 ? 'text-brand-600' : 'text-slate-400'">{{ s.label }}</div>
-                <div class="mt-0.5 text-lg font-bold" :class="i === 2 ? 'text-brand-600' : 'text-slate-700'">{{ s.count }}</div>
+                <div class="text-[10.5px] font-semibold uppercase tracking-wide" :class="i === 2 ? 'text-brand-700' : 'text-slate-500'">{{ s.label }}</div>
+                <div class="mt-0.5 text-lg font-bold" :class="i === 2 ? 'text-brand-700' : 'text-slate-700'">{{ s.count }}</div>
               </div>
               <div v-if="i < lifecycle.length - 1" class="grid shrink-0 place-items-center text-slate-300">›</div>
             </template>
@@ -149,12 +149,12 @@ tailwind.config = {
           <!-- Closed Won chart -->
           <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-card md:p-5 lg:col-span-3">
             <div class="mb-1 flex items-center justify-between">
-              <h2 class="text-[13px] font-bold">Closed Won — last 6 months</h2>
-              <span class="text-[11px] font-semibold text-emerald-600">9 deals in Jul</span>
+              <h2 class="text-[13px] font-bold">Closed Won (last 6 months)</h2>
+              <span class="text-[11px] font-semibold text-emerald-700">9 deals in Jul</span>
             </div>
             <bar-chart :items="wonByMonth" unit=" deals"></bar-chart>
             <div class="mt-4 border-t border-slate-100 pt-3">
-              <div class="mb-1.5 flex items-center justify-between text-[11px] font-medium text-slate-400">
+              <div class="mb-1.5 flex items-center justify-between text-[11px] font-medium text-slate-500">
                 <span>Pipeline by market</span><span>{{ merchants.length }} merchants</span>
               </div>
               <div class="flex h-2.5 overflow-hidden rounded-full">
@@ -177,8 +177,8 @@ tailwind.config = {
               <li v-for="a in activity" :key="a.text" class="flex gap-3">
                 <div class="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full text-[10px] font-bold" :class="avatarClass(a.who)">{{ initials(a.who) }}</div>
                 <div class="min-w-0">
-                  <p class="text-[12.5px] leading-snug text-slate-600"><span class="font-semibold text-slate-800">{{ a.who }}</span> {{ a.text }}</p>
-                  <p class="text-[11px] text-slate-400">{{ a.when }}</p>
+                  <p class="text-[12.5px] leading-relaxed text-slate-600"><span class="font-semibold text-slate-800">{{ a.who }}</span> {{ a.text }}</p>
+                  <p class="text-[11px] text-slate-500">{{ a.when }}</p>
                 </div>
               </li>
             </ol>
@@ -192,24 +192,24 @@ tailwind.config = {
         <div class="rounded-xl border border-stone-200 bg-white p-4 shadow-card md:p-6">
           <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 class="text-[13px] font-bold text-stone-900">Merchant lifecycle funnel</h2>
-            <span class="text-[11px] text-stone-400">Quarter to date · all markets</span>
+            <span class="text-[11px] text-stone-500">Quarter to date · all markets</span>
           </div>
           <funnel-chart :stages="funnel"></funnel-chart>
-          <p class="mt-4 border-t border-stone-100 pt-3 text-[11.5px] text-stone-500">Acquire → Qualify is the widest drop this quarter — worth checking whether Qualify criteria are too strict, or acquisition sourcing needs tightening.</p>
+          <p class="mt-4 border-t border-stone-100 pt-3 text-[11.5px] leading-relaxed text-stone-500">Acquire → Qualify is the widest drop this quarter. Worth checking whether Qualify criteria are too strict, or acquisition sourcing needs tightening.</p>
         </div>
 
         <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <div v-for="k in managerKpis" :key="k.label" class="rounded-xl border border-stone-200 bg-white p-4 shadow-card">
-            <div class="text-[11px] font-semibold uppercase tracking-wide text-stone-400">{{ k.label }}</div>
+            <div class="text-[11px] font-semibold uppercase tracking-wide text-stone-500">{{ k.label }}</div>
             <div class="mt-1.5 text-xl font-bold text-stone-900 md:text-2xl">{{ k.value }}</div>
-            <div class="mt-0.5 text-[11px] text-stone-400">{{ k.sub }}</div>
+            <div class="mt-0.5 text-[11px] text-stone-500">{{ k.sub }}</div>
           </div>
         </div>
 
         <div class="rounded-xl border border-stone-200 bg-white p-4 shadow-card md:p-5">
           <div class="mb-3 flex items-center justify-between">
             <h2 class="text-[13px] font-bold text-stone-900">Open pipeline by stage</h2>
-            <span class="text-[11px] text-stone-400">{{ merchants.length }} branches company-wide</span>
+            <span class="text-[11px] text-stone-500">{{ merchants.length }} branches company-wide</span>
           </div>
           <div class="space-y-2.5">
             <div v-for="s in stages" :key="s" class="flex items-center gap-3">
@@ -226,16 +226,16 @@ tailwind.config = {
       <!-- ── Pipeline (Kanban — shared BD/Manager) ── -->
       <section v-if="view === 'pipeline'" class="view-enter-active">
         <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <p class="text-[12px] text-slate-500">Drag cards between stages — totals update live.</p>
+          <p class="text-[12px] leading-relaxed text-slate-500">Drag cards between stages: totals update live.</p>
           <span class="hidden rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-500 sm:block">{{ boardOpenCount }} open deals · {{ thbShort(boardOpenValue) }}</span>
         </div>
         <div v-if="persona === 'manager'" class="mb-3 inline-flex rounded-lg border border-stone-200 bg-white p-1">
           <button @click="setManagerScope('all')" type="button"
-            class="rounded-md px-3.5 py-1.5 text-[12px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
-            :class="managerScope === 'all' ? 'bg-brand-500 text-white shadow-sm' : 'text-stone-500 hover:text-stone-800'">All BDs</button>
+            class="inline-flex min-h-11 items-center justify-center rounded-md px-4 text-[12px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
+            :class="managerScope === 'all' ? 'bg-brand-700 text-white shadow-sm' : 'text-stone-500 hover:text-stone-800'">All BDs</button>
           <button @click="setManagerScope('mine')" type="button"
-            class="rounded-md px-3.5 py-1.5 text-[12px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
-            :class="managerScope === 'mine' ? 'bg-brand-500 text-white shadow-sm' : 'text-stone-500 hover:text-stone-800'">My deals</button>
+            class="inline-flex min-h-11 items-center justify-center rounded-md px-4 text-[12px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
+            :class="managerScope === 'mine' ? 'bg-brand-700 text-white shadow-sm' : 'text-stone-500 hover:text-stone-800'">My Deals</button>
         </div>
         <div :key="boardKey" class="flex snap-x gap-3 overflow-x-auto pb-4">
           <div v-for="stage in stages" :key="stage" class="kanban-col w-[240px] shrink-0 md:w-[248px]">
@@ -245,26 +245,26 @@ tailwind.config = {
                 <span class="text-[12px] font-bold text-slate-700">{{ stage }}</span>
                 <span class="rounded-full bg-slate-200/70 px-1.5 text-[10.5px] font-bold text-slate-500">{{ byStage(stage).length }}</span>
               </div>
-              <span class="text-[11px] font-semibold text-slate-400">{{ thbShort(stageValue(stage)) }}</span>
+              <span class="text-[11px] font-semibold text-slate-500">{{ thbShort(stageValue(stage)) }}</span>
             </div>
             <div :data-stage="stage" class="min-h-[120px] space-y-2 rounded-xl bg-slate-100/70 p-2">
-              <div v-for="m in byStage(stage)" :key="m.id" :data-id="m.id"
-                class="cursor-grab rounded-lg border border-slate-200 bg-white p-3 shadow-card transition-shadow hover:shadow-md active:cursor-grabbing"
-                @click="openMerchant(m)">
+              <div v-for="m in byStage(stage)" :key="m.id" :data-id="m.id" tabindex="0" role="button" :aria-label="'Open ' + m.name"
+                class="cursor-grab rounded-lg border border-slate-200 bg-white p-3 shadow-card transition-shadow hover:shadow-md hover:border-brand-200 active:cursor-grabbing focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+                @click="openMerchant(m)" @keydown.enter.prevent="openMerchant(m)" @keydown.space.prevent="openMerchant(m)">
                 <div class="flex items-start justify-between gap-2">
                   <div class="text-[13px] font-semibold leading-tight">{{ m.name }}</div>
                   <span class="rounded px-1.5 py-0.5 text-[10px] font-bold" :class="marketChip[m.market]">{{ m.market }}</span>
                 </div>
-                <div class="mt-1 text-[11.5px] text-slate-400">{{ m.category }}</div>
+                <div class="mt-1 text-[11.5px] text-slate-500">{{ m.category }}</div>
                 <div class="mt-2.5 flex items-center justify-between">
                   <span class="text-[12.5px] font-bold text-slate-700">{{ thb(m.value) }}</span>
                   <div class="flex items-center gap-1.5">
-                    <span class="text-[10.5px] text-slate-400">{{ m.days }}d</span>
+                    <span class="text-[10.5px] text-slate-500">{{ m.days }}d</span>
                     <div class="grid h-6 w-6 place-items-center rounded-full text-[9px] font-bold" :class="avatarClass(m.owner)">{{ initials(m.owner) }}</div>
                   </div>
                 </div>
               </div>
-              <div v-if="byStage(stage).length === 0" class="rounded-lg border border-dashed border-slate-300 px-3 py-6 text-center text-[11.5px] text-slate-400">
+              <div v-if="byStage(stage).length === 0" class="rounded-lg border border-dashed border-slate-300 px-3 py-6 text-center text-[11.5px] text-slate-500">
                 {{ stage === 'Lost' ? 'No lost deals this month 🎉' : stage === 'On Hold' ? 'Nothing paused right now' : 'Drop a card here' }}
               </div>
             </div>
@@ -275,15 +275,15 @@ tailwind.config = {
       <!-- ── Map / Leads (shared BD/Manager) ── -->
       <section v-if="view === 'map'" class="view-enter-active mx-auto max-w-6xl">
         <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <p class="text-[12px]" :class="persona === 'manager' ? 'text-stone-500' : 'text-slate-500'">
+          <p class="text-[12px] leading-relaxed" :class="persona === 'manager' ? 'text-stone-500' : 'text-slate-500'">
             {{ persona === 'bd' ? 'Your merchants, plotted by market. Tap a pin for details.' : 'Every lead company-wide, plotted by market. Tap a pin for details.' }}
           </p>
           <span class="hidden rounded-full px-2.5 py-1 text-[11px] font-semibold sm:block" :class="persona === 'manager' ? 'bg-stone-100 text-stone-500' : 'bg-slate-100 text-slate-500'">{{ mapPins.length }} pins</span>
         </div>
-        <div v-if="persona === 'manager'" class="mb-3 flex flex-wrap gap-1.5">
+        <div v-if="persona === 'manager'" class="mb-3 flex flex-wrap gap-2">
           <button v-for="mk in ['All','TH','TW','HK']" :key="mk" type="button" @click="mapMarketFilter = mk"
-            class="rounded-full px-3 py-1.5 text-[12px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
-            :class="mapMarketFilter === mk ? 'bg-brand-500 text-white shadow-sm' : 'border border-stone-200 bg-white text-stone-500 hover:border-brand-300'">{{ mk }}</button>
+            class="inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[12px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
+            :class="mapMarketFilter === mk ? 'bg-brand-700 text-white shadow-sm' : 'border border-stone-200 bg-white text-stone-500 hover:border-brand-300'">{{ mk }}</button>
         </div>
         <div class="relative h-[380px] overflow-hidden rounded-xl border" :class="persona === 'manager' ? 'border-stone-200 map-grid-stone' : 'border-slate-200 map-grid'">
           <market-map :pins="mapPins" :stage-dot="stageDot" @pin-click="openMerchant"></market-map>
@@ -298,7 +298,7 @@ tailwind.config = {
       <!-- ── Contracts (BD) ── -->
       <section v-if="view === 'contracts'" class="view-enter-active mx-auto max-w-4xl">
         <div class="mb-4 flex items-center justify-between">
-          <p class="text-[12px] text-slate-500">Contracts move Draft → Sent for Signature → Signed, mirroring the Zoho Sign automation.</p>
+          <p class="text-[12px] leading-relaxed text-slate-500">Contracts move Draft → Sent for Signature → Signed, mirroring the Zoho Sign automation.</p>
           <span class="hidden rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-500 sm:block">{{ contracts.length }} contracts</span>
         </div>
         <div class="space-y-2.5">
@@ -309,14 +309,14 @@ tailwind.config = {
                   <span class="truncate text-[13.5px] font-semibold">{{ c.merchantName }}</span>
                   <span class="rounded px-1.5 py-0.5 text-[10px] font-bold" :class="marketChip[c.market]">{{ c.market }}</span>
                 </div>
-                <div class="mt-0.5 text-[11.5px] text-slate-400">{{ thb(c.value) }}</div>
+                <div class="mt-0.5 text-[11.5px] text-slate-500">{{ thb(c.value) }}</div>
               </div>
               <span class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold" :class="contractStatusChip[c.status]">{{ c.status }}</span>
-              <span v-if="c.status === 'Signed'" class="flex items-center gap-1 text-[11px] font-semibold text-emerald-600">✓ signed {{ c.signedAt }}</span>
-              <span v-else-if="c.sentAt" class="text-[11px] text-slate-400">sent {{ c.sentAt }}</span>
+              <span v-if="c.status === 'Signed'" class="flex items-center gap-1 text-[11px] font-semibold text-emerald-700">✓ signed {{ c.signedAt }}</span>
+              <span v-else-if="c.sentAt" class="text-[11px] text-slate-500">sent {{ c.sentAt }}</span>
               <button v-if="c.status === 'Draft'" @click="sendForSignature(c)" type="button"
-                class="ml-auto rounded-lg bg-brand-500 px-3.5 py-1.5 text-[12px] font-semibold text-white shadow-sm transition-colors hover:bg-brand-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">Send for signature</button>
-              <span v-else-if="c.status === 'Sent for Signature'" class="ml-auto text-[11px] italic text-slate-400">Awaiting counter-signature…</span>
+                class="ml-auto rounded-lg bg-brand-700 px-3.5 py-1.5 text-[12px] font-semibold text-white shadow-sm transition-colors hover:bg-brand-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">Send for signature</button>
+              <span v-else-if="c.status === 'Sent for Signature'" class="ml-auto text-[11px] italic text-slate-500">Awaiting counter-signature…</span>
             </div>
           </div>
         </div>
@@ -326,12 +326,12 @@ tailwind.config = {
       <section v-if="view === 'merchants'" class="view-enter-active mx-auto max-w-6xl">
         <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div class="relative w-full sm:max-w-xs">
-            <svg class="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4-4"/></svg>
+            <svg class="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4-4"/></svg>
             <input v-model="q" type="search" placeholder="Search merchants, markets, categories…"
-              class="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-[13px] outline-none transition-colors placeholder:text-slate-400 focus:border-brand-400 focus:ring-2 focus:ring-brand-100">
+              class="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-[13px] outline-none transition-colors placeholder:text-slate-500 focus:border-brand-400 focus:ring-2 focus:ring-brand-100">
           </div>
           <button @click="modal = { type: 'add' }"
-            class="rounded-lg bg-brand-500 px-4 py-2 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-brand-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">
+            class="rounded-lg bg-brand-700 px-4 py-2 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-brand-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">
             + Add merchant
           </button>
         </div>
@@ -340,14 +340,14 @@ tailwind.config = {
           <div class="overflow-x-auto">
             <table class="w-full min-w-[640px] text-left">
               <thead>
-                <tr class="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                <tr class="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                   <th class="px-4 py-3">Merchant</th><th class="px-4 py-3">Market</th><th class="px-4 py-3">Category</th>
                   <th class="px-4 py-3">Stage</th><th class="px-4 py-3 text-right">Deal value</th><th class="px-4 py-3">Owner</th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="m in filtered" :key="m.id" @click="openMerchant(m)"
-                  class="cursor-pointer border-b border-slate-50 text-[13px] transition-colors last:border-0 hover:bg-brand-50/40">
+                <tr v-for="m in filtered" :key="m.id" @click="openMerchant(m)" tabindex="0" role="button" :aria-label="'Open ' + m.name" @keydown.enter.prevent="openMerchant(m)"
+                  class="cursor-pointer border-b border-slate-50 text-[13px] transition-colors last:border-0 hover:bg-brand-50/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-500">
                   <td class="px-4 py-3 font-semibold">{{ m.name }}</td>
                   <td class="px-4 py-3"><span class="rounded px-1.5 py-0.5 text-[10px] font-bold" :class="marketChip[m.market]">{{ m.market }}</span></td>
                   <td class="px-4 py-3 text-slate-500">{{ m.category }}</td>
@@ -361,7 +361,7 @@ tailwind.config = {
                   </td>
                 </tr>
                 <tr v-if="filtered.length === 0">
-                  <td colspan="6" class="px-4 py-10 text-center text-[13px] text-slate-400">No merchants match “{{ q }}” — try another keyword.</td>
+                  <td colspan="6" class="px-4 py-10 text-center text-[13px] text-slate-500">No merchants match "{{ q }}". Try another keyword.</td>
                 </tr>
               </tbody>
             </table>
@@ -372,20 +372,20 @@ tailwind.config = {
       <!-- ── Branches (Manager) ── -->
       <section v-if="view === 'branches'" class="view-enter-active mx-auto max-w-6xl">
         <div class="mb-4 flex items-center justify-between">
-          <p class="text-[12px] text-stone-500">Every merchant branch across TH · TW · HK.</p>
+          <p class="text-[12px] leading-relaxed text-stone-500">Every merchant branch across TH · TW · HK.</p>
           <span class="rounded-full bg-stone-100 px-2.5 py-1 text-[11px] font-semibold text-stone-500">{{ merchants.length }} branches</span>
         </div>
         <div class="overflow-hidden rounded-xl border border-stone-200 bg-white shadow-card">
           <div class="overflow-x-auto">
             <table class="w-full min-w-[560px] text-left">
               <thead>
-                <tr class="border-b border-stone-100 text-[11px] font-semibold uppercase tracking-wide text-stone-400">
+                <tr class="border-b border-stone-100 text-[11px] font-semibold uppercase tracking-wide text-stone-500">
                   <th class="px-4 py-3">Branch</th><th class="px-4 py-3">Market</th><th class="px-4 py-3">Stage</th><th class="px-4 py-3">Owner (BD)</th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="m in merchants" :key="m.id" @click="openMerchant(m)"
-                  class="cursor-pointer border-b border-stone-50 text-[13px] transition-colors last:border-0 hover:bg-brand-50/40">
+                <tr v-for="m in merchants" :key="m.id" @click="openMerchant(m)" tabindex="0" role="button" :aria-label="'Open ' + m.name" @keydown.enter.prevent="openMerchant(m)"
+                  class="cursor-pointer border-b border-stone-50 text-[13px] transition-colors last:border-0 hover:bg-brand-50/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-500">
                   <td class="px-4 py-3 font-semibold text-stone-900">{{ m.name }}</td>
                   <td class="px-4 py-3"><span class="rounded px-1.5 py-0.5 text-[10px] font-bold" :class="marketChip[m.market]">{{ m.market }}</span></td>
                   <td class="px-4 py-3"><span class="rounded-full px-2 py-0.5 text-[11px] font-semibold" :class="stageChip[m.stage]">{{ m.stage }}</span></td>
@@ -406,13 +406,13 @@ tailwind.config = {
       <section v-if="view === 'performance'" class="view-enter-active mx-auto max-w-4xl space-y-4">
         <div class="inline-flex rounded-lg border border-stone-200 bg-white p-1">
           <button @click="perfTab = 'bd'" type="button"
-            class="rounded-md px-3.5 py-1.5 text-[12px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
-            :class="perfTab === 'bd' ? 'bg-brand-500 text-white shadow-sm' : 'text-stone-500 hover:text-stone-800'">BD Performance</button>
+            class="inline-flex min-h-11 items-center justify-center rounded-md px-4 text-[12px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
+            :class="perfTab === 'bd' ? 'bg-brand-700 text-white shadow-sm' : 'text-stone-500 hover:text-stone-800'">BD Performance</button>
           <button @click="perfTab = 'so'" type="button"
-            class="rounded-md px-3.5 py-1.5 text-[12px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
-            :class="perfTab === 'so' ? 'bg-brand-500 text-white shadow-sm' : 'text-stone-500 hover:text-stone-800'">SO Performance</button>
+            class="inline-flex min-h-11 items-center justify-center rounded-md px-4 text-[12px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
+            :class="perfTab === 'so' ? 'bg-brand-700 text-white shadow-sm' : 'text-stone-500 hover:text-stone-800'">SO Performance</button>
         </div>
-        <p class="text-[12px] text-stone-500">{{ perfTab === 'bd' ? 'Ranked by deals closed this quarter — pipeline value and win rate from live merchant data.' : 'Ranked by branches taken live this quarter — setup speed and on-time rate.' }}</p>
+        <p class="text-[12px] leading-relaxed text-stone-500">{{ perfTab === 'bd' ? 'Ranked by deals closed this quarter: pipeline value and win rate come from live merchant data.' : 'Ranked by branches taken live this quarter: setup speed and on-time rate.' }}</p>
         <leaderboard-table v-if="perfTab === 'bd'" :rows="bdRows" :columns="bdColumns"></leaderboard-table>
         <leaderboard-table v-else :rows="soRows" :columns="soColumns"></leaderboard-table>
       </section>
@@ -420,10 +420,10 @@ tailwind.config = {
 
     <!-- Mobile bottom tab bar -->
     <nav class="fixed inset-x-0 bottom-0 z-30 flex border-t border-slate-200 bg-white/95 backdrop-blur md:hidden">
-      <button v-for="n in nav" :key="n.id" @click="view = n.id"
-        class="flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[10px] font-semibold transition-colors"
-        :class="view === n.id ? 'text-brand-600' : 'text-slate-400'">
-        <span v-html="n.icon"></span>{{ n.short }}
+      <button v-for="n in nav" :key="n.id" @click="view = n.id" :aria-current="view === n.id ? 'page' : null"
+        class="flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[10px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-500"
+        :class="view === n.id ? 'text-brand-700' : 'text-slate-500'">
+        <span v-html="n.icon" aria-hidden="true"></span>{{ n.short }}
       </button>
     </nav>
   </div>
@@ -433,62 +433,62 @@ tailwind.config = {
   <div v-if="modal" class="fixed inset-0 z-40 grid place-items-center bg-slate-900/40 p-4 backdrop-blur-[2px]" @click.self="modal = null">
 
     <!-- Merchant detail -->
-    <div v-if="modal.type === 'merchant'" class="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl md:p-6">
+    <div v-if="modal.type === 'merchant'" role="dialog" aria-modal="true" aria-labelledby="merchant-modal-title" class="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl md:p-6">
       <div class="flex items-start justify-between gap-3">
         <div>
           <div class="flex items-center gap-2">
-            <h3 class="text-[17px] font-bold">{{ modal.payload.name }}</h3>
+            <h3 id="merchant-modal-title" class="text-[17px] font-bold">{{ modal.payload.name }}</h3>
             <span class="rounded px-1.5 py-0.5 text-[10px] font-bold" :class="marketChip[modal.payload.market]">{{ modal.payload.market }}</span>
           </div>
-          <p class="mt-0.5 text-[12.5px] text-slate-400">{{ modal.payload.category }} · owner {{ modal.payload.owner }}</p>
+          <p class="mt-0.5 text-[12.5px] text-slate-500">{{ modal.payload.category }} · owner {{ modal.payload.owner }}</p>
         </div>
-        <button @click="modal = null" class="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700" aria-label="Close">✕</button>
+        <button @click="modal = null" class="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500" aria-label="Close">✕</button>
       </div>
 
       <div class="mt-4 grid grid-cols-2 gap-3">
         <div class="rounded-lg bg-slate-50 p-3">
-          <div class="text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">Deal value</div>
+          <div class="text-[10.5px] font-semibold uppercase tracking-wide text-slate-500">Deal value</div>
           <div class="mt-0.5 text-[15px] font-bold">{{ thb(modal.payload.value) }}</div>
         </div>
         <div class="rounded-lg bg-slate-50 p-3">
-          <div class="text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">Stage</div>
+          <div class="text-[10.5px] font-semibold uppercase tracking-wide text-slate-500">Stage</div>
           <div class="mt-1"><span class="rounded-full px-2 py-0.5 text-[11px] font-semibold" :class="stageChip[modal.payload.stage]">{{ modal.payload.stage }}</span></div>
         </div>
       </div>
 
       <div class="mt-4 rounded-lg border border-slate-100 p-3">
-        <div class="text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">Contact</div>
+        <div class="text-[10.5px] font-semibold uppercase tracking-wide text-slate-500">Contact</div>
         <div class="mt-1.5 text-[13px] font-semibold">{{ modal.payload.contact }}</div>
         <div class="text-[12px] text-slate-500">{{ modal.payload.phone }} · {{ modal.payload.email }}</div>
       </div>
 
       <div class="mt-4">
-        <div class="mb-2 text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">Timeline</div>
+        <div class="mb-2 text-[10.5px] font-semibold uppercase tracking-wide text-slate-500">Timeline</div>
         <ol class="space-y-2 border-l-2 border-slate-100 pl-4">
           <li v-for="t in modal.payload.timeline" :key="t.text" class="relative">
             <span class="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-brand-400"></span>
-            <p class="text-[12.5px] text-slate-600">{{ t.text }}</p>
-            <p class="text-[11px] text-slate-400">{{ t.when }}</p>
+            <p class="text-[12.5px] leading-relaxed text-slate-600">{{ t.text }}</p>
+            <p class="text-[11px] text-slate-500">{{ t.when }}</p>
           </li>
         </ol>
       </div>
 
       <div class="mt-4">
-        <label class="mb-1.5 block text-[10.5px] font-semibold uppercase tracking-wide text-slate-400" for="note">Add note</label>
+        <label class="mb-1.5 block text-[10.5px] font-semibold uppercase tracking-wide text-slate-500" for="note">Add note</label>
         <textarea id="note" v-model="noteDraft" rows="2" placeholder="e.g. Owner wants revised commission tier before signing…"
-          class="w-full rounded-lg border border-slate-200 p-2.5 text-[13px] outline-none transition-colors placeholder:text-slate-400 focus:border-brand-400 focus:ring-2 focus:ring-brand-100"></textarea>
+          class="w-full rounded-lg border border-slate-200 p-2.5 text-[13px] outline-none transition-colors placeholder:text-slate-500 focus:border-brand-400 focus:ring-2 focus:ring-brand-100"></textarea>
         <div class="mt-2 flex justify-end gap-2">
-          <button @click="modal = null" class="rounded-lg px-3.5 py-2 text-[13px] font-semibold text-slate-500 transition-colors hover:bg-slate-100">Close</button>
-          <button @click="saveNote" class="rounded-lg bg-brand-500 px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-brand-600">Save note</button>
+          <button @click="modal = null" class="rounded-lg px-3.5 py-2 text-[13px] font-semibold text-slate-500 transition-colors hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500">Close</button>
+          <button @click="saveNote" class="rounded-lg bg-brand-700 px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-brand-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">Save note</button>
         </div>
       </div>
     </div>
 
     <!-- Add merchant -->
-    <div v-if="modal.type === 'add'" class="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl md:p-6">
+    <div v-if="modal.type === 'add'" role="dialog" aria-modal="true" aria-labelledby="add-modal-title" class="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl md:p-6">
       <div class="flex items-start justify-between">
-        <h3 class="text-[17px] font-bold">Add merchant</h3>
-        <button @click="modal = null" class="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700" aria-label="Close">✕</button>
+        <h3 id="add-modal-title" class="text-[17px] font-bold">Add merchant</h3>
+        <button @click="modal = null" class="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500" aria-label="Close">✕</button>
       </div>
       <div class="mt-4 space-y-3">
         <div>
@@ -515,11 +515,11 @@ tailwind.config = {
             <option>Restaurant</option><option>Café</option><option>Spa & Wellness</option><option>Fitness</option><option>Salon</option><option>Hotel dining</option>
           </select>
         </div>
-        <p v-if="formError" class="text-[12px] font-medium text-rose-500">{{ formError }}</p>
+        <p v-if="formError" class="text-[12px] font-medium text-rose-600">{{ formError }}</p>
       </div>
       <div class="mt-5 flex justify-end gap-2">
-        <button @click="modal = null" class="rounded-lg px-3.5 py-2 text-[13px] font-semibold text-slate-500 transition-colors hover:bg-slate-100">Cancel</button>
-        <button @click="addMerchant" class="rounded-lg bg-brand-500 px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-brand-600">Add to Cold</button>
+        <button @click="modal = null" class="rounded-lg px-3.5 py-2 text-[13px] font-semibold text-slate-500 transition-colors hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500">Cancel</button>
+        <button @click="addMerchant" class="rounded-lg bg-brand-700 px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-brand-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">Add to Cold</button>
       </div>
     </div>
   </div>
@@ -583,7 +583,7 @@ const MERCHANTS = [
     mapY: seededPct(i * 13 + 5, box.y),
     timeline: [
       { text: 'Lead qualified from acquisition sweep', when: 'Jun 18' },
-      { text: 'Intro call — walked through commission tiers', when: 'Jun 25' },
+      { text: 'Intro call: walked through commission tiers', when: 'Jun 25' },
       { text: 'Sent rate card and onboarding checklist', when: 'Jul 2' },
     ],
   };
@@ -650,7 +650,7 @@ const DATA = {
     { who: 'Ploy T.',   text: 'moved Siam Bistro to Hot', when: '12m ago' },
     { who: 'Ken W.',    text: 'sent contract to Jade Garden Dim Sum', when: '1h ago' },
     { who: 'Mei L.',    text: 'logged a call with Taipei Night Grill', when: '3h ago' },
-    { who: 'Bank P.',   text: 'closed Emerald Wellness — ฿120,000', when: '5h ago' },
+    { who: 'Bank P.',   text: 'closed Emerald Wellness for ฿120,000', when: '5h ago' },
     { who: 'June K.',   text: 'added Mango Alley Café from acquisition list', when: '1d ago' },
     { who: 'Arthit S.', text: 'scheduled follow-up with Baan Suan Kitchen', when: '2d ago' },
   ],
@@ -718,14 +718,14 @@ const app = createApp({
     const avatarClass = name => AVATARS[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % AVATARS.length];
 
     const stageChip = {
-      'Cold': 'bg-slate-100 text-slate-600', 'Warm': 'bg-amber-100 text-amber-700', 'Hot': 'bg-brand-100 text-brand-600',
-      'On Hold': 'bg-indigo-100 text-indigo-600', 'Closed Won': 'bg-emerald-100 text-emerald-700', 'Lost': 'bg-rose-100 text-rose-600',
+      'Cold': 'bg-slate-100 text-slate-600', 'Warm': 'bg-amber-100 text-amber-700', 'Hot': 'bg-brand-100 text-brand-700',
+      'On Hold': 'bg-indigo-100 text-indigo-600', 'Closed Won': 'bg-emerald-100 text-emerald-700', 'Lost': 'bg-rose-100 text-rose-700',
     };
     const stageDot = {
       'Cold': 'bg-slate-400', 'Warm': 'bg-amber-400', 'Hot': 'bg-brand-500',
       'On Hold': 'bg-indigo-400', 'Closed Won': 'bg-emerald-500', 'Lost': 'bg-rose-400',
     };
-    const marketChip = { TH: 'bg-brand-50 text-brand-600', TW: 'bg-sky-50 text-sky-600', HK: 'bg-violet-50 text-violet-600' };
+    const marketChip = { TH: 'bg-brand-50 text-brand-700', TW: 'bg-sky-50 text-sky-700', HK: 'bg-violet-50 text-violet-700' };
     const contractStatusChip = {
       'Draft': 'bg-slate-100 text-slate-600',
       'Sent for Signature': 'bg-amber-100 text-amber-700',
@@ -856,7 +856,7 @@ const app = createApp({
         id: Math.max(...merchants.value.map(m => m.id)) + 1,
         name: form.value.name.trim(), market: form.value.market, category: form.value.category,
         stage: 'Cold', value: form.value.value, days: 0, owner: CURRENT_BD,
-        contact: '—', phone: '—', email: '—',
+        contact: 'Not provided', phone: 'Not provided', email: 'Not provided',
         mapX: seededPct(Date.now() % 97, box.x), mapY: seededPct(Date.now() % 89, box.y),
         timeline: [{ text: 'Added manually from demo form', when: 'Just now' }],
       });
@@ -909,7 +909,7 @@ app.component('bar-chart', {
         <span class="text-[10.5px] font-bold text-slate-500 opacity-0 transition-opacity group-hover:opacity-100">{{ i.value }}{{ unit }}</span>
         <div class="w-full rounded-t-md bg-brand-500 transition-colors group-hover:bg-brand-600"
           :style="{ height: (i.value / max * 100) + 'px' }"></div>
-        <span class="text-[11px] font-medium text-slate-400">{{ i.label }}</span>
+        <span class="text-[11px] font-medium text-slate-500">{{ i.label }}</span>
       </div>
     </div>`,
 });
@@ -960,7 +960,7 @@ app.component('market-map', {
         :title="p.name + ' · ' + p.market + ' · ' + p.stage">
         <span class="sr-only">{{ p.name }}</span>
       </button>
-      <p v-if="pins.length === 0" class="absolute inset-0 grid place-items-center px-4 text-center text-[12px] text-slate-400">No pins match this filter.</p>
+      <p v-if="pins.length === 0" class="absolute inset-0 grid place-items-center px-4 text-center text-[12px] text-slate-500">No pins match this filter. Try another market.</p>
     </div>`,
 });
 
@@ -990,24 +990,24 @@ app.component('leaderboard-table', {
               {{ p.initials }}
             </div>
             <div class="max-w-full truncate text-[12.5px] font-semibold text-stone-900">{{ p.name }}</div>
-            <div class="text-[15px] font-bold leading-none text-brand-600">{{ p.primaryLabel }}</div>
-            <div class="text-[10.5px] text-stone-400">{{ p.secondaryLabel }} · {{ p.tertiaryLabel }}</div>
+            <div class="text-[15px] font-bold leading-none text-brand-700">{{ p.primaryLabel }}</div>
+            <div class="text-[10.5px] text-stone-500">{{ p.secondaryLabel }} · {{ p.tertiaryLabel }}</div>
             <div class="w-full rounded-t-lg text-center"
               :class="p.place === 1 ? 'h-16 bg-gradient-to-b from-brand-100 to-transparent' : p.place === 2 ? 'h-11 bg-gradient-to-b from-stone-100 to-transparent' : 'h-8 bg-gradient-to-b from-amber-100/70 to-transparent'">
-              <span class="text-lg font-bold text-stone-400">{{ p.place }}</span>
+              <span class="text-lg font-bold text-stone-500">{{ p.place }}</span>
             </div>
           </div>
         </div>
       </div>
       <div class="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-card">
-        <div class="hidden items-center gap-3 border-b border-stone-100 px-4 py-2.5 text-[10.5px] font-semibold uppercase tracking-wide text-stone-400 sm:flex">
+        <div class="hidden items-center gap-3 border-b border-stone-100 px-4 py-2.5 text-[10.5px] font-semibold uppercase tracking-wide text-stone-500 sm:flex">
           <span class="w-6">#</span><span class="flex-1">Name</span>
           <span class="w-24 text-right">{{ columns.primary }}</span>
           <span class="w-28 text-right">{{ columns.secondary }}</span>
           <span class="w-20 text-right">{{ columns.tertiary }}</span>
         </div>
-        <div v-for="(r, i) in rest" :key="r.name" class="flex items-center gap-3 border-b border-stone-50 px-4 py-3 last:border-0">
-          <span class="w-6 text-[13px] font-bold text-stone-400">{{ i + 4 }}</span>
+        <div v-for="(r, i) in rest" :key="r.name" class="flex items-center gap-3 border-b border-stone-50 px-4 py-3 transition-colors last:border-0 hover:bg-stone-50">
+          <span class="w-6 text-[13px] font-bold text-stone-500">{{ i + 4 }}</span>
           <div class="grid h-7 w-7 shrink-0 place-items-center rounded-full text-[9.5px] font-bold" :class="r.avatarClass">{{ r.initials }}</div>
           <div class="min-w-0 flex-1">
             <div class="text-[13px] font-semibold text-stone-900">{{ r.name }}</div>
@@ -1016,7 +1016,7 @@ app.component('leaderboard-table', {
             </div>
           </div>
           <span class="hidden w-24 text-right text-[12px] font-bold text-stone-700 sm:block">{{ r.primaryLabel }}</span>
-          <span class="w-28 text-right text-[11.5px] text-stone-400">{{ r.secondaryLabel }}</span>
+          <span class="w-28 text-right text-[11.5px] text-stone-500">{{ r.secondaryLabel }}</span>
           <span class="w-20 text-right text-[11.5px] font-semibold text-stone-500">{{ r.tertiaryLabel }}</span>
         </div>
       </div>

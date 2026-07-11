@@ -4,7 +4,7 @@
 <!-- ═══════════════════════ 1. HEAD / BRAND CONFIG ═══════════════════════ -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bloom — Interactive Demo</title>
+<title>Bloom · Interactive Demo</title>
 <meta name="description" content="Interactive single-file demo of Bloom, a hotel sales proposal and quotation tool. Radial target gauge, proposal pipeline, follow-up queue and a print-ready quote sheet. All data is fictional.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -101,13 +101,13 @@ tailwind.config = {
       <div class="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-mauve-500 to-mauve-300 text-base text-white shadow-glow">✿</div>
       <div>
         <div class="font-heading text-[15px] font-bold leading-tight tracking-wide">BLOOM</div>
-        <div class="text-[11px] font-medium text-mauve-400">Hotel Sales · demo</div>
+        <div class="text-[11px] font-medium text-mauve-600">Hotel Sales · demo</div>
       </div>
     </div>
     <nav class="mt-1 flex-1 space-y-1 px-3">
       <button v-for="n in nav" :key="n.id" @click="view = n.id"
         class="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-[13.5px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mauve-400"
-        :class="view === n.id ? 'bg-mauve-50 text-mauve-600' : 'text-ink/55 hover:bg-shell hover:text-ink'">
+        :class="view === n.id ? 'bg-mauve-50 text-mauve-600' : 'text-ink/70 hover:bg-shell hover:text-ink'">
         <span v-html="n.icon" class="shrink-0"></span>{{ n.label }}
       </button>
     </nav>
@@ -116,10 +116,10 @@ tailwind.config = {
         <div class="grid h-8 w-8 place-items-center rounded-full bg-mauve-100 text-[11px] font-bold text-mauve-600">MS</div>
         <div class="min-w-0">
           <div class="truncate text-[13px] font-semibold">Malai S.</div>
-          <div class="text-[11px] text-ink/45">Sales Manager · Chiang Mai</div>
+          <div class="text-[11px] text-ink/70">Sales Manager · Chiang Mai</div>
         </div>
       </div>
-      <a href="./index.html" class="mt-3 block rounded-xl border border-mauve-100 px-3 py-1.5 text-center text-[12px] font-medium text-ink/55 transition-colors hover:border-mauve-300 hover:text-mauve-600">← Back to portfolio</a>
+      <a href="./index.html" class="mt-3 block rounded-xl border border-mauve-100 px-3 py-1.5 text-center text-[12px] font-medium text-ink/70 transition-colors hover:border-mauve-300 hover:text-mauve-600">← Back to portfolio</a>
     </div>
   </aside>
 
@@ -132,12 +132,12 @@ tailwind.config = {
         <div class="grid h-8 w-8 place-items-center rounded-full bg-gradient-to-br from-mauve-500 to-mauve-300 text-sm text-white md:hidden">✿</div>
         <div>
           <h1 class="font-heading text-[15px] font-semibold md:text-lg">{{ currentNav.label }}</h1>
-          <p class="hidden text-[12px] text-ink/45 md:block">{{ currentNav.sub }}</p>
+          <p class="hidden text-[12px] text-ink/70 md:block">{{ currentNav.sub }}</p>
         </div>
       </div>
       <div class="flex items-center gap-2">
         <span class="hidden rounded-full border border-mauve-200 bg-mauve-50 px-2.5 py-1 text-[11px] font-semibold text-mauve-600 sm:block">Interactive demo · fictional data</span>
-        <a href="./index.html" class="rounded-full border border-mauve-200 px-2.5 py-1 text-[11px] font-semibold text-ink/55 transition-colors hover:border-mauve-300 hover:text-mauve-600 md:hidden">Portfolio</a>
+        <a href="./index.html" class="rounded-full border border-mauve-200 px-2.5 py-1 text-[11px] font-semibold text-ink/70 transition-colors hover:border-mauve-300 hover:text-mauve-600 md:hidden">Portfolio</a>
       </div>
     </header>
 
@@ -150,12 +150,12 @@ tailwind.config = {
         <div class="grid gap-4 lg:grid-cols-5">
           <!-- July target gauge -->
           <div class="rounded-2xl border border-mauve-100 bg-white p-5 shadow-card md:p-6 lg:col-span-3">
-            <div class="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-mauve-500">July target</div>
+            <h2 class="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-mauve-500">July target</h2>
             <div class="mt-4 flex flex-col items-center gap-5 sm:flex-row sm:gap-8">
               <radial-gauge :won="wonRevenue" :target="target"></radial-gauge>
               <div class="text-center sm:text-left">
-                <div class="font-heading text-2xl font-bold leading-tight md:text-3xl">{{ thb(wonRevenue) }} <span class="text-ink/40">won</span></div>
-                <p class="mt-1 text-[13px] text-ink/55">of {{ thb(target) }} monthly target across all properties</p>
+                <div class="font-heading text-2xl font-bold leading-tight md:text-3xl">{{ thb(wonRevenue) }} <span class="text-ink/70">won</span></div>
+                <p class="mt-1 text-[13px] text-ink/70">of {{ thb(target) }} monthly target across all properties</p>
                 <p class="mt-3 inline-block rounded-full bg-mauve-50 px-3 py-1 text-[12px] font-semibold text-mauve-600">{{ thb(target - wonRevenue) }} to bloom before 31 Jul 🌸</p>
               </div>
             </div>
@@ -163,20 +163,20 @@ tailwind.config = {
 
           <!-- Recent wins -->
           <div class="rounded-2xl border border-mauve-100 bg-white p-5 shadow-card md:p-6 lg:col-span-2">
-            <div class="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-mauve-500">Recent wins</div>
+            <h2 class="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-mauve-500">Recent wins</h2>
             <ol class="mt-4 space-y-3">
               <li v-for="w in recentWins" :key="w.hotel + w.date" class="flex items-start justify-between gap-3 rounded-xl border border-mauve-100/70 bg-shell/60 px-3.5 py-3">
                 <div class="min-w-0">
                   <div class="truncate text-[13px] font-semibold">{{ w.hotel }}</div>
-                  <div class="truncate text-[11.5px] text-ink/45">{{ w.event }}</div>
+                  <div class="truncate text-[11.5px] text-ink/70">{{ w.event }}</div>
                 </div>
                 <div class="shrink-0 text-right">
                   <div class="text-[13px] font-bold text-emerald-700">{{ thb(w.total) }}</div>
-                  <div class="text-[11px] text-ink/40">{{ w.date }}</div>
+                  <div class="text-[11px] text-ink/70">{{ w.date }}</div>
                 </div>
               </li>
-              <li v-if="recentWins.length === 0" class="rounded-xl border border-dashed border-mauve-200 px-3 py-6 text-center text-[12px] text-ink/45">
-                No wins yet this month — the garden is still growing.
+              <li v-if="recentWins.length === 0" class="rounded-xl border border-dashed border-mauve-200 px-3 py-6 text-center text-[12px] text-ink/70">
+                No wins yet this month, the garden is still growing.
               </li>
             </ol>
           </div>
@@ -187,19 +187,19 @@ tailwind.config = {
           <div v-for="s in statRow" :key="s.label" class="rounded-2xl border border-mauve-100 bg-white p-4 shadow-card">
             <div class="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-mauve-500">{{ s.label }}</div>
             <div class="mt-1.5 font-heading text-xl font-bold md:text-2xl">{{ s.value }}</div>
-            <div class="mt-0.5 text-[11px] text-ink/45">{{ s.sub }}</div>
+            <div class="mt-0.5 text-[11px] text-ink/70">{{ s.sub }}</div>
           </div>
         </div>
 
         <!-- Per-status count bars -->
         <div class="rounded-2xl border border-mauve-100 bg-white p-5 shadow-card md:p-6">
           <div class="mb-4 flex items-center justify-between">
-            <div class="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-mauve-500">Pipeline by status</div>
-            <span class="text-[11px] font-medium text-ink/45">{{ proposals.length }} live proposals</span>
+            <h2 class="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-mauve-500">Pipeline by status</h2>
+            <span class="text-[11px] font-medium text-ink/70">{{ proposals.length }} live proposals</span>
           </div>
           <div class="space-y-2.5">
             <div v-for="s in statusCounts" :key="s.label" class="flex items-center gap-3">
-              <span class="w-24 shrink-0 text-[12px] font-semibold text-ink/60">{{ s.label }}</span>
+              <span class="w-24 shrink-0 text-[12px] font-semibold text-ink/70">{{ s.label }}</span>
               <div class="h-2.5 flex-1 overflow-hidden rounded-full bg-mauve-50">
                 <div class="h-full rounded-full transition-all duration-500" :class="statusBar[s.label]"
                   :style="{ width: (s.count / maxStatusCount * 100) + '%' }"></div>
@@ -207,7 +207,7 @@ tailwind.config = {
               <span class="w-6 shrink-0 text-right text-[12px] font-bold">{{ s.count }}</span>
             </div>
           </div>
-          <p class="mt-4 border-t border-mauve-100 pt-3 text-[12px] text-ink/45">Counts update live as proposals move — try the Proposals tab.</p>
+          <p class="mt-4 border-t border-mauve-100 pt-3 text-[12px] text-ink/70">Counts update live as proposals move: try the Proposals tab.</p>
         </div>
       </section>
 
@@ -215,33 +215,34 @@ tailwind.config = {
       <section v-if="view === 'proposals'" class="view-enter-active mx-auto max-w-5xl">
 
         <!-- filter chips -->
-        <div class="mb-4 flex flex-wrap items-center gap-2">
+        <div class="mb-4 flex flex-wrap items-center gap-2.5">
           <button v-for="c in chips" :key="c" @click="filter = c"
-            class="rounded-full px-3.5 py-1.5 text-[12px] font-semibold transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mauve-400"
+            class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full px-3.5 py-1.5 text-[12px] font-semibold transition-all active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mauve-400"
             :class="filter === c
-              ? 'bg-gradient-to-r from-[#A85A70] to-[#C98A96] text-white shadow-[0_8px_24px_-8px_rgba(168,90,112,0.5)]'
-              : 'border border-mauve-200 bg-white/70 text-ink/55 hover:border-mauve-300 hover:text-ink'">
+              ? 'bg-gradient-to-r from-[#8C4A5E] to-[#A85A70] text-white shadow-[0_8px_24px_-8px_rgba(168,90,112,0.5)]'
+              : 'border border-mauve-200 bg-white/70 text-ink/70 hover:border-mauve-300 hover:text-ink'">
             {{ c }}<span v-if="c !== 'All'" class="ml-1.5 opacity-70">{{ countFor(c) }}</span>
           </button>
         </div>
 
         <!-- proposal rows -->
         <div class="space-y-2.5">
-          <div v-for="p in filteredProposals" :key="p.id" @click="openProposal(p)"
-            class="cursor-pointer rounded-2xl border border-mauve-100 bg-white p-4 shadow-card transition-colors hover:bg-shell md:px-5">
+          <div v-for="p in filteredProposals" :key="p.id" @click="openProposal(p)" @keydown.enter="openProposal(p)" @keydown.space.prevent="openProposal(p)"
+            role="button" tabindex="0" :aria-label="'Open ' + p.hotel + ' proposal details'"
+            class="cursor-pointer rounded-2xl border border-mauve-100 bg-white p-4 shadow-card transition-all hover:bg-shell active:scale-[0.995] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mauve-400 md:px-5">
             <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
               <div class="min-w-0 flex-1 basis-52">
                 <div class="flex items-center gap-2">
                   <span class="truncate text-[13.5px] font-semibold">{{ p.hotel }}</span>
-                  <span class="hidden shrink-0 text-[11px] text-ink/40 sm:inline">{{ p.city }}</span>
+                  <span class="hidden shrink-0 text-[11px] text-ink/70 sm:inline">{{ p.city }}</span>
                 </div>
-                <div class="mt-0.5 truncate text-[11.5px] text-ink/45">{{ p.event }} · {{ p.contact }}</div>
+                <div class="mt-0.5 truncate text-[11.5px] text-ink/70">{{ p.event }} · {{ p.contact }}</div>
               </div>
               <div class="text-[13.5px] font-bold">{{ thb(grandOf(p)) }}</div>
               <span class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold" :class="statusPill[p.status]">{{ p.status }}</span>
-              <span class="text-[11px] text-ink/40">touched {{ touchLabel(p.days) }}</span>
+              <span class="text-[11px] text-ink/70">touched {{ touchLabel(p.days) }}</span>
               <button @click.stop="openQuote(p)"
-                class="ml-auto rounded-full border border-mauve-200 px-3 py-1.5 text-[12px] font-semibold text-mauve-600 transition-colors hover:border-mauve-400 hover:bg-mauve-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mauve-400">
+                class="ml-auto inline-flex min-h-[44px] items-center justify-center rounded-full border border-mauve-200 px-3 py-1.5 text-[12px] font-semibold text-mauve-600 transition-all hover:border-mauve-400 hover:bg-mauve-50 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mauve-400">
                 Open quote →
               </button>
             </div>
@@ -251,7 +252,7 @@ tailwind.config = {
           <div v-if="filteredProposals.length === 0" class="rounded-2xl border border-dashed border-mauve-200 bg-white/50 px-4 py-12 text-center">
             <div class="text-2xl">🌸</div>
             <p class="mt-2 text-[13.5px] font-semibold">No {{ filter.toLowerCase() }} proposals right now</p>
-            <p class="mt-1 text-[12.5px] text-ink/50">When a proposal reaches this status it will appear here.</p>
+            <p class="mt-1 text-[12.5px] text-ink/70">When a proposal reaches this status it will appear here.</p>
           </div>
         </div>
       </section>
@@ -263,7 +264,7 @@ tailwind.config = {
         <div>
           <div class="mb-2.5 flex items-center gap-2">
             <span class="h-2 w-2 rounded-full bg-rose-500"></span>
-            <h2 class="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-ink/60">Overdue</h2>
+            <h2 class="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-ink/70">Overdue</h2>
             <span class="rounded-full bg-rose-100 px-1.5 text-[10.5px] font-bold text-rose-700">{{ overdueList.length }}</span>
           </div>
           <div class="space-y-2">
@@ -271,19 +272,19 @@ tailwind.config = {
               <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <div class="min-w-0 flex-1 basis-48">
                   <div class="text-[13.5px] font-semibold">{{ f.hotel }}</div>
-                  <div class="mt-0.5 text-[12.5px] text-ink/55">{{ f.note }}</div>
+                  <div class="mt-0.5 text-[12.5px] text-ink/70">{{ f.note }}</div>
                 </div>
                 <span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold" :class="badgeClass[f.bucket]">{{ f.badge }}</span>
-                <div class="flex gap-2">
-                  <button @click="markDone(f.id)" class="rounded-full border border-emerald-200 px-3 py-1.5 text-[12px] font-semibold text-emerald-700 transition-colors hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500">Mark done</button>
-                  <button @click="snoozeFu(f.id)" class="rounded-full border border-mauve-200 px-3 py-1.5 text-[12px] font-semibold text-mauve-600 transition-colors hover:bg-mauve-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mauve-400">Snooze 3d</button>
+                <div class="flex gap-2.5">
+                  <button @click="markDone(f.id)" class="inline-flex min-h-[44px] items-center justify-center rounded-full border border-emerald-200 px-3.5 py-1.5 text-[12px] font-semibold text-emerald-700 transition-all hover:bg-emerald-50 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500">Mark done</button>
+                  <button @click="snoozeFu(f.id)" class="inline-flex min-h-[44px] items-center justify-center rounded-full border border-mauve-200 px-3.5 py-1.5 text-[12px] font-semibold text-mauve-600 transition-all hover:bg-mauve-50 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mauve-400">Snooze 3d</button>
                 </div>
               </div>
             </div>
             <div v-if="overdueList.length === 0" class="rounded-2xl border border-dashed border-mauve-200 bg-white/50 px-4 py-8 text-center">
               <div class="text-xl">🌷</div>
               <p class="mt-1.5 text-[13px] font-semibold">Nothing overdue. Enjoy the calm 🌷</p>
-              <p class="mt-0.5 text-[12px] text-ink/50">Every reminder is handled — a rare and lovely sight.</p>
+              <p class="mt-0.5 text-[12px] text-ink/70">Every reminder is handled, a rare and lovely sight.</p>
             </div>
           </div>
         </div>
@@ -292,7 +293,7 @@ tailwind.config = {
         <div>
           <div class="mb-2.5 flex items-center gap-2">
             <span class="h-2 w-2 rounded-full bg-amber-400"></span>
-            <h2 class="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-ink/60">Due today</h2>
+            <h2 class="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-ink/70">Due today</h2>
             <span class="rounded-full bg-amber-100 px-1.5 text-[10.5px] font-bold text-amber-800">{{ todayList.length }}</span>
           </div>
           <div class="space-y-2">
@@ -300,17 +301,17 @@ tailwind.config = {
               <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <div class="min-w-0 flex-1 basis-48">
                   <div class="text-[13.5px] font-semibold">{{ f.hotel }}</div>
-                  <div class="mt-0.5 text-[12.5px] text-ink/55">{{ f.note }}</div>
+                  <div class="mt-0.5 text-[12.5px] text-ink/70">{{ f.note }}</div>
                 </div>
                 <span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold" :class="badgeClass[f.bucket]">{{ f.badge }}</span>
-                <div class="flex gap-2">
-                  <button @click="markDone(f.id)" class="rounded-full border border-emerald-200 px-3 py-1.5 text-[12px] font-semibold text-emerald-700 transition-colors hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500">Mark done</button>
-                  <button @click="snoozeFu(f.id)" class="rounded-full border border-mauve-200 px-3 py-1.5 text-[12px] font-semibold text-mauve-600 transition-colors hover:bg-mauve-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mauve-400">Snooze 3d</button>
+                <div class="flex gap-2.5">
+                  <button @click="markDone(f.id)" class="inline-flex min-h-[44px] items-center justify-center rounded-full border border-emerald-200 px-3.5 py-1.5 text-[12px] font-semibold text-emerald-700 transition-all hover:bg-emerald-50 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500">Mark done</button>
+                  <button @click="snoozeFu(f.id)" class="inline-flex min-h-[44px] items-center justify-center rounded-full border border-mauve-200 px-3.5 py-1.5 text-[12px] font-semibold text-mauve-600 transition-all hover:bg-mauve-50 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mauve-400">Snooze 3d</button>
                 </div>
               </div>
             </div>
-            <div v-if="todayList.length === 0" class="rounded-2xl border border-dashed border-mauve-200 bg-white/50 px-4 py-6 text-center text-[12.5px] text-ink/50">
-              Nothing due today — a good day to draft something new.
+            <div v-if="todayList.length === 0" class="rounded-2xl border border-dashed border-mauve-200 bg-white/50 px-4 py-6 text-center text-[12.5px] text-ink/70">
+              Nothing due today, a good day to draft something new.
             </div>
           </div>
         </div>
@@ -319,7 +320,7 @@ tailwind.config = {
         <div>
           <div class="mb-2.5 flex items-center gap-2">
             <span class="h-2 w-2 rounded-full bg-mauve-300"></span>
-            <h2 class="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-ink/60">This week</h2>
+            <h2 class="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-ink/70">This week</h2>
             <span class="rounded-full bg-mauve-100 px-1.5 text-[10.5px] font-bold text-mauve-600">{{ weekList.length }}</span>
           </div>
           <div class="space-y-2">
@@ -327,16 +328,16 @@ tailwind.config = {
               <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <div class="min-w-0 flex-1 basis-48">
                   <div class="text-[13.5px] font-semibold">{{ f.hotel }}</div>
-                  <div class="mt-0.5 text-[12.5px] text-ink/55">{{ f.note }}</div>
+                  <div class="mt-0.5 text-[12.5px] text-ink/70">{{ f.note }}</div>
                 </div>
                 <span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold" :class="badgeClass[f.bucket]">{{ f.badge }}</span>
-                <div class="flex gap-2">
-                  <button @click="markDone(f.id)" class="rounded-full border border-emerald-200 px-3 py-1.5 text-[12px] font-semibold text-emerald-700 transition-colors hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500">Mark done</button>
+                <div class="flex gap-2.5">
+                  <button @click="markDone(f.id)" class="inline-flex min-h-[44px] items-center justify-center rounded-full border border-emerald-200 px-3.5 py-1.5 text-[12px] font-semibold text-emerald-700 transition-all hover:bg-emerald-50 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500">Mark done</button>
                 </div>
               </div>
             </div>
-            <div v-if="weekList.length === 0" class="rounded-2xl border border-dashed border-mauve-200 bg-white/50 px-4 py-6 text-center text-[12.5px] text-ink/50">
-              A quiet week ahead — snoozed items land here.
+            <div v-if="weekList.length === 0" class="rounded-2xl border border-dashed border-mauve-200 bg-white/50 px-4 py-6 text-center text-[12.5px] text-ink/70">
+              A quiet week ahead, snoozed items land here.
             </div>
           </div>
         </div>
@@ -349,10 +350,10 @@ tailwind.config = {
         <div class="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <div class="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-mauve-500">Quote preview</div>
-            <p class="mt-0.5 text-[12.5px] text-ink/55">Viewing {{ activeQuote.quoteNo }} for {{ activeQuote.hotel }} — open others from Proposals.</p>
+            <p class="mt-0.5 text-[12.5px] text-ink/70">Viewing {{ activeQuote.quoteNo }} for {{ activeQuote.hotel }}. Open others from Proposals.</p>
           </div>
           <button @click="printQuote"
-            class="rounded-full bg-gradient-to-r from-[#A85A70] to-[#C98A96] px-5 py-2 text-[13px] font-semibold text-white shadow-[0_8px_24px_-8px_rgba(168,90,112,0.5)] transition-transform hover:scale-[1.02] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mauve-500">
+            class="rounded-full bg-gradient-to-r from-[#8C4A5E] to-[#A85A70] px-5 py-2 text-[13px] font-semibold text-white shadow-[0_8px_24px_-8px_rgba(168,90,112,0.5)] transition-transform hover:scale-[1.02] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mauve-500">
             Print / Save PDF
           </button>
         </div>
@@ -371,7 +372,7 @@ tailwind.config = {
             </div>
             <div class="text-right">
               <div class="font-heading text-[15px] font-semibold">Quotation {{ activeQuote.quoteNo }}</div>
-              <div class="mt-0.5 text-[12px] text-ink/50">Issued 10 July 2026 · valid 30 days</div>
+              <div class="mt-0.5 text-[12px] text-ink/70">Issued 10 July 2026 · valid 30 days</div>
             </div>
           </div>
 
@@ -380,13 +381,13 @@ tailwind.config = {
             <div>
               <div class="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-mauve-500">Prepared for</div>
               <div class="mt-1.5 text-[14px] font-semibold">{{ activeQuote.hotel }}</div>
-              <div class="text-[12.5px] text-ink/55">{{ activeQuote.city }}, Thailand</div>
-              <div class="mt-1 text-[12.5px] text-ink/55">Attn: {{ activeQuote.contact }}</div>
+              <div class="text-[12.5px] text-ink/70">{{ activeQuote.city }}, Thailand</div>
+              <div class="mt-1 text-[12.5px] text-ink/70">Attn: {{ activeQuote.contact }}</div>
             </div>
             <div class="sm:text-right">
               <div class="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-mauve-500">Engagement</div>
               <div class="mt-1.5 text-[13px] font-medium">{{ activeQuote.event }}</div>
-              <div class="mt-1 text-[12.5px] text-ink/55">Prepared by Malai Srisuk, Sales Manager</div>
+              <div class="mt-1 text-[12.5px] text-ink/70">Prepared by Malai Srisuk, Sales Manager</div>
             </div>
           </div>
 
@@ -394,7 +395,7 @@ tailwind.config = {
           <div class="mt-7 overflow-x-auto">
             <table class="w-full min-w-[480px] text-left">
               <thead>
-                <tr class="border-b border-mauve-200 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-ink/45">
+                <tr class="border-b border-mauve-200 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-ink/70">
                   <th class="py-2.5 pr-3">Description</th>
                   <th class="py-2.5 pr-3">Qty</th>
                   <th class="py-2.5 pr-3 text-right">Unit price</th>
@@ -405,7 +406,7 @@ tailwind.config = {
                 <tr v-for="it in activeQuote.items" :key="it.desc" class="border-b border-mauve-100/70 text-[13px]">
                   <td class="py-3 pr-3">
                     <div class="font-semibold">{{ it.desc }}</div>
-                    <div class="text-[11.5px] text-ink/45">{{ it.detail }}</div>
+                    <div class="text-[11.5px] text-ink/70">{{ it.detail }}</div>
                   </td>
                   <td class="py-3 pr-3 whitespace-nowrap text-ink/70">{{ it.qty }} {{ it.unitLabel }}</td>
                   <td class="py-3 pr-3 text-right text-ink/70">{{ thb(it.unit) }}</td>
@@ -414,11 +415,11 @@ tailwind.config = {
               </tbody>
               <tfoot>
                 <tr class="text-[13px]">
-                  <td colspan="3" class="pt-4 text-right text-ink/55">Subtotal</td>
+                  <td colspan="3" class="pt-4 text-right text-ink/70">Subtotal</td>
                   <td class="pt-4 text-right font-semibold">{{ thb(quoteTotals.sub) }}</td>
                 </tr>
                 <tr class="text-[13px]">
-                  <td colspan="3" class="pt-1.5 text-right text-ink/55">VAT 7%</td>
+                  <td colspan="3" class="pt-1.5 text-right text-ink/70">VAT 7%</td>
                   <td class="pt-1.5 text-right font-semibold">{{ thb(quoteTotals.vat) }}</td>
                 </tr>
                 <tr>
@@ -432,7 +433,7 @@ tailwind.config = {
           <!-- payment terms -->
           <div class="mt-8 rounded-xl bg-shell p-4">
             <div class="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-mauve-500">Payment terms</div>
-            <p class="mt-1.5 text-[12.5px] leading-relaxed text-ink/65">
+            <p class="mt-1.5 text-[12.5px] leading-relaxed text-ink/70">
               A 50% deposit confirms the booking and is due within 7 days of acceptance; the balance is due
               14 days before the event date. Rates are quoted in Thai Baht, include service charge, and exclude
               items billed on consumption. This quotation is valid for 30 days from the issue date and is subject
@@ -445,18 +446,18 @@ tailwind.config = {
             <div>
               <div class="h-10 border-b border-ink/30"></div>
               <div class="mt-2 text-[12.5px] font-semibold">Malai Srisuk</div>
-              <div class="text-[11.5px] text-ink/50">Sales Manager · BLOOM Hotel Sales</div>
+              <div class="text-[11.5px] text-ink/70">Sales Manager · BLOOM Hotel Sales</div>
             </div>
             <div>
               <div class="h-10 border-b border-ink/30"></div>
               <div class="mt-2 text-[12.5px] font-semibold">Accepted by {{ activeQuote.contact }}</div>
-              <div class="text-[11.5px] text-ink/50">{{ activeQuote.hotel }} · name, signature & date</div>
+              <div class="text-[11.5px] text-ink/70">{{ activeQuote.hotel }} · name, signature & date</div>
             </div>
           </div>
 
           <!-- sheet footer -->
-          <p class="mt-10 border-t border-mauve-100 pt-4 text-center text-[11px] text-ink/40">
-            BLOOM · Hotel Sales — 88 Charoen Road, Chiang Mai 50100 · hello@bloomsales.example · +66 53 555 019
+          <p class="mt-10 border-t border-mauve-100 pt-4 text-center text-[11px] text-ink/70">
+            BLOOM · Hotel Sales · 88 Charoen Road, Chiang Mai 50100 · hello@bloomsales.example · +66 53 555 019
           </p>
         </div>
       </section>
@@ -465,8 +466,8 @@ tailwind.config = {
     <!-- Mobile bottom tab bar -->
     <nav class="no-print fixed inset-x-0 bottom-0 z-30 flex border-t border-mauve-100 bg-white/95 backdrop-blur md:hidden">
       <button v-for="n in nav" :key="n.id" @click="view = n.id"
-        class="flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[10.5px] font-semibold transition-colors"
-        :class="view === n.id ? 'text-mauve-600' : 'text-ink/40'">
+        class="flex min-h-[44px] flex-1 flex-col items-center gap-0.5 py-2.5 text-[10.5px] font-semibold transition-colors active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mauve-400"
+        :class="view === n.id ? 'text-mauve-600' : 'text-ink/70'">
         <span v-html="n.icon"></span>{{ n.label }}
       </button>
     </nav>
@@ -484,9 +485,9 @@ tailwind.config = {
             <h3 class="font-heading text-[17px] font-bold">{{ modal.payload.hotel }}</h3>
             <span class="rounded-full px-2 py-0.5 text-[11px] font-semibold" :class="statusPill[modal.payload.status]">{{ modal.payload.status }}</span>
           </div>
-          <p class="mt-0.5 text-[12.5px] text-ink/45">{{ modal.payload.city }} · {{ modal.payload.event }}</p>
+          <p class="mt-0.5 text-[12.5px] text-ink/70">{{ modal.payload.city }} · {{ modal.payload.event }}</p>
         </div>
-        <button @click="modal = null" class="rounded-lg p-1.5 text-ink/40 transition-colors hover:bg-shell hover:text-ink" aria-label="Close">✕</button>
+        <button @click="modal = null" class="grid min-h-[44px] min-w-[44px] place-items-center rounded-lg text-ink/70 transition-colors hover:bg-shell hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mauve-400" aria-label="Close">✕</button>
       </div>
 
       <div class="mt-4 grid grid-cols-2 gap-3">
@@ -503,23 +504,23 @@ tailwind.config = {
       <div class="mt-4 rounded-xl border border-mauve-100 p-3">
         <div class="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-mauve-500">Contact</div>
         <div class="mt-1.5 text-[13px] font-semibold">{{ modal.payload.contact }}</div>
-        <div class="text-[12px] text-ink/50">Quotation {{ modal.payload.quoteNo }} · issued 10 July 2026</div>
+        <div class="text-[12px] text-ink/70">Quotation {{ modal.payload.quoteNo }} · issued 10 July 2026</div>
       </div>
 
       <div class="mt-4">
         <div class="mb-2 text-[10.5px] font-semibold uppercase tracking-[0.18em] text-mauve-500">Line items</div>
         <ul class="space-y-1.5">
           <li v-for="it in modal.payload.items" :key="it.desc" class="flex items-baseline justify-between gap-3 text-[12.5px]">
-            <span class="text-ink/65">{{ it.desc }} · {{ it.qty }} {{ it.unitLabel }}</span>
+            <span class="text-ink/70">{{ it.desc }} · {{ it.qty }} {{ it.unitLabel }}</span>
             <span class="font-semibold">{{ thb(it.qty * it.unit) }}</span>
           </li>
         </ul>
       </div>
 
-      <div class="mt-5 flex justify-end gap-2">
-        <button @click="modal = null" class="rounded-full px-3.5 py-2 text-[13px] font-semibold text-ink/55 transition-colors hover:bg-shell">Close</button>
+      <div class="mt-5 flex justify-end gap-2.5">
+        <button @click="modal = null" class="inline-flex min-h-[44px] items-center justify-center rounded-full px-3.5 py-2 text-[13px] font-semibold text-ink/70 transition-all hover:bg-shell active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mauve-400">Close</button>
         <button @click="openQuote(modal.payload)"
-          class="rounded-full bg-gradient-to-r from-[#A85A70] to-[#C98A96] px-4 py-2 text-[13px] font-semibold text-white shadow-[0_8px_24px_-8px_rgba(168,90,112,0.5)] transition-transform hover:scale-[1.02]">
+          class="inline-flex min-h-[44px] items-center justify-center rounded-full bg-gradient-to-r from-[#8C4A5E] to-[#A85A70] px-4 py-2 text-[13px] font-semibold text-white shadow-[0_8px_24px_-8px_rgba(168,90,112,0.5)] transition-transform hover:scale-[1.02] active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mauve-500">
           Open quote →
         </button>
       </div>
@@ -544,7 +545,7 @@ tailwind.config = {
 const PROPOSALS = [
   {
     id: 1, hotel: 'The Lanna Riverside', city: 'Chiang Mai', contact: 'Khun Nan',
-    status: 'Negotiating', days: 2, quoteNo: 'BLM-2026-041', event: 'MICE retreat · 12–14 Nov 2026',
+    status: 'Negotiating', days: 2, quoteNo: 'BLM-2026-041', event: 'MICE retreat · 12-14 Nov 2026',
     items: [
       { desc: 'Deluxe Room',            detail: 'River wing · breakfast for two',            qty: 40, unitLabel: 'room-nights', unit: 3200 },
       { desc: 'Garden Banquet Package', detail: 'Dinner for 120 · stage, florals & sound',   qty: 1,  unitLabel: 'package',     unit: 180000 },
@@ -553,7 +554,7 @@ const PROPOSALS = [
   },
   {
     id: 2, hotel: 'Azure Sands Resort', city: 'Krabi', contact: 'Khun Beam',
-    status: 'Sent', days: 5, quoteNo: 'BLM-2026-038', event: 'Incentive trip · 9–12 Oct 2026',
+    status: 'Sent', days: 5, quoteNo: 'BLM-2026-038', event: 'Incentive trip · 9-12 Oct 2026',
     items: [
       { desc: 'Sea View Deluxe',          detail: 'High floor · late checkout included',     qty: 60, unitLabel: 'room-nights', unit: 4100 },
       { desc: 'Beachfront BBQ Dinner',    detail: 'Two evenings · live seafood station',     qty: 2,  unitLabel: 'nights',      unit: 95000 },
@@ -579,7 +580,7 @@ const PROPOSALS = [
   },
   {
     id: 5, hotel: 'Mountain Dew Retreat', city: 'Khao Yai', contact: 'Khun Mek',
-    status: 'Sent', days: 7, quoteNo: 'BLM-2026-039', event: 'Team offsite · 3–5 Oct 2026',
+    status: 'Sent', days: 7, quoteNo: 'BLM-2026-039', event: 'Team offsite · 3-5 Oct 2026',
     items: [
       { desc: 'Hillside Cabin',           detail: 'Twin share · mountain breakfast',         qty: 30, unitLabel: 'room-nights', unit: 2900 },
       { desc: 'Ropes Course · Full Team', detail: 'Certified facilitators · half day',       qty: 1,  unitLabel: 'session',     unit: 55000 },
@@ -608,7 +609,7 @@ const PROPOSALS = [
     status: 'Draft', days: 1, quoteNo: 'BLM-2026-044', event: 'Family reunion · Dec 2026',
     items: [
       { desc: 'Junior Suite',          detail: 'Connecting rooms available',                 qty: 20, unitLabel: 'room-nights', unit: 4800 },
-      { desc: 'Kids Club Day Pass',    detail: 'Ages 4–12 · lunch included',                 qty: 24, unitLabel: 'passes',      unit: 900 },
+      { desc: 'Kids Club Day Pass',    detail: 'Ages 4-12 · lunch included',                 qty: 24, unitLabel: 'passes',      unit: 900 },
       { desc: 'Family Buffet Credits', detail: 'Redeemable at Sands Terrace',                qty: 40, unitLabel: 'credits',     unit: 1600 },
     ],
   },
@@ -756,17 +757,17 @@ const app = createApp({
       activeQuoteId.value = p.id;
       modal.value = null;
       view.value = 'quote';
-      toast(`Quote ${p.quoteNo} loaded — ${p.hotel}`);
+      toast(`Quote ${p.quoteNo} loaded for ${p.hotel}`);
     };
     const markDone = id => {
       followups.value = followups.value.filter(f => f.id !== id);
-      toast('Follow-up done — nice pace 🌸');
+      toast('Follow-up done, nice pace 🌸');
     };
     const snoozeFu = id => {
       followups.value = followups.value.map(f =>
         f.id === id ? { ...f, bucket: 'week', badge: 'Snoozed · Mon 13 Jul' } : f
       );
-      toast('Snoozed 3 days — back on Monday 🌱');
+      toast('Snoozed 3 days, back on Monday 🌱');
     };
 
     onMounted(() => {
@@ -813,7 +814,7 @@ app.component('radial-gauge', {
       <div class="absolute inset-0 grid place-items-center text-center">
         <div>
           <div class="font-heading text-3xl font-bold text-mauve-600">{{ pct }}%</div>
-          <div class="mt-0.5 text-[11px] font-medium text-ink/45">of July target</div>
+          <div class="mt-0.5 text-[11px] font-medium text-ink/70">of July target</div>
         </div>
       </div>
     </div>`,

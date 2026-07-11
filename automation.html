@@ -4,8 +4,8 @@
 <!-- ═══════════════════════ 1. HEAD / BRAND CONFIG ═══════════════════════ -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>How the Automation Actually Works — Lead-Gen &amp; Campaign Pipelines</title>
-<meta name="description" content="An interactive walkthrough of two real n8n systems built for FunNow/Eatigo: a 6-market lead-gen agent (scrape, dedupe, enrich, approve, outreach) and a campaign auto-setup pipeline (naming, copy, payload, creative). Real workflow names, real numbers — this is how the process actually works, not a platform demo.">
+<title>How the Automation Actually Works: Lead-Gen &amp; Campaign Pipelines</title>
+<meta name="description" content="An interactive walkthrough of two real n8n systems built for FunNow/Eatigo: a 6-market lead-gen agent (scrape, dedupe, enrich, approve, outreach) and a campaign auto-setup pipeline (naming, copy, payload, creative). Real workflow names, real numbers. This is how the process actually works, not a platform demo.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -57,29 +57,29 @@ tailwind.config = {
       <div class="grid h-9 w-9 place-items-center rounded-lg bg-accent font-mono text-sm font-bold text-white">wf</div>
       <div>
         <div class="text-[15px] font-bold leading-tight text-slate-100">n8n Practice</div>
-        <div class="font-mono text-[10.5px] font-medium tracking-wide text-slate-500">case studies · how it works</div>
+        <div class="font-mono text-[10.5px] font-medium tracking-wide text-slate-400">case studies · how it works</div>
       </div>
     </div>
     <nav class="mt-1 flex-1 space-y-1 px-3">
       <button v-for="n in nav" :key="n.id" @click="view = n.id"
         class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-[13.5px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        :class="view === n.id ? 'bg-accent/15 text-accent' : 'text-slate-400 hover:bg-panel hover:text-slate-200'">
+        :class="view === n.id ? 'bg-accent/15 text-violet-300' : 'text-slate-400 hover:bg-panel hover:text-slate-200'">
         <span v-html="n.icon" class="shrink-0"></span>{{ n.label }}
       </button>
     </nav>
     <div class="mx-3 mb-3 rounded-lg border border-edge bg-panel/60 p-3">
-      <div class="font-mono text-[10px] font-semibold tracking-[0.14em] text-slate-500">REAL SYSTEMS, NOT A PLATFORM</div>
-      <div class="mt-1.5 text-[11px] leading-snug text-slate-400">Two n8n pipelines Jab built and runs for FunNow/Eatigo — explained stage by stage, not sold as a product.</div>
+      <div class="font-mono text-[10px] font-semibold tracking-[0.14em] text-slate-400">REAL SYSTEMS, NOT A PLATFORM</div>
+      <div class="mt-1.5 text-[11px] leading-snug text-slate-400">Two n8n pipelines Jab built and runs for FunNow/Eatigo, explained stage by stage, not sold as a product.</div>
     </div>
     <div class="border-t border-edge/60 p-4">
       <div class="flex items-center gap-3">
-        <div class="grid h-8 w-8 place-items-center rounded-full bg-accent/20 text-[11px] font-bold text-accent">JB</div>
+        <div class="grid h-8 w-8 place-items-center rounded-full bg-accent/20 text-[11px] font-bold text-violet-300">JB</div>
         <div class="min-w-0">
           <div class="truncate text-[13px] font-semibold text-slate-200">Jab C.</div>
-          <div class="text-[11px] text-slate-500">AI Growth · Corp Dev</div>
+          <div class="text-[11px] text-slate-400">AI Growth · Corp Dev</div>
         </div>
       </div>
-      <a href="./index.html" class="mt-3 block rounded-lg border border-edge px-3 py-1.5 text-center text-[12px] font-medium text-slate-400 transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">← Back to portfolio</a>
+      <a href="./index.html" class="mt-3 block rounded-lg border border-edge px-3 py-1.5 text-center text-[12px] font-medium text-slate-400 transition-colors hover:border-accent/60 hover:text-violet-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">← Back to portfolio</a>
     </div>
   </aside>
 
@@ -92,12 +92,12 @@ tailwind.config = {
         <div class="grid h-8 w-8 place-items-center rounded-lg bg-accent font-mono text-xs font-bold text-white md:hidden">wf</div>
         <div>
           <h1 class="text-[15px] font-bold text-slate-100 md:text-lg">{{ currentNav.label }}</h1>
-          <p class="hidden text-[12px] text-slate-500 md:block">{{ currentNav.sub }}</p>
+          <p class="hidden text-[12px] text-slate-400 md:block">{{ currentNav.sub }}</p>
         </div>
       </div>
       <div class="flex items-center gap-2">
         <span class="hidden rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-1 text-[11px] font-semibold text-amber-300 sm:block">Interactive demo · real workflows, real numbers</span>
-        <a href="./index.html" class="rounded-full border border-edge px-2.5 py-1 text-[11px] font-semibold text-slate-400 transition-colors hover:border-accent/60 hover:text-accent md:hidden">Portfolio</a>
+        <a href="./index.html" class="inline-flex min-h-11 items-center justify-center rounded-full border border-edge px-2.5 py-1 text-[11px] font-semibold text-slate-400 transition-colors hover:border-accent/60 hover:text-violet-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:hidden">Portfolio</a>
       </div>
     </header>
 
@@ -108,12 +108,12 @@ tailwind.config = {
       <section v-if="view === 'leadgen'" class="view-enter-active mx-auto max-w-5xl">
         <div class="rounded-xl border border-edge bg-panel p-4 shadow-card md:p-5">
           <h2 class="text-[14px] font-bold text-slate-100">The problem this replaced</h2>
-          <p class="mt-1.5 text-[12.5px] leading-relaxed text-slate-400">Before this system, the top of the funnel was a person with a spreadsheet — search a district, copy names and numbers, check one by one against the CRM, then start messaging. It worked, but only when that person had a free afternoon. This pipeline replaced the afternoon.</p>
+          <p class="mt-1.5 text-[12.5px] leading-relaxed text-slate-400">Before this system, the top of the funnel was a person with a spreadsheet: search a district, copy names and numbers, check one by one against the CRM, then start messaging. It worked, but only when that person had a free afternoon. This pipeline replaced the afternoon.</p>
         </div>
         <div class="canvas-grid mt-4 rounded-2xl border border-edge p-4 md:p-8">
           <stage-pipeline
             title="Scrape → Dedupe → Enrich &amp; draft → Approve → Outreach &amp; log"
-            subtitle="B2B merchant acquisition, 6 APAC markets — all five stages run in n8n"
+            subtitle="B2B merchant acquisition, 6 APAC markets · all five stages run in n8n"
             :stages="leadgenStages"
             :results="leadgenResults"
             :change-note="leadgenChange"
@@ -126,12 +126,12 @@ tailwind.config = {
       <section v-if="view === 'campaigns'" class="view-enter-active mx-auto max-w-5xl">
         <div class="rounded-xl border border-edge bg-panel p-4 shadow-card md:p-5">
           <h2 class="text-[14px] font-bold text-slate-100">The problem this replaced</h2>
-          <p class="mt-1.5 text-[12.5px] leading-relaxed text-slate-400">At minimum two push campaigns a day per market, across seven markets — before counting email, in-app popups and banners. Every send used to be a chain of manual steps: name it, pick the segment, set the schedule, paste the copy, attach the creative, test, launch. One brief now fans out through all of it — one form, not one tool per channel.</p>
+          <p class="mt-1.5 text-[12.5px] leading-relaxed text-slate-400">At minimum two push campaigns a day per market, across seven markets, before counting email, in-app popups and banners. Every send used to be a chain of manual steps: name it, pick the segment, set the schedule, paste the copy, attach the creative, test, launch. One brief now fans out through all of it: one form, not one tool per channel.</p>
         </div>
         <div class="canvas-grid mt-4 rounded-2xl border border-edge p-4 md:p-8">
           <stage-pipeline
             title="Naming → Copy → Payload → Creative"
-            subtitle="Push, EDM, popups and banners, across 7 markets — live for push and EDM"
+            subtitle="Push, EDM, popups and banners, across 7 markets · live for push and EDM"
             :stages="campaignStages"
             :results="campaignResults"
             :change-note="campaignChange"
@@ -144,27 +144,27 @@ tailwind.config = {
       <section v-if="view === 'roadmap'" class="view-enter-active mx-auto max-w-5xl space-y-4">
         <div class="rounded-xl border border-edge bg-panel p-4 shadow-card md:p-5">
           <h2 class="text-[14px] font-bold text-slate-100">A 3-phase maturity model</h2>
-          <p class="mt-1.5 text-[12.5px] leading-relaxed text-slate-400">The two pipelines in the other tabs are Phase 1 — the manual grind, automated. Phases 2 and 3 are where the practice is headed next.</p>
+          <p class="mt-1.5 text-[12.5px] leading-relaxed text-slate-400">The two pipelines in the other tabs are Phase 1: the manual grind, automated. Phases 2 and 3 are where the practice is headed next.</p>
         </div>
         <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
           <article v-for="p in roadmapPhases" :key="p.phase" class="rounded-xl border border-edge bg-panel p-4 shadow-card md:p-5">
             <div class="flex items-center justify-between gap-2">
-              <span class="font-mono text-[10px] font-semibold tracking-[0.14em] text-slate-500">{{ p.phase }}</span>
+              <span class="font-mono text-[10px] font-semibold tracking-[0.14em] text-slate-400">{{ p.phase }}</span>
               <span class="rounded-full border px-2 py-0.5 font-mono text-[9.5px] font-bold" :class="statusChip[p.status]">{{ p.status.toUpperCase() }}</span>
             </div>
             <h3 class="mt-2 text-[15px] font-bold text-slate-100">{{ p.title }}</h3>
             <p class="mt-1.5 text-[12.5px] leading-relaxed text-slate-400">{{ p.body }}</p>
           </article>
         </div>
-        <p class="text-center text-[11.5px] text-slate-500">Phase 2 is partly live today (LLM copy drafts, template creatives). Phase 3 is planned for later this year.</p>
+        <p class="text-center text-[11.5px] text-slate-400">Phase 2 is partly live today (LLM copy drafts, template creatives). Phase 3 is planned for later this year.</p>
       </section>
     </main>
 
     <!-- Mobile bottom tab bar -->
     <nav class="fixed inset-x-0 bottom-0 z-30 flex border-t border-edge bg-ink/95 backdrop-blur md:hidden">
       <button v-for="n in nav" :key="n.id" @click="view = n.id"
-        class="flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[10.5px] font-semibold transition-colors"
-        :class="view === n.id ? 'text-accent' : 'text-slate-500'">
+        class="flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[10.5px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+        :class="view === n.id ? 'text-violet-300' : 'text-slate-400'">
         <span v-html="n.icon"></span>{{ n.label }}
       </button>
     </nav>
@@ -274,9 +274,9 @@ const CAMPAIGN_CHANGE = {
 };
 
 const ROADMAP_PHASES = [
-  { phase: 'PHASE 1', title: 'Hands', status: 'Done', body: 'Manual setup work automated — naming, payload assembly, scheduling. This is what the lead-gen and campaign pipelines above do today.' },
-  { phase: 'PHASE 2', title: 'Brain — create', status: 'In progress', body: 'AI generates the content itself: copy, banners, video, localization. The first pieces — LLM copy drafts, template-based creatives — are already live; more channels are in progress.' },
-  { phase: 'PHASE 3', title: 'Brain — analyze', status: 'Planned', body: 'AI reads performance data from Mixpanel and Metabase and tunes the setup. A human still makes the final call.' },
+  { phase: 'PHASE 1', title: 'Hands', status: 'Done', body: 'Manual setup work automated: naming, payload assembly, scheduling. This is what the lead-gen and campaign pipelines above do today.' },
+  { phase: 'PHASE 2', title: 'Brain: create', status: 'In progress', body: 'AI generates the content itself: copy, banners, video, localization. The first pieces (LLM copy drafts, template-based creatives) are already live; more channels are in progress.' },
+  { phase: 'PHASE 3', title: 'Brain: analyze', status: 'Planned', body: 'AI reads performance data from Mixpanel and Metabase and tunes the setup. A human still makes the final call.' },
 ];
 
 // ═══════════════════════ 6. APP ═══════════════════════
@@ -361,12 +361,12 @@ app.component('stage-pipeline', {
       this.activeIndex = i;
     },
     stageClass(i) {
-      if (i === this.activeIndex) return 'border-accent bg-accent/10 text-accent shadow-[0_0_0_1px_rgba(139,92,246,0.4)]';
+      if (i === this.activeIndex) return 'border-accent bg-accent/10 text-violet-300 shadow-[0_0_0_1px_rgba(139,92,246,0.4)]';
       if (i < this.activeIndex) return 'border-edge bg-ink/40 text-slate-300 hover:border-accent/40';
-      return 'border-edge bg-panel text-slate-500 hover:border-accent/30 hover:text-slate-300';
+      return 'border-edge bg-panel text-slate-400 hover:border-accent/30 hover:text-slate-300';
     },
     badgeClass(i) {
-      if (i === this.activeIndex) return 'bg-accent text-white';
+      if (i === this.activeIndex) return 'bg-accent-hover text-white';
       if (i < this.activeIndex) return 'bg-lime-400/20 text-lime-400';
       return 'bg-edge text-slate-400';
     },
@@ -392,10 +392,10 @@ app.component('stage-pipeline', {
       <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 class="text-[14px] font-bold leading-snug text-slate-100">{{ title }}</h2>
-          <p class="mt-0.5 text-[12px] text-slate-500">{{ subtitle }}</p>
+          <p class="mt-0.5 text-[12px] text-slate-400">{{ subtitle }}</p>
         </div>
         <button @click="playThrough" :disabled="playing"
-          class="shrink-0 rounded-lg border border-edge bg-panel px-3.5 py-2 text-[12.5px] font-semibold text-slate-300 transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50">
+          class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-edge bg-panel px-3.5 py-2 text-[12.5px] font-semibold text-slate-300 transition-colors hover:border-accent/60 hover:text-violet-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50">
           {{ playing ? '⏳ Playing…' : '▶ Play through' }}
         </button>
       </div>
@@ -419,7 +419,7 @@ app.component('stage-pipeline', {
 
       <div :key="activeStage.id" class="view-enter-active mt-4 rounded-xl border border-edge bg-panel p-4 shadow-card md:p-5">
         <div class="flex flex-wrap items-center gap-2">
-          <span class="rounded border border-accent/40 bg-accent/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-accent">STAGE {{ activeIndex + 1 }} / {{ stages.length }}</span>
+          <span class="rounded border border-accent/40 bg-accent/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-violet-300">STAGE {{ activeIndex + 1 }} / {{ stages.length }}</span>
           <h3 class="text-[14px] font-bold text-slate-100">{{ activeStage.title }}</h3>
         </div>
         <p class="mt-2 text-[13px] leading-relaxed text-slate-300">{{ activeStage.body }}</p>
@@ -428,27 +428,27 @@ app.component('stage-pipeline', {
         </div>
         <button v-if="activeStage.why" @click="$emit('toast', 'Design decision noted: ' + activeStage.title)"
           class="mt-3 w-full rounded-lg border border-accent/30 bg-accent/5 p-3 text-left transition-colors hover:border-accent/60 hover:bg-accent/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-          <div class="font-mono text-[10px] font-semibold tracking-[0.14em] text-accent">WHY THIS MATTERED</div>
+          <div class="font-mono text-[10px] font-semibold tracking-[0.14em] text-violet-300">WHY THIS MATTERED</div>
           <p class="mt-1 text-[12px] leading-relaxed text-slate-300">{{ activeStage.why }}</p>
         </button>
         <div class="mt-4 flex items-center justify-between border-t border-edge/60 pt-3">
           <button @click="selectStage(activeIndex - 1)" :disabled="activeIndex === 0"
-            class="rounded-lg px-3 py-1.5 text-[12px] font-semibold text-slate-400 transition-colors hover:bg-ink hover:text-slate-200 disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">← Back</button>
+            class="inline-flex min-h-11 items-center justify-center rounded-lg px-3 py-1.5 text-[12px] font-semibold text-slate-400 transition-colors hover:bg-ink hover:text-slate-200 disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">← Back</button>
           <button @click="selectStage(activeIndex + 1)" :disabled="activeIndex === stages.length - 1"
-            class="rounded-lg bg-accent px-3.5 py-1.5 text-[12px] font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Next stage →</button>
+            class="inline-flex min-h-11 items-center justify-center rounded-lg bg-accent-hover px-3.5 py-1.5 text-[12px] font-semibold text-white transition-colors hover:bg-[#6D28D9] disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Next stage →</button>
         </div>
       </div>
 
       <div class="mt-5" :class="resultsGridClass">
         <div v-for="r in results" :key="r.label" class="rounded-xl border border-edge bg-panel p-3.5 shadow-card">
-          <div class="font-mono text-[10px] font-semibold tracking-[0.14em] text-slate-500">{{ r.label }}</div>
+          <div class="font-mono text-[10px] font-semibold tracking-[0.14em] text-slate-400">{{ r.label }}</div>
           <div class="mt-1 font-mono text-[15px] font-bold text-slate-100 md:text-lg">{{ r.value }}</div>
-          <div class="mt-0.5 text-[11px] text-slate-500">{{ r.sub }}</div>
+          <div class="mt-0.5 text-[11px] text-slate-400">{{ r.sub }}</div>
         </div>
       </div>
 
       <div v-if="changeNote" class="mt-4 rounded-xl border border-dashed border-edge p-4">
-        <div class="font-mono text-[10px] font-semibold tracking-[0.14em] text-slate-500">{{ changeNote.title.toUpperCase() }}</div>
+        <div class="font-mono text-[10px] font-semibold tracking-[0.14em] text-slate-400">{{ changeNote.title.toUpperCase() }}</div>
         <ul class="mt-2 space-y-1.5">
           <li v-for="(b, i) in changeNote.bullets" :key="i" class="flex gap-2 text-[12px] leading-relaxed text-slate-400">
             <span class="shrink-0 text-slate-600">—</span><span>{{ b }}</span>
