@@ -1,934 +1,1384 @@
 <!doctype html>
 <html lang="en">
 <head>
-<!-- ═══════════════════════ 1. HEAD / BRAND CONFIG ═══════════════════════ -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CRM Games I've Shipped: Interactive Demo</title>
-<meta name="description" content="Three real reward-mechanic games (a memory match, a weighted spin wheel, and a scratch card) ported from live Braze and Eatigo in-app CRM campaigns. Pick one and play. All reward data is fictional.">
+<title>In-app games: six reward campaigns you can play</title>
+<meta name="description" content="Six in-app campaign games for a made-up dining app: memory match, red packets, two quizzes, a prize wheel and a scratch card. Each shows what it sends back to CRM.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 20c0-7 6-12 11-13 0-3 4-3 4 0 5 1 11 6 11 13 0 5-5 7-13 7S3 25 3 20Z' fill='%23fdf0d5' stroke='%233b2b25' stroke-width='2'/%3E%3Ccircle cx='12' cy='19' r='1.6' fill='%233b2b25'/%3E%3Ccircle cx='20' cy='19' r='1.6' fill='%233b2b25'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Lilita+One&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
-<script src="https://cdn.tailwindcss.com"></script>
-<script>
-tailwind.config = {
-  theme: {
-    extend: {
-      colors: {
-        night: '#0B0E14',
-        panel: '#141926',
-        panel2: '#1A2133',
-        edge:  '#232B3D',
-        gold:  { DEFAULT: '#F5B72F', deep: '#D99A15', dark: '#231A05' }
-      },
-      fontFamily: {
-        sans: ['Inter','ui-sans-serif','system-ui','sans-serif'],
-        display: ['"Chakra Petch"','Inter','sans-serif'],
-        poster: ['"Lilita One"','"Chakra Petch"','sans-serif'],
-        script: ['"Caveat"','cursive']
-      },
-      boxShadow: {
-        glow: '0 0 24px rgba(245,183,47,0.15)',
-        glowlg: '0 0 34px rgba(245,183,47,0.28)',
-        vglow: '0 0 24px rgba(124,58,237,0.22)'
-      }
-    }
-  }
-}
-</script>
-<style>
-  [v-cloak]{display:none}
-  body{background:
-    radial-gradient(1100px 520px at 75% -10%, rgba(124,58,237,.14), transparent 60%),
-    radial-gradient(900px 480px at -10% 110%, rgba(245,183,47,.06), transparent 55%),
-    #0B0E14}
-  ::-webkit-scrollbar{height:8px;width:8px}
-  ::-webkit-scrollbar-thumb{background:#2C3650;border-radius:8px}
-  ::-webkit-scrollbar-thumb:hover{background:#3A4664}
-  ::-webkit-scrollbar-track{background:transparent}
-  @keyframes toast-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-  .toast-enter-active{animation:toast-in .18s ease-out}
-  .toast-leave-active{transition:opacity .25s ease}
-  .toast-leave-to{opacity:0}
-  @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
-  .view-enter-active{animation:rise .22s ease-out}
-  @keyframes confetti-fly{
-    0%{transform:translate(-50%,-50%) translate(0,0) rotate(0deg) scale(1);opacity:1}
-    100%{transform:translate(-50%,-50%) translate(var(--tx),var(--ty)) rotate(var(--rot)) scale(var(--sc));opacity:0}
-  }
-  .confetti-piece{position:absolute;left:50%;top:50%;pointer-events:none;
-    animation:confetti-fly 1.5s cubic-bezier(0.16,1,0.3,1) forwards}
-  /* Memory Match tile flip */
-  .tile-3d{perspective:700px;background:transparent;border:0;padding:0}
-  .tile-inner{position:relative;width:100%;height:100%;transition:transform .45s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d}
-  .tile-inner.is-flipped{transform:rotateY(180deg)}
-  .tile-face{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;backface-visibility:hidden}
-  .tile-face.tile-front{transform:rotateY(180deg)}
-
-  /* ═══ Full-screen game takeover — bright "promo popup" presentation layer ═══
-     Distinct on purpose from the dark HUD everywhere else in this file: this is the
-     layer meant to look like the real production game rendered inside an in-app
-     WebView, not like the internal ops dashboard around it. */
-  .promo-sunburst{
-    --c1:#FFC94D; --c2:#C2410C;
-    background:
-      repeating-conic-gradient(from 0deg at 50% 16%, rgba(255,255,255,.16) 0deg 4deg, transparent 4deg 13deg),
-      radial-gradient(130% 90% at 50% 8%, #FFF8E7 0%, var(--c1) 32%, var(--c2) 100%);
-  }
-  .promo-doodle{position:absolute;pointer-events:none;user-select:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,.25))}
-  @keyframes promo-bob{0%,100%{transform:translateY(0) rotate(var(--r,0deg))}50%{transform:translateY(-7px) rotate(var(--r,0deg))}}
-  .promo-doodle-bob{animation:promo-bob 3.2s ease-in-out infinite}
-  .promo-pill{border-radius:9999px;font-weight:800;letter-spacing:.02em;transition:transform .15s ease,filter .15s ease;
-    display:inline-flex;align-items:center;justify-content:center;min-height:44px}
-  .promo-pill:active{transform:scale(.96)}
-  .promo-pill:focus-visible{outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 0 6px rgba(0,0,0,.35)}
-  .promo-headline{text-shadow:0 3px 0 rgba(0,0,0,.18),0 8px 18px rgba(0,0,0,.22)}
-  /* The sunburst's top-center zone fades to near-white (#FFF8E7), which drops
-     white headline text below 2:1 contrast there. This plaque gives headline
-     text a guaranteed-dark backdrop (~6:1+ against white) no matter where the
-     gradient's light hotspot lands, without flattening the bright promo look. */
-  .promo-scrim{background:rgba(30,12,4,.65);border-radius:24px}
-  @keyframes takeover-in{from{opacity:0;transform:scale(.94) translateY(10px)}to{opacity:1;transform:scale(1) translateY(0)}}
-  .takeover-card{animation:takeover-in .28s cubic-bezier(.2,.8,.2,1)}
-  /* Promo tile skin — same tile-3d/tile-inner flip mechanics as the dashboard board,
-     recolored for the bright takeover instead of the dark HUD */
-  .promo-tile-back{background:linear-gradient(160deg,#FFE8A8,#FFC94D);border:2px solid rgba(255,255,255,.6)}
-  .promo-tile-front{background:#FFFDF5;border:2px solid rgba(194,69,44,.35)}
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,900;1,800;1,900&family=Figtree:wght@400;500;600;700;800;900&family=Kaushan+Script&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./assets/demo.css">
+<script src="./assets/demo.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/vue@3.4.38/dist/vue.global.prod.js"></script>
+<style>
+/* ---------- page ---------- */
+:root {
+  --page: #f6f7f5; --ink: #1d2420; --muted: #52605a; --line: #dde2dd; --card: #fff; --accent: #0c6a3b;
+  --ui: Figtree, system-ui, sans-serif; --cond: 'Barlow Condensed', Figtree, sans-serif; --brush: 'Kaushan Script', cursive;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.45 var(--ui); }
+body { overflow-x: hidden; }
+[v-cloak] { display: none; }
+button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
+ul { list-style: none; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.pop :focus-visible { outline: 3px solid #101a14; outline-offset: 2px; box-shadow: 0 0 0 7px #ffe36e; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.layout { display: grid; grid-template-columns: 300px minmax(0, 1fr) 340px; height: calc(100dvh - var(--dm-bar-h)); }
+.side { overflow-y: auto; background: var(--card); padding: 20px 16px; }
+.picker { border-right: 1px solid var(--line); }
+.sends { border-left: 1px solid var(--line); }
+.stage { display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; overflow: hidden; }
+h1 { font-size: 22px; line-height: 1.2; letter-spacing: -.01em; }
+.lead { color: var(--muted); margin-top: 6px; }
+.games { margin-top: 18px; display: flex; flex-direction: column; gap: 4px; }
+.game { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; border: 1px solid transparent; background: none; border-radius: 10px; padding: 8px; min-height: 76px; }
+.game:hover { background: #f0f3f0; }
+.game[aria-pressed="true"] { border-color: var(--accent); background: #eef7ee; }
+.game svg { flex: none; width: 46px; height: 60px; border-radius: 7px; }
+.game b { display: block; font-size: 14.5px; line-height: 1.25; }
+.game span { display: block; color: var(--muted); font-size: 13px; line-height: 1.3; margin-top: 2px; }
+
+/* ---------- panel ---------- */
+.sends h2 { font-size: 17px; }
+.sends h3 { font-size: 13.5px; margin: 20px 0 6px; }
+.kv { border-top: 1px solid var(--line); }
+.kv div { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.kv dt { color: var(--muted); font-size: 13px; }
+.kv dd { font-weight: 600; font-size: 13.5px; overflow-wrap: anywhere; }
+.event-name { display: inline-block; background: #1d2420; color: #fff; border-radius: 6px; padding: 3px 9px; font-weight: 700; font-size: 13.5px; }
+.next li { position: relative; padding: 0 0 10px 22px; }
+.next li::before { content: ''; position: absolute; left: 3px; top: 5px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--accent); background: #fff; }
+.next li.now::before { background: var(--accent); }
+.next li:not(:last-child)::after { content: ''; position: absolute; left: 7px; top: 17px; bottom: 0; width: 2px; background: #c5d9c8; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 6px 0 10px; }
+.seg button { min-height: 34px; border: 1px solid #aab7ae; background: #fff; border-radius: 8px; font-weight: 600; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.push { display: flex; gap: 10px; background: #eceeec; border-radius: 14px; padding: 11px 12px; }
+.push .ico { flex: none; width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; }
+.push b { display: block; font-size: 13.5px; }
+.push p { font-size: 13px; line-height: 1.35; }
+.push small { display: block; color: var(--muted); font-size: 12px; }
+.mail { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.mail header { padding: 9px 12px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.mail header span { color: var(--muted); display: block; font-size: 12px; }
+.mail .hero { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; font: 900 italic 24px/1.05 var(--cond); }
+.mail .hero svg { width: 54px; height: 54px; flex: none; }
+.mail .body { padding: 10px 12px 12px; font-size: 13px; }
+.mail .code { display: inline-block; margin-top: 8px; border: 1px dashed #6b776f; border-radius: 6px; padding: 4px 10px; font-weight: 800; letter-spacing: .06em; }
+.odds { width: 100%; border-collapse: collapse; font-size: 13px; }
+.odds th, .odds td { text-align: left; padding: 5px 0; border-bottom: 1px solid var(--line); font-weight: 500; }
+.odds td { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+.fine { color: var(--muted); font-size: 13px; margin-top: 6px; }
+.switch { display: flex; align-items: center; gap: 10px; margin-top: 20px; padding: 10px 0; border-top: 1px solid var(--line); min-height: 44px; font-weight: 600; cursor: pointer; }
+.switch input { width: 20px; height: 20px; accent-color: var(--accent); margin: 0; }
+
+/* ---------- phone and app home ---------- */
+.fit { position: relative; flex: none; }
+.phone { position: absolute; left: 0; top: 0; width: 390px; height: 800px; transform-origin: 0 0; border-radius: 44px; background: #fff; box-shadow: 0 0 0 10px #171c19, 0 18px 44px rgba(20,30,24,.22); }
+.screen { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; background: #fbfaf8; }
+.home { position: absolute; inset: 0; padding: 22px 18px; overflow: hidden; }
+.status { display: flex; justify-content: space-between; font-weight: 700; font-size: 13px; }
+.brand { display: flex; justify-content: space-between; align-items: baseline; margin: 16px 0 4px; }
+.brand b { font-size: 22px; font-weight: 900; color: #b4341f; letter-spacing: -.02em; }
+.brand span { font-size: 13px; color: var(--muted); }
+.home h2 { font-size: 18px; margin: 12px 0 10px; }
+.place { display: grid; grid-template-columns: 76px 1fr; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid #e7e4de; }
+.place img { width: 76px; height: 76px; object-fit: cover; border-radius: 12px; background: #f0ece4; }
+.place b { display: block; font-size: 14.5px; }
+.place span { display: block; font-size: 13px; color: var(--muted); }
+.place em { font-style: normal; font-weight: 800; color: #a4301c; font-size: 13px; }
+.replay { display: flex; align-items: center; gap: 12px; width: 100%; margin: 14px 0 4px; border: 0; border-radius: 16px; padding: 10px 14px; text-align: left; background: #ffe7a8; color: #2b1d05; min-height: 76px; }
+.replay svg { width: 56px; height: 56px; flex: none; }
+.replay b { display: block; font-size: 16px; }
+.replay span { font-size: 13px; }
+.textbtn { border: 1px solid #8b948e; background: #fff; border-radius: 10px; min-height: 44px; padding: 0 16px; font-weight: 600; margin-top: 14px; }
+.scrim { position: absolute; inset: 0; background: rgba(14,18,16,.66); }
+.xbtn { position: absolute; z-index: 5; right: 15px; top: 34px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: #fff; color: #111; display: grid; place-items: center; }
+.pop { position: absolute; left: 15px; top: 90px; width: 360px; height: 640px; }
+.pop.rise { animation: rise .32s cubic-bezier(.2,.9,.3,1.25); }
+@keyframes rise { from { transform: translateY(28px) scale(.94); opacity: 0; } }
+.scr { position: absolute; inset: 0; border-radius: 20px; overflow: hidden; text-align: center; animation: fade .25s ease; }
+.scr.free { overflow: visible; }
+.scr:focus { outline: none; }
+@keyframes fade { from { opacity: 0; } }
+.abs { position: absolute; }
+.cx { position: absolute; left: 0; right: 0; }
+.art { position: absolute; pointer-events: none; }
+img { height: auto; }
+.pill { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 30px; border: 0; border-radius: 30px; background: #fff; color: #c5162b; font-weight: 900; font-size: 20px; box-shadow: 0 4px 0 rgba(70,20,0,.2); }
+.pill:hover { transform: translateY(-1px); }
+.pill:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(70,20,0,.2); }
+.pill.red { background: #d4142a; color: #fff; }
+.tc { font-size: 13px; line-height: 1.35; }
+.codebox { display: inline-flex; flex-direction: column; align-items: center; padding: 6px 22px 5px; border-radius: 12px; background: #fff; color: #1d2420; border: 2px dashed #9a6b12; line-height: 1.2; }
+.codebox b { font-size: 24px; font-weight: 900; letter-spacing: .08em; }
+.codebox span { font-size: 13px; color: #5c6660; }
+.dots { display: inline-flex; gap: 7px; align-items: center; height: 24px; }
+.dots i { width: 9px; height: 9px; border-radius: 50%; background: currentColor; animation: blink .9s infinite; }
+.dots i:nth-child(2) { animation-delay: .15s; } .dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes blink { 0%, 100% { opacity: .25; } 40% { opacity: 1; } }
+.bob { animation: bob 2.8s ease-in-out infinite; }
+.bob2 { animation: bob 3.4s ease-in-out -1.2s infinite; }
+@keyframes bob { 50% { transform: translateY(-7px); } }
+.twinkle { animation: twinkle 1.8s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
+@keyframes twinkle { 50% { transform: scale(.55); opacity: .5; } }
+.confetti i { position: absolute; top: -14px; width: 8px; height: 13px; border-radius: 2px; animation: fall 3.2s linear infinite; pointer-events: none; }
+@keyframes fall { 0% { transform: translateY(0) rotate(0); } 100% { transform: translateY(670px) rotate(620deg); } }
+.soldout { background: #f3efe6; color: #25201a; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 30px; gap: 18px; }
+.soldout h2 { font: 900 italic 40px/1.02 var(--cond); text-transform: uppercase; background: #f3efe6; }
+.soldout p { font-size: 17px; font-weight: 600; }
+.soldout svg { width: 170px; height: 170px; }
+
+/* ---------- 1 meal match ---------- */
+.meal { background: linear-gradient(180deg, #0a78d8 0%, #1593ea 45%, #7cc8f6 100%); color: #fff; }
+.meal .title { font: italic 900 78px/.86 var(--cond); text-transform: uppercase; transform: rotate(-8deg); text-shadow: 0 5px 0 #05559f, 0 9px 18px rgba(0,40,90,.3); letter-spacing: -.005em; }
+.meal .title span { display: block; }
+.meal .sub { font-size: 17px; font-weight: 600; text-shadow: 0 1px 6px rgba(0,50,100,.5); }
+.meal .band { display: inline-block; background: #f5821f; color: #2a1200; font: italic 900 38px/1 var(--cond); padding: 7px 22px 6px; transform: rotate(-2deg); box-shadow: 0 5px 0 rgba(0,50,100,.25); }
+.meal .shadowtext { color: #063a66; font-weight: 700; font-size: 15px; line-height: 1.3; }
+.foot { left: -20px; bottom: -6px; width: 400px; }
+.spread { left: -25px; bottom: -2px; width: 410px; }
+.meal .panelbox { position: absolute; left: 20px; right: 20px; background: #fffaf2; color: #3a2410; border: 3px solid #f5821f; border-radius: 16px; }
+.meal .tab { position: absolute; left: 14px; right: 14px; top: -17px; background: #f5821f; color: #2a1200; border-radius: 9px; font: italic 900 24px/34px var(--cond); text-transform: uppercase; }
+.how { display: grid; grid-template-columns: 110px 1fr; gap: 8px; align-items: center; text-align: left; font-size: 14px; font-weight: 600; line-height: 1.3; }
+.how b { color: #b94a00; font-weight: 900; }
+.how svg { justify-self: center; }
+.prize { display: grid; grid-template-columns: 94px 40px 1fr; align-items: center; gap: 6px; text-align: left; }
+.prize .m { border: 2px solid #f5821f; border-radius: 10px; text-align: center; font: 900 34px/1 var(--cond); color: #b94a00; padding: 4px 0 3px; }
+.prize .m small { display: block; font: 800 13px/1.1 var(--ui); color: #3a2410; }
+.prize .go { font-weight: 900; color: #b94a00; letter-spacing: -.12em; }
+.prize .v { font-weight: 800; font-size: 14px; line-height: 1.1; }
+.prize .v b { display: block; font: 900 36px/1 var(--cond); color: #b94a00; }
+.hud { display: flex; justify-content: center; gap: 10px; }
+.hud span { background: #fff; color: #07427a; border-radius: 30px; padding: 5px 15px; font-weight: 800; font-size: 15px; box-shadow: 0 3px 0 rgba(0,50,100,.25); }
+.hud .low { background: #ffe36e; }
+.board { position: absolute; left: 16px; top: 138px; display: grid; grid-template-columns: repeat(4, 76px); grid-auto-rows: 100px; gap: 8px; perspective: 900px; }
+.card { position: relative; border: 0; padding: 0; background: none; border-radius: 10px; }
+.card .in { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .32s cubic-bezier(.3,.7,.3,1.2); }
+.card.up .in { transform: rotateY(180deg); }
+.face { position: absolute; inset: 0; border-radius: 10px; backface-visibility: hidden; border: 3px solid #fff; box-shadow: 0 4px 0 rgba(0,45,95,.28); overflow: hidden; }
+.back { background-color: #e3182f; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='70' height='92' viewBox='0 0 70 92' fill='none' stroke='%23ff9aa4' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M8 8v10m-4-10v6q4 5 8 0V8M8 18v10'/%3E%3Ccircle cx='38' cy='18' r='10'/%3E%3Cpath d='M38 8v20M28 18h20M31 11l14 14M45 11L31 25'/%3E%3Cpath d='M58 6c8 8 8 16 0 18v14'/%3E%3Cpath d='M6 50q14-14 30 0q-16 14-30 0zm30 0l8-7v14z'/%3E%3Cpath d='M52 46h14l-3 12h-8zM59 58v12m-6 0h12'/%3E%3Cpath d='M6 72h24a12 12 0 0 1-24 0zM12 66q-3-4 0-8m9 8q-3-4 0-8'/%3E%3Cpath d='M42 82q8-14 24-6q-8 14-24 6zm2-1l18-4'/%3E%3C/svg%3E"); }
+.back::after { content: ''; position: absolute; inset: 4px; border: 1.5px solid #ffc2c8; border-radius: 6px; }
+.front { background: #fff; transform: rotateY(180deg); display: grid; place-items: center; }
+.front::after { content: ''; position: absolute; inset: 4px; border: 1.5px solid #f2b6bc; border-radius: 6px; }
+.front img { width: 100%; }
+.card.match .front { border-color: #ffd23f; box-shadow: 0 0 0 3px #ffd23f; }
+.card.match .in { animation: pop .45s ease; }
+@keyframes pop { 50% { transform: rotateY(180deg) scale(1.12); } }
+.ghost { font: italic 900 52px/.95 var(--cond); color: transparent; -webkit-text-stroke: 1.4px rgba(255,255,255,.42); white-space: nowrap; transform: rotate(-8deg); }
+.congrats { font: italic 900 45px/1 var(--cond); white-space: nowrap; text-transform: uppercase; transform: rotate(-7deg); text-shadow: 0 5px 0 #05559f; }
+.bignum { font: 900 168px/.88 var(--cond); text-shadow: 0 6px 0 #05559f, 0 0 30px rgba(255,255,255,.45); animation: slam .5s cubic-bezier(.2,1.6,.4,1); }
+.bignum sup { font-size: 64px; vertical-align: top; position: relative; top: 14px; }
+@keyframes slam { from { transform: scale(1.8); opacity: 0; } }
+.nowin { font: italic 900 56px/.95 var(--cond); text-transform: uppercase; text-shadow: 0 5px 0 #05559f; }
+
+/* ---------- 2 red packets ---------- */
+.bao { background: #b10f1e; color: #fff; }
+.bao::before, .wheel .panel::before, .gold::before { content: ''; position: absolute; inset: -40%; pointer-events: none; }
+.bao::before { background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,205,120,.09) 0 7deg, transparent 7deg 18deg); }
+.bao::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 30%, transparent 30%, rgba(80,0,8,.55) 100%); }
+.bao > * { z-index: 1; }
+.goldtext { font-family: var(--brush); background: linear-gradient(178deg, #fff3b8 12%, #f6c64b 46%, #c98a14 62%, #ffe793 90%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 3px 0 #5d0008); padding: 0 8px; }
+.row { position: absolute; left: 0; right: 0; top: 372px; height: 188px; overflow: hidden; background: linear-gradient(180deg, transparent 80%, rgba(60,0,6,.45) 80%); }
+.track { display: flex; width: max-content; padding-top: 10px; animation: slide 22s linear infinite; }
+@keyframes slide { to { transform: translateX(-50%); } }
+.row:hover .track { animation-play-state: paused; }
+.row:has(:focus-visible) .track { animation: none; }
+.packet { flex: none; width: 96px; height: 156px; margin: 0 7px; padding: 0; border: 0; border-radius: 9px; background: none; transition: transform .16s; }
+.packet:hover, .packet:focus-visible { transform: translateY(-8px) rotate(-2deg); }
+.packet svg { display: block; width: 96px; height: 156px; }
+.packet:focus-visible { outline-offset: -2px; }
+.opening { display: grid; place-items: center; }
+.opening .big { width: 190px; height: 310px; overflow: visible; animation: shake .5s ease 2; }
+.opening .flap { animation: flap .5s ease .7s forwards; transform-origin: 50% 0; transform-box: fill-box; }
+.opening .slip { animation: slip .6s ease .9s forwards; }
+@keyframes shake { 25% { transform: rotate(-5deg); } 75% { transform: rotate(5deg); } }
+@keyframes flap { to { transform: scaleY(-.8); } }
+@keyframes slip { to { transform: translateY(-84px); } }
+.greet { position: absolute; left: 22px; right: 22px; top: 18px; height: 536px; background: #fffdf7; color: #2a1510; border: 3px solid #e2a62c; border-radius: 6px; animation: cardup .45s cubic-bezier(.2,.9,.3,1.2); }
+@keyframes cardup { from { transform: translateY(60px) scale(.9); opacity: 0; } }
+.greet h2 { font: 400 32px/1.08 var(--brush); color: #9a6408; }
+.greet q { quotes: none; display: block; font-weight: 800; font-style: italic; color: #c20f26; font-size: 17px; line-height: 1.4; }
+.qm { display: block; font: 900 46px/.5 Georgia, serif; color: #c20f26; height: 24px; }
+.greet .rule { height: 1px; background: #e2a62c; margin: 0 34px; }
+
+/* ---------- 3 nyonya ---------- */
+.nyonya { background-color: #fdf5de; color: #5c1a14; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M14 4l5 10-5 10-5-10zM0 0l4 4M28 0l-4 4M0 28l4-4M28 28l-4-4' fill='none' stroke='%23eddcae' stroke-width='1.3'/%3E%3C/svg%3E"); }
+.brush { font-family: var(--brush); font-weight: 400; color: #0c7a35; }
+.brush em { font-style: normal; color: #cc5a06; }
+.nyonya .florals { left: -20px; bottom: -4px; width: 400px; }
+.chip { background: #fdf5de; padding: 2px 10px; border-radius: 10px; }
+.qcard { position: absolute; left: 22px; right: 22px; background: #fffdf6; border: 2px solid #ea7a1b; border-radius: 16px; padding: 16px 14px 14px; box-shadow: 0 6px 0 rgba(150,80,20,.14); }
+.qcard h2 { font-size: 19px; line-height: 1.3; font-weight: 800; }
+.answers { display: grid; gap: 9px; margin-top: 14px; }
+.answer { display: flex; align-items: center; gap: 10px; min-height: 46px; text-align: left; border: 2px solid #efdcae; background: #fff; border-radius: 12px; padding: 5px 10px; font-weight: 700; font-size: 14.5px; line-height: 1.25; }
+.answer i { flex: none; width: 28px; height: 28px; border-radius: 50%; background: #0c7a35; color: #fff; display: grid; place-items: center; font-style: normal; font-weight: 900; }
+.answer:hover { border-color: #0c7a35; background: #f1f8ec; transform: translateX(3px); }
+.reading { font-size: 15px; line-height: 1.5; color: #5a2a20; padding: 0 26px; }
+.match-box { position: absolute; left: 22px; right: 22px; display: grid; grid-template-columns: 84px 1fr; gap: 10px; align-items: center; text-align: left; background: #fffdf6; border: 2px solid #ea7a1b; border-radius: 12px; padding: 8px 10px; font-size: 13.5px; line-height: 1.35; }
+.match-box b { color: #0c6b2e; }
+
+/* ---------- 4 ideal date ---------- */
+.date { background: linear-gradient(180deg, #ffc4c1 0%, #ffd8d2 55%, #ffe6da 100%); color: #5b0a15; }
+.outline { font-weight: 900; font-size: 47px; line-height: 1; color: #e0132f; -webkit-text-stroke: 9px #fff; paint-order: stroke fill; letter-spacing: -.02em; filter: drop-shadow(0 4px 0 rgba(190,40,60,.22)); }
+.date .dcard { position: absolute; left: 24px; right: 24px; top: 240px; background: #fff; border-radius: 14px; padding: 22px 16px; box-shadow: 0 8px 20px rgba(150,30,50,.16); }
+.dcard h2 { font-size: 19px; line-height: 1.3; color: #c01028; }
+.choices { display: flex; gap: 10px; margin-top: 18px; }
+.choice { flex: 1; min-height: 76px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 0; border-radius: 12px; background: #d4142a; color: #fff; font-weight: 800; font-size: 14.5px; box-shadow: 0 4px 0 #8f0b1c; }
+.choice:hover { transform: translateY(-2px); background: #bb0f23; }
+.choice:active { transform: translateY(3px); box-shadow: 0 1px 0 #8f0b1c; }
+.matches { text-align: left; margin-top: 12px; display: grid; gap: 7px; }
+.matches li { display: flex; gap: 8px; font-size: 14px; font-weight: 700; color: #7a0c1c; line-height: 1.3; }
+.matches li::before { content: ''; flex: none; width: 7px; height: 7px; margin-top: 6px; border-radius: 50%; background: #e0132f; }
+.gift { display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 900; color: #c01028; font-size: 17px; }
+.iconbtn { width: 44px; height: 44px; display: grid; place-items: center; border: 2px solid #c01028; border-radius: 10px; background: #fff; color: #c01028; }
+.copied { display: block; height: 18px; font-size: 13px; font-weight: 800; color: #0c6a3b; }
+
+/* ---------- 5 wheel ---------- */
+.wheel { background: #fdebc8; color: #7a1508; }
+.wtitle { font: 400 52px/.82 var(--brush); color: #c42a0c; -webkit-text-stroke: 1.6px #c42a0c; transform: rotate(-3deg); }
+.wtitle small { display: block; font-size: 24px; line-height: 1; }
+.wtitle strong { display: block; font-weight: 400; font-size: 66px; line-height: .9; text-shadow: 3px 3px 0 #f8b64c; }
+.datepill { display: inline-block; background: #f5821f; color: #2b1000; font-weight: 800; border-radius: 20px; padding: 3px 18px; font-size: 14px; }
+.wheel .panel { position: absolute; left: 16px; right: 16px; top: 190px; bottom: 54px; border-radius: 22px; background: #c9260c; overflow: hidden; }
+.wheel .panel::before { background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,150,70,.28) 0 9deg, transparent 9deg 22deg); }
+.wheelsvg { position: absolute; }
+.spinner { transition-property: transform; transition-timing-function: cubic-bezier(.16,.72,.12,1); }
+.bulb { fill: #fff3b0; }
+.bulb.b { animation: bulb 1s steps(1) infinite; }
+.bulb.a { animation: bulb 1s steps(1) -.5s infinite; }
+@keyframes bulb { 50% { fill: #d98a1a; } }
+.wheel .win { position: absolute; left: 18px; right: 18px; top: 64px; bottom: 62px; border-radius: 22px; background: #c9260c; overflow: hidden; color: #fff; }
+.num { font: 400 138px/1 var(--brush); color: #fff0c2; text-shadow: 0 5px 0 #7d1203, 0 0 34px rgba(255,225,140,.6); animation: slam .5s cubic-bezier(.2,1.6,.4,1); }
+.win .btns { display: flex; justify-content: center; gap: 10px; }
+.win .btns .pill { min-height: 44px; font-size: 16px; padding: 0 22px; }
+
+/* ---------- 6 scratch ---------- */
+.gold { background: #d9a738; color: #2d1a00; }
+.gold::before { background: repeating-conic-gradient(from 3deg at 50% 50%, rgba(255,244,196,.34) 0 6deg, transparent 6deg 16deg); }
+.gold > * { z-index: 1; }
+.scratchword { font: 900 86px/.95 var(--cond); color: #ffe27a; -webkit-text-stroke: 7px #6b4302; paint-order: stroke fill; text-shadow: 0 3px 0 #6b4302, 0 8px 0 #8a5a08, 0 14px 16px rgba(70,40,0,.4); letter-spacing: .01em; }
+.ready { font-weight: 900; font-size: 30px; line-height: 1.02; color: #fff; text-shadow: 0 2px 0 #6b4302, 0 0 14px rgba(90,55,0,.6); }
+.ticket { position: absolute; left: 36px; width: 288px; top: 184px; height: 300px; filter: drop-shadow(0 10px 12px rgba(80,50,0,.35)); }
+.ticket .paper { position: absolute; inset: 0; background: #fffdf6; -webkit-mask: radial-gradient(circle 6px at 50% 0, transparent 98%, #000) -8px 0 / 16px 51% repeat-x, radial-gradient(circle 6px at 50% 100%, transparent 98%, #000) -8px 100% / 16px 51% repeat-x; mask: radial-gradient(circle 6px at 50% 0, transparent 98%, #000) -8px 0 / 16px 51% repeat-x, radial-gradient(circle 6px at 50% 100%, transparent 98%, #000) -8px 100% / 16px 51% repeat-x; }
+.ticket .head { position: absolute; left: 0; right: 0; top: 10px; height: 64px; background: #d3560b; color: #fff; overflow: hidden; display: grid; place-items: center; }
+.ticket .head b { position: relative; font-weight: 900; font-size: 30px; letter-spacing: -.02em; background: #d3560b; padding: 0 12px; }
+.ticket .head svg { position: absolute; inset: 0; }
+.ticket .zone { position: absolute; left: 24px; top: 96px; width: 240px; height: 180px; border-radius: 8px; overflow: hidden; }
+.ticket canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; transition: opacity .6s; }
+.ticket canvas.gone { opacity: 0; pointer-events: none; }
+.under { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; }
+.under .amt { font: 900 80px/.95 var(--cond); color: #c5121f; }
+.twobtn { position: absolute; left: 36px; width: 288px; top: 500px; display: grid; grid-template-columns: 1fr 1.5fr; gap: 10px; }
+.sqbtn { min-height: 46px; border: 0; border-radius: 10px; font-weight: 900; font-size: 16px; background: #fff; color: #3b2600; box-shadow: 0 4px 0 rgba(90,55,0,.3); }
+.sqbtn.red { background: #d4142a; color: #fff; }
+.sqbtn.wide { grid-column: 1 / -1; }
+
+.toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 950; background: #1d2420; color: #fff; border-radius: 10px; padding: 10px 16px; font-weight: 600; max-width: 92vw; }
+.toast:empty { display: none; }
+
+/* ---------- phone layout ---------- */
+@media (max-width: 760px) {
+  .layout { display: block; overflow-y: auto; overflow-x: hidden; }
+  .side { overflow: visible; border: 0; }
+  .picker { padding: 6px 0; }
+  .picker h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .picker .lead { display: none; }
+  .games { flex-direction: row; overflow-x: auto; margin-top: 0; padding: 3px 12px; gap: 6px; }
+  .game { flex: none; width: 144px; min-height: 52px; padding: 4px 6px; gap: 8px; border-color: var(--line); }
+  .game svg { width: 30px; height: 40px; }
+  .game b { font-size: 12.5px; line-height: 1.2; }
+  .game span span { display: none; }
+  .stage { display: block; overflow: hidden; }
+  .fit { margin: 0 auto; }
+  .phone { width: 372px; height: 700px; border-radius: 0; box-shadow: none; }
+  .screen { border-radius: 0; }
+  .pop { left: 6px; top: 52px; }
+  .xbtn { top: 4px; right: 6px; width: 44px; height: 44px; }
+  .status { display: none; }
+  .home[inert] .brand { visibility: hidden; }
+  .sends { border-top: 1px solid var(--line); padding: 20px 16px 32px; }
+  .seg button { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .row { overflow-x: auto; }
+  .confetti { display: none; }
+}
+</style>
 </head>
-<body class="bg-night font-sans text-slate-100 antialiased">
-<div id="app" v-cloak class="min-h-screen">
+<body>
 
-  <!-- ═══════════════════════ 2. HEADER + GAME LIST ═══════════════════════
-       No app shell, no nav — just a header and 3 cards. Clicking a card's Play
-       button sets activeGame exactly like before; the full-screen takeover
-       below (untouched) does the rest. -->
-  <main class="mx-auto max-w-4xl px-4 pb-20 pt-10 md:px-8 md:pt-16">
+<!-- Shared drawings. One steamed bun in three moods, plus the props of each campaign. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <radialGradient id="dough" cx="42%" cy="30%" r="78%"><stop offset="0" stop-color="#fffdf5"/><stop offset=".62" stop-color="#fdeecb"/><stop offset="1" stop-color="#eecb8e"/></radialGradient>
+    <linearGradient id="goldg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0a8"/><stop offset=".5" stop-color="#f4bd34"/><stop offset="1" stop-color="#c8850c"/></linearGradient>
+    <symbol id="bunbody" viewBox="0 0 120 124">
+      <g stroke="#3b2b25" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <path d="M46 96l-4 17M76 96l4 17"/>
+        <path d="M41 113c-9-1-13 7-4 8h9c4-2 2-8-5-8ZM81 113c9-1 13 7 4 8h-9c-4-2-2-8 5-8Z" fill="#d92b2b"/>
+        <path d="M13 74C10 48 32 32 50 28c-2-7 2-12 6-9 2-8 10-8 11 0 6-3 9 3 5 9 20 4 39 20 36 46-2 18-18 25-48 25S15 92 13 74Z" fill="url(#dough)"/>
+        <path d="M54 30C45 34 37 41 31 52M59 30c-4 7-6 13-7 20M65 30c5 6 8 12 10 19M69 30c9 3 18 10 23 20" stroke-width="2.4"/>
+        <path d="M50 28q11 7 22 0" stroke-width="2.4"/>
+        <path d="M22 88c12 8 64 10 76-1" stroke="#e3b775" stroke-width="3"/>
+      </g>
+      <ellipse cx="34" cy="75" rx="7" ry="4.5" fill="#ff9c8f" opacity=".75"/><ellipse cx="86" cy="75" rx="7" ry="4.5" fill="#ff9c8f" opacity=".75"/>
+    </symbol>
+    <symbol id="bun-happy" viewBox="0 0 120 124">
+      <use href="#bunbody"/>
+      <circle cx="45" cy="66" r="4.6" fill="#3b2b25"/><circle cx="75" cy="66" r="4.6" fill="#3b2b25"/><circle cx="46.6" cy="64.3" r="1.5" fill="#fff"/><circle cx="76.6" cy="64.3" r="1.5" fill="#fff"/>
+      <path d="M51 74q9 12 18 0Z" fill="#8f2a22" stroke="#3b2b25" stroke-width="3" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="bun-wink" viewBox="0 0 120 124">
+      <use href="#bunbody"/>
+      <circle cx="45" cy="66" r="4.6" fill="#3b2b25"/><circle cx="46.6" cy="64.3" r="1.5" fill="#fff"/>
+      <path d="M69 67q6-7 12 0M51 75q9 10 18 0" fill="none" stroke="#3b2b25" stroke-width="3.2" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="bun-sad" viewBox="0 0 120 124">
+      <use href="#bunbody"/>
+      <circle cx="45" cy="68" r="4" fill="#3b2b25"/><circle cx="75" cy="68" r="4" fill="#3b2b25"/>
+      <path d="M38 59l12-4M82 59l-12-4M52 83q8-8 16 0" fill="none" stroke="#3b2b25" stroke-width="3" stroke-linecap="round"/>
+      <path d="M80 73q8 10 0 13-8-3 0-13Z" fill="#62b8f2" stroke="#1d5f93" stroke-width="1.5"/>
+    </symbol>
 
-    <header class="mx-auto max-w-xl text-center">
-      <a href="./index.html" class="inline-flex items-center gap-1 text-[12px] font-medium text-slate-400 transition-colors hover:text-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">← Back to portfolio</a>
-      <h1 class="mt-4 font-display text-2xl font-bold tracking-wide sm:text-3xl">CRM Games I've Shipped</h1>
-      <p class="mt-2.5 text-[13.5px] leading-relaxed text-slate-400">Three real reward mechanics ported from live Braze and Eatigo in-app CRM campaigns. Pick one and play. Reward copy and demo codes below are fictional.</p>
-      <span class="mt-4 inline-block rounded-full border border-gold/30 bg-gold/10 px-2.5 py-1 text-[11px] font-semibold text-gold">Interactive demo · fictional data</span>
-    </header>
+    <symbol id="spark" viewBox="0 0 20 20"><path d="M10 0q1.500 8.500 10 10-8.500 1.500-10 10-1.500-8.500-10-10Q8.500 8.500 10 0Z"/></symbol>
+    <symbol id="cloud" viewBox="0 0 200 80"><path d="M20 70C-4 70 2 40 28 44 26 20 62 12 74 34 84 0 140 2 140 36c20-14 46 0 36 18 30-4 30 22 2 22H30Z"/></symbol>
+    <symbol id="leaf" viewBox="0 0 60 130"><path d="M30 130C2 100-4 45 30 0c34 45 28 100 0 130Z" fill="currentColor"/><path d="M30 128V18M30 100l-16-20M30 100l16-20M30 70L17 52M30 70l13-18" stroke="#0b3f1e" stroke-width="2" fill="none" opacity=".28"/></symbol>
+    <symbol id="lantern" viewBox="0 0 60 110"><path d="M30 0v18" stroke="#f4c04a" stroke-width="2"/><rect x="17" y="16" width="26" height="9" rx="2" fill="url(#goldg)"/><ellipse cx="30" cy="48" rx="28" ry="25" fill="#ee2a1f" stroke="#f4c04a" stroke-width="2"/><path d="M30 23c-18 12-18 38 0 50 18-12 18-38 0-50ZM30 23v50" fill="none" stroke="#ffb13d" stroke-width="2"/><rect x="17" y="71" width="26" height="9" rx="2" fill="url(#goldg)"/><path d="M23 80v22M30 80v28M37 80v22" stroke="#f4c04a" stroke-width="2.5"/></symbol>
+    <symbol id="coin" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="url(#goldg)" stroke="#9c6207" stroke-width="2"/><circle cx="20" cy="20" r="12" fill="none" stroke="#a96c0a" stroke-width="1.5"/><rect x="15" y="15" width="10" height="10" fill="#a96c0a"/></symbol>
+    <symbol id="bloom" viewBox="-30 -30 60 60">
+      <g fill="currentColor" stroke="#7a3410" stroke-width="1"><ellipse cy="-15" rx="9.500" ry="14"/><ellipse cy="-15" rx="9.500" ry="14" transform="rotate(72)"/><ellipse cy="-15" rx="9.500" ry="14" transform="rotate(144)"/><ellipse cy="-15" rx="9.500" ry="14" transform="rotate(216)"/><ellipse cy="-15" rx="9.500" ry="14" transform="rotate(288)"/></g>
+      <path d="M0-6v-14M6-2l13-4M4 5l8 11M-4 5l-8 11M-6-2l-13-4" stroke="#fff6da" stroke-width="1.8" stroke-linecap="round"/><circle r="6.500" fill="#ffd23f" stroke="#7a3410"/>
+    </symbol>
+    <symbol id="spray" viewBox="0 0 160 160">
+      <g fill="none" stroke="#2f7d4f" stroke-width="3" stroke-linecap="round"><path d="M0 0c50 14 78 46 92 108M0 6c28 36 30 74 26 116M6 0c48 0 92 14 134 44"/></g>
+      <g fill="#46a066" stroke="#1f5c39" stroke-width="1"><path d="M42 24q30-18 46 4-28 14-46-4ZM70 62q34-8 40 20-32 4-40-20ZM22 58q26 18 14 44-24-16-14-44ZM96 20q22-16 44-2-24 18-44 2ZM84 92q22 12 16 36-22-12-16-36Z"/></g>
+      <use href="#bloom" x="10" y="8" width="58" height="58" style="color:#f0801f"/>
+      <use href="#bloom" x="76" y="38" width="40" height="40" style="color:#2f6fd6"/>
+      <use href="#bloom" x="6" y="98" width="42" height="42" style="color:#e2458f"/>
+      <use href="#bloom" x="112" y="26" width="32" height="32" style="color:#f5b820"/>
+      <use href="#bloom" x="72" y="108" width="28" height="28" style="color:#f0801f"/>
+    </symbol>
+    <symbol id="fly" viewBox="0 0 48 36"><g stroke="#5a2410" stroke-width="1.3"><path d="M24 18C16-2-2 0 3 12c3 7 12 8 21 6ZM24 18c8-20 26-18 21-6-3 7-12 8-21 6Z" fill="#f7b928"/><path d="M24 19c-12-1-20 7-13 14 6 4 11-4 13-14ZM24 19c12-1 20 7 13 14-6 4-11-4-13-14Z" fill="#d43f8d"/></g><path d="M24 10v22M24 11l-5-8M24 11l5-8" stroke="#5a2410" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="12" cy="11" r="3" fill="#fff"/><circle cx="36" cy="11" r="3" fill="#fff"/></symbol>
+    <symbol id="macaron" viewBox="0 0 60 48"><path d="M4 22C4 2 56 2 56 22Z" fill="currentColor"/><path d="M4 27h52c0 24-52 24-52 0Z" fill="currentColor"/><path d="M5 21q4 5 8 1t8 0 8 0 8 0 8 0 10 0v6q-5-4-9 0t-8 0-8 0-8 0-8 0-9-1Z" fill="#fff3e4"/><ellipse cx="20" cy="11" rx="8" ry="3" fill="#fff" opacity=".45"/></symbol>
+    <symbol id="heart" viewBox="0 0 24 22"><path d="M12 21C4 15 0 11 0 6.500 0-1 9-2 12 4c3-6 12-5 12 2.500C24 11 20 15 12 21Z"/></symbol>
 
-    <div class="view-enter-active mx-auto mt-10 grid max-w-3xl gap-4 sm:grid-cols-2 lg:grid-cols-3 md:mt-14">
-      <article v-for="g in games" :key="g.id"
-        class="flex flex-col rounded-2xl border border-edge bg-panel/60 p-5 transition-all hover:-translate-y-0.5 hover:border-gold/30 hover:shadow-glow md:p-6">
-        <div class="h-1.5 w-12 rounded-full" :style="{ backgroundImage: 'linear-gradient(90deg,' + GAME_META[g.id].c1 + ',' + GAME_META[g.id].c2 + ')' }"></div>
-        <div class="mt-4 text-4xl">{{ g.emoji }}</div>
-        <h2 class="mt-3 font-display text-[15px] font-bold tracking-wide">{{ g.name }}</h2>
-        <p class="mt-1.5 text-[11.5px] leading-relaxed text-slate-400">{{ g.provenance }}</p>
-        <p class="mt-3 flex-1 text-[12.5px] leading-relaxed text-slate-400">{{ g.blurb }}</p>
+    <!-- bun props, drawn in the bun's own 120x124 space -->
+    <symbol id="prop-cap" viewBox="0 0 120 124"><g stroke="#3b2b25" stroke-width="2.6"><path d="M32 36c0-34 56-34 56 0Z" fill="#d3121f"/><rect x="28" y="31" width="64" height="11" rx="5" fill="url(#goldg)"/><circle cx="60" cy="9" r="7" fill="url(#goldg)"/></g></symbol>
+    <symbol id="prop-party" viewBox="0 0 120 124"><g stroke="#3b2b25" stroke-width="2.6" stroke-linejoin="round"><path d="M40 33L66 0l16 36Z" fill="#2257c9"/><path d="M49 22l27 3M58 11l12 3" stroke="#ffd23f" stroke-width="5"/><circle cx="66" cy="3" r="6" fill="#ffd23f"/></g></symbol>
+    <symbol id="prop-flower" viewBox="0 0 120 124"><use href="#bloom" x="66" y="12" width="42" height="42" style="color:#e2458f"/></symbol>
+    <symbol id="prop-rose" viewBox="0 0 120 124"><g stroke="#3b2b25" stroke-width="2.4" stroke-linecap="round" fill="none"><path d="M106 72q8 4 5 14"/><path d="M110 92L103 48"/><path d="M106 68q14-8 16 3-11 6-16-3Z" fill="#3f9a55"/><path d="M91 38c2-13 24-13 24 1 0 15-25 15-24-1Z" fill="#e0132f"/><path d="M97 38c3-7 13-5 12 2-2 5-9 4-8-1" stroke="#ff9aa6"/></g></symbol>
+    <symbol id="prop-leaf" viewBox="0 0 120 124"><g stroke="#3b2b25" stroke-width="2.4" stroke-linejoin="round"><path d="M62 18C62 0 84-2 96 6 90 20 74 24 62 18Z" fill="#4cb648"/><path d="M58 18C52 4 40 2 30 7c6 13 18 17 28 11Z" fill="#2e9a43"/></g></symbol>
+    <symbol id="prop-coin" viewBox="0 0 120 124"><use href="#coin" x="88" y="58" width="34" height="34"/></symbol>
 
-        <div class="mt-4">
-          <span class="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 font-display text-[12px] font-bold"
-            :class="tokensFor(g.id) > 0 ? 'border-gold/30 bg-gold/10 text-gold' : 'border-edge bg-panel text-slate-400'">
-            {{ g.tokenIcon }} {{ tokensFor(g.id) }} {{ tokensFor(g.id) === 1 ? 'token' : 'tokens' }}
-          </span>
-        </div>
+    <!-- the five quiz dishes -->
+    <symbol id="d-laksa" viewBox="0 0 90 90"><circle cx="45" cy="45" r="42" fill="#3f6f9e" stroke="#20415f" stroke-width="2"/><circle cx="45" cy="45" r="33" fill="#e5661c"/><path d="M20 46q12-18 26-4t24-4M22 56q14-14 26 0t20-4" stroke="#ffd58a" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse cx="58" cy="32" rx="12" ry="10" fill="#fff"/><circle cx="58" cy="32" r="5" fill="#f4a91c"/><circle cx="31" cy="31" r="9" fill="#9ccc3c"/><path d="M31 23v16M23 31h16" stroke="#e8f5c2" stroke-width="1.5"/><path d="M40 66q10-12 18 0-9 8-18 0Z" fill="#2f8f46"/></symbol>
+    <symbol id="d-muka" viewBox="0 0 90 90"><path d="M8 68l37 16 37-16-37-14Z" fill="#2c7a3c"/><path d="M18 40l27-12 27 12-27 12Z" fill="#8fd35a"/><path d="M18 40v12l27 12V52Z" fill="#6fbd42"/><path d="M72 40v12L45 64V52Z" fill="#58a834"/><path d="M18 52v12l27 12V64Z" fill="#fff8e6"/><path d="M72 52v12L45 76V64Z" fill="#e8ddc0"/><g fill="#5f7fd0"><circle cx="30" cy="66" r="2"/><circle cx="56" cy="69" r="2"/><circle cx="38" cy="71" r="1.6"/></g></symbol>
+    <symbol id="d-popiah" viewBox="0 0 90 90"><ellipse cx="45" cy="60" rx="43" ry="22" fill="#fff" stroke="#c9b488" stroke-width="2"/><g stroke="#a8782c" stroke-width="2"><rect x="10" y="30" width="56" height="22" rx="11" transform="rotate(-14 38 41)" fill="#f6dfa6"/><rect x="24" y="48" width="56" height="22" rx="11" transform="rotate(8 52 59)" fill="#fbe9b8"/></g><ellipse cx="78" cy="61" rx="6" ry="10" fill="#7a3d12" transform="rotate(8 78 61)"/><g fill="#4ea23c"><circle cx="77" cy="56" r="3.500"/><circle cx="66" cy="31" r="4"/></g><circle cx="79" cy="65" r="3" fill="#ef7b2b"/></symbol>
+    <symbol id="d-lapis" viewBox="0 0 90 90"><g transform="translate(14 14)"><path d="M0 14L31 0l31 14-31 14Z" fill="#e8397d"/><path d="M0 14v9l31 14v-9ZM0 32v9l31 14v-9ZM0 50v9l31 14v-9Z" fill="#ee5b96"/><path d="M0 23v9l31 14v-9ZM0 41v9l31 14v-9Z" fill="#fff3e8"/><path d="M62 14v9L31 37v-9ZM62 32v9L31 55v-9ZM62 50v9L31 73v-9Z" fill="#c92c68"/><path d="M62 23v9L31 46v-9ZM62 41v9L31 64v-9Z" fill="#f0dccc"/></g></symbol>
+    <symbol id="d-pietee" viewBox="0 0 90 90"><g id="cup"><path d="M6 38h36l-7 30H13Z" fill="#eaa93c" stroke="#8a5a14" stroke-width="2"/><ellipse cx="24" cy="38" rx="18" ry="8" fill="#f7cd6b" stroke="#8a5a14" stroke-width="2"/><path d="M11 37q4-12 10-6t10-4q8 0 6 10-13 7-26 0Z" fill="#f4efe0"/><circle cx="21" cy="30" r="4" fill="#ef6b35"/><circle cx="30" cy="32" r="3" fill="#4ea23c"/></g><use href="#cup" x="42" y="12"/></symbol>
+  </defs>
+</svg>
 
-        <button @click="openGame(g.id)"
-          class="mt-4 min-h-11 w-full rounded-xl bg-gradient-to-b from-[#F8C84F] to-[#E39F14] py-2.5 font-display text-[13.5px] font-bold tracking-[0.15em] text-gold-dark shadow-glowlg transition-all hover:brightness-110 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold">
-          ▶ Play
-        </button>
-        <p v-if="tokensFor(g.id) === 0" class="mt-2 text-center text-[11px] font-medium text-slate-400">Out of tokens, but you can still preview the game.</p>
-      </article>
-    </div>
-  </main>
+<div id="app"></div>
 
-  <!-- ═══════════════════════ 3. FULL-SCREEN GAME TAKEOVER ═══════════════════════
-       This is the presentation layer that matches the real production games: a
-       fixed, highest-z full-viewport overlay above the dark-HUD dashboard shell,
-       framing a phone-proportioned "promo popup" card — cover → play → result —
-       for whichever mechanic the dashboard's Play button launched. One shared
-       shell (backdrop, close affordance, card frame, sunburst treatment); the
-       stage content inside branches per game and per stage. -->
-  <div v-if="activeGame" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-3 backdrop-blur-md sm:p-6" @click.self="closeGame">
+<script type="text/x-template" id="t-bun">
+<svg viewBox="0 0 120 124" aria-hidden="true" style="overflow:visible"><use :href="'#bun-' + mood"/><use v-if="hat" :href="'#prop-' + hat"/></svg>
+</script>
 
-    <!-- fake in-app chrome peeking around the card, selling the "this is a WebView popup" framing -->
-    <div class="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between px-4 py-3 text-white/70 sm:px-6">
-      <span class="font-display text-[12px] font-bold tracking-wide">GAMIFY SUITE</span>
-      <span class="text-[11px] font-medium">{{ nowClock }}</span>
-    </div>
-    <button @click="closeGame" aria-label="Close game"
-      class="absolute right-4 top-4 z-[110] grid h-11 w-11 place-items-center rounded-full bg-black/45 text-lg text-white backdrop-blur transition-colors hover:bg-black/65 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:right-6 sm:top-6">✕</button>
+<!-- ================= 1. Meal match ================= -->
+<script type="text/x-template" id="t-meal">
+<div class="scr meal" tabindex="-1">
+  <svg class="art cx" style="top:250px;width:360px;height:300px" viewBox="0 0 360 300" aria-hidden="true">
+    <g fill="#fff"><use href="#cloud" x="-70" y="20" width="220" height="88" opacity=".35"/><use href="#cloud" x="230" y="70" width="200" height="80" opacity=".4"/><use href="#cloud" x="60" y="170" width="300" height="120" opacity=".3"/></g>
+  </svg>
+  <svg class="art" style="left:0;bottom:0;width:360px;height:200px" viewBox="0 0 360 200" aria-hidden="true">
+    <use v-for="(l, i) in leaves" :key="i" href="#leaf" :x="l[0]" :y="l[1]" :width="l[2]" :height="l[2] * 2.17" :style="{ color: l[4] }" :transform="'rotate(' + l[3] + ' ' + (l[0] + l[2] / 2) + ' ' + (l[1] + l[2] * 2.17) + ')'"/>
+  </svg>
 
-    <div class="takeover-card promo-sunburst relative flex max-h-[92vh] w-full max-w-[400px] flex-col overflow-hidden rounded-[28px] shadow-2xl" :style="promoCardStyle">
-      <div class="flex-1 overflow-y-auto overflow-x-hidden px-5 pb-7 pt-9 sm:px-7">
+  <template v-if="s === 'cover'">
+    <svg class="art bob" style="right:8px;top:8px;width:150px;height:150px" viewBox="0 0 150 150" aria-hidden="true">
+      <g stroke="#fff" stroke-width="3" fill="#e3182f"><rect x="14" y="34" width="34" height="48" rx="6" transform="rotate(-22 31 58)"/><rect x="34" y="20" width="34" height="48" rx="6" transform="rotate(-2 51 44)"/></g>
+      <circle cx="96" cy="80" r="42" fill="#8fdcf2" stroke="#245c6b" stroke-width="3"/>
+      <path d="M62 56q20-6 24 8t-14 14q-14 8-18-4 0-10 8-18ZM104 42q22 6 30 26-14 8-20-4t-16-10ZM96 106q18-8 30-2-12 18-30 18-6-8 0-16Z" fill="#6cc04a"/>
+      <path d="M82 84q4-6 9 0M106 84q4-6 9 0M88 94q10 12 21 0" fill="none" stroke="#1d3b44" stroke-width="3" stroke-linecap="round"/>
+      <use href="#bun-happy" x="86" y="4" width="56" height="58"/><use href="#prop-leaf" x="86" y="4" width="56" height="58"/>
+    </svg>
+    <svg class="art" style="left:26px;top:40px;width:40px;height:40px" viewBox="0 0 20 20" fill="#fff" aria-hidden="true"><use class="twinkle" href="#spark" width="20" height="20"/></svg>
+    <svg class="art" style="right:26px;top:218px;width:22px;height:22px" viewBox="0 0 20 20" fill="#fff" aria-hidden="true"><use class="twinkle" href="#spark" width="20" height="20"/></svg>
+    <h2 class="cx title" style="top:92px"><span>Meal</span><span>match</span><span>matter!</span></h2>
+    <p class="cx sub" style="top:314px">Match food tiles, unlock vouchers</p>
+    <div class="cx" style="top:342px"><span class="band">UP TO $20</span></div>
+    <p class="cx shadowtext" style="top:398px">and help cut food waste<br>by dining off-peak.</p>
+    <div class="cx" style="top:444px"><button class="pill" data-primary @click="s = 'how'">play &amp; win now!</button></div>
+    <p class="cx tc" style="top:498px;color:#063a66;font-weight:700">T&amp;Cs apply</p>
+    <img class="art spread" src="./assets/img/game-spread.webp" alt="" width="1400" height="700">
+  </template>
 
-        <!-- ═══ Memory Match: welcome → rules → tiles → result ═══ -->
-        <template v-if="activeGame === 'match'">
-
-          <!-- welcome -->
-          <div v-if="gameStage === 'cover'" class="relative flex min-h-[70vh] flex-col items-center justify-center text-center" @click="gameStage = 'rules'">
-            <span class="promo-doodle promo-doodle-bob left-1 top-4 text-3xl" style="--r:-18deg">⚡</span>
-            <span class="promo-doodle promo-doodle-bob right-1 top-4 text-3xl" style="--r:18deg;animation-delay:.4s">⚡</span>
-            <span class="promo-doodle promo-doodle-bob left-3 bottom-24 text-3xl" style="--r:-8deg;animation-delay:.9s">🎁</span>
-            <span class="promo-doodle promo-doodle-bob right-2 bottom-28 text-3xl" style="--r:10deg;animation-delay:1.3s">🪙</span>
-            <div class="promo-scrim flex flex-col items-center px-6 py-4">
-              <p class="promo-headline font-script text-4xl leading-none text-white drop-shadow">Find the</p>
-              <h2 class="promo-headline mt-1 font-poster text-5xl leading-none text-white sm:text-6xl">{{ GAME_META.match.name }}</h2>
-              <span class="mt-4 rounded-full bg-white/95 px-4 py-1.5 text-[12.5px] font-bold text-[#7C2D12] shadow-lg">{{ GAME_META.match.dates }}</span>
-              <p class="mt-5 max-w-[240px] text-[13px] font-semibold text-white">{{ GAME_META.match.tagline }}</p>
-            </div>
-            <div class="mt-3 grid grid-cols-4 gap-2">
-              <div v-for="icon in tileIcons.slice(0,4)" :key="icon" class="grid h-11 w-11 place-items-center rounded-lg promo-tile-back text-lg shadow">🎴</div>
-            </div>
-            <button class="promo-pill mt-7 bg-white px-9 py-3 text-[15px] text-[#7C2D12] shadow-xl">TAP TO CONTINUE</button>
-          </div>
-
-          <!-- rules -->
-          <div v-else-if="gameStage === 'rules'" class="relative flex min-h-[70vh] flex-col items-center justify-center text-center" @click="beginTileRound">
-            <span class="promo-doodle promo-doodle-bob left-2 top-6 text-3xl" style="--r:-12deg">✨</span>
-            <span class="promo-doodle promo-doodle-bob right-2 top-8 text-3xl" style="--r:12deg;animation-delay:.5s">✨</span>
-            <div class="promo-scrim px-6 py-3"><h2 class="promo-headline font-poster text-3xl text-white sm:text-4xl">HOW TO PLAY</h2></div>
-            <ul class="mt-5 space-y-2.5 text-left text-[13.5px] font-semibold text-white">
-              <li class="rounded-xl bg-black/60 px-4 py-2.5 backdrop-blur-sm">🃏 Flip 2 tiles per turn to find matching pairs</li>
-              <li class="rounded-xl bg-black/60 px-4 py-2.5 backdrop-blur-sm">🖱️ You get 20 clicks total. Use them wisely</li>
-              <li class="rounded-xl bg-black/60 px-4 py-2.5 backdrop-blur-sm">🏆 The more pairs you find, the better your reward tier</li>
-            </ul>
-            <div class="mt-4 flex gap-1.5">
-              <span class="rounded-full bg-black/60 px-2.5 py-1 text-[10.5px] font-bold text-white">1-4 pairs · Tier 1</span>
-              <span class="rounded-full bg-black/60 px-2.5 py-1 text-[10.5px] font-bold text-white">5-7 · Tier 2</span>
-              <span class="rounded-full bg-white px-2.5 py-1 text-[10.5px] font-bold text-[#7C2D12]">8/8 · GRAND PRIZE</span>
-            </div>
-            <button v-if="matchTokens > 0" class="promo-pill mt-7 bg-white px-9 py-3 text-[15px] text-[#7C2D12] shadow-xl">TAP TO START · 1 TOKEN</button>
-            <p v-else class="mt-7 max-w-[220px] rounded-xl bg-black/60 px-4 py-3 text-[12.5px] font-semibold text-white">Out of match tokens. Earn more by closing deals in the CRM.</p>
-          </div>
-
-          <!-- tile board -->
-          <div v-else-if="gameStage === 'tiles'" class="flex min-h-[70vh] flex-col items-center justify-center">
-            <div class="mb-3 flex w-full max-w-[320px] items-center justify-between gap-3">
-              <span class="rounded-full bg-white/85 px-3 py-1 text-[11.5px] font-bold text-[#7C2D12]">{{ matchedPairs }} / 8 pairs</span>
-              <span class="promo-headline font-poster text-lg text-white" :class="clicksLeft <= 5 ? 'text-rose-100' : ''">Clicks left: {{ clicksLeft }}</span>
-            </div>
-            <div class="mb-4 h-2 w-full max-w-[320px] overflow-hidden rounded-full bg-black/20">
-              <div class="h-full rounded-full bg-white transition-[width] duration-300 ease-out" :style="{ width: (clicksLeft / maxClicks * 100).toFixed(1) + '%' }"></div>
-            </div>
-            <div class="mx-auto grid w-full max-w-[320px] grid-cols-4 gap-2.5 sm:max-w-[340px]">
-              <button v-for="t in tiles" :key="t.id" @click="flipTile(t)"
-                :disabled="!playing || resolving || t.matched || t.flipped || clicksLeft <= 0"
-                class="tile-3d aspect-square rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed"
-                :aria-label="t.matched || t.flipped ? 'Revealed tile' : 'Hidden tile'">
-                <div class="tile-inner" :class="{ 'is-flipped': t.flipped || t.matched }">
-                  <div class="tile-face tile-back promo-tile-back rounded-xl text-lg text-[#B45309]">?</div>
-                  <div class="tile-face tile-front promo-tile-front rounded-xl text-3xl sm:text-4xl">{{ t.icon }}</div>
-                </div>
-              </button>
-            </div>
-            <p class="mt-5 text-[11.5px] font-medium text-white/85">Flip two tiles per turn · mismatches flip back after a beat</p>
-          </div>
-
-          <!-- result -->
-          <div v-else-if="gameStage === 'result' && matchResult" class="flex min-h-[70vh] flex-col items-center justify-center text-center">
-            <div class="promo-scrim px-6 py-3">
-              <p v-if="matchResult.tier.tier > 0" class="promo-headline font-script text-4xl text-white">Congratulations!</p>
-              <p v-else class="promo-headline font-script text-4xl text-white">So close!</p>
-            </div>
-            <div class="takeover-card relative mt-3 w-full max-w-[300px] overflow-hidden rounded-2xl p-6 shadow-2xl"
-              :class="matchResult.tier.tier === 3 ? 'bg-gradient-to-b from-[#F8C84F] to-[#E39F14]' : 'bg-[#B91C1C]'">
-              <span v-for="c in confetti" :key="c.id" class="confetti-piece" :style="c.style">{{ c.emoji }}</span>
-              <div class="text-5xl">{{ matchResult.tier.emoji }}</div>
-              <p class="mt-2 text-[14px] font-bold" :class="matchResult.tier.tier === 3 ? 'text-gold-dark' : 'text-white'">
-                {{ matchResult.tier.tier > 0 ? 'You\'ve won' : 'No prize this round' }}
-              </p>
-              <p v-if="matchResult.tier.tier > 0" class="font-poster text-2xl" :class="matchResult.tier.tier === 3 ? 'text-gold-dark' : 'text-white'">{{ matchResult.tier.label }}</p>
-              <p class="mt-1 text-[12px] font-semibold" :class="matchResult.tier.tier === 3 ? 'text-gold-dark/80' : 'text-white/80'">{{ matchResult.pairs }} / 8 pairs matched · +{{ matchResult.reward }} XP banked</p>
-              <div v-if="matchResult.tier.code" class="mt-3 rounded-lg py-2 text-[13px] font-bold" :class="matchResult.tier.tier === 3 ? 'bg-gold-dark/15 text-gold-dark' : 'bg-white/15 text-white'">Code: {{ demoCode }}</div>
-            </div>
-            <div class="mt-5 flex w-full max-w-[300px] gap-3">
-              <button @click="closeGame" class="promo-pill flex-1 border-2 border-white/80 py-2.5 text-[13.5px] text-white">Close</button>
-              <button v-if="matchResult.tier.code" @click="copyDemoCode" class="promo-pill flex-1 bg-white py-2.5 text-[13.5px] text-[#7C2D12] shadow-lg">Copy code</button>
-            </div>
-            <p class="mx-auto mt-4 max-w-[280px] text-[10.5px] leading-relaxed text-white/90">This is a portfolio demo. No real reward is issued, and this code redeems nothing.</p>
-          </div>
-        </template>
-
-        <!-- ═══ Spin Wheel / Scratch Card: cover → play → result (shared result layout) ═══ -->
-        <template v-else-if="activeGame === 'wheel' || activeGame === 'scratch'">
-
-          <!-- cover -->
-          <div v-if="gameStage === 'cover'" class="relative flex min-h-[70vh] flex-col items-center justify-center text-center" @click="gameStage = 'play'">
-            <span class="promo-doodle promo-doodle-bob left-1 top-4 text-3xl" style="--r:-18deg">⚡</span>
-            <span class="promo-doodle promo-doodle-bob right-1 top-4 text-3xl" style="--r:18deg;animation-delay:.4s">⚡</span>
-            <span class="promo-doodle promo-doodle-bob left-2 bottom-20 text-3xl" style="--r:-10deg;animation-delay:.8s">🎉</span>
-            <span class="promo-doodle promo-doodle-bob right-3 bottom-24 text-3xl" style="--r:14deg;animation-delay:1.1s">🪙</span>
-            <span class="promo-doodle promo-doodle-bob left-8 top-1/3 text-2xl" style="--r:-6deg;animation-delay:1.4s">🙌</span>
-            <span class="promo-doodle promo-doodle-bob right-8 top-1/3 text-2xl" style="--r:6deg;animation-delay:.2s">🥳</span>
-            <div class="promo-scrim flex flex-col items-center px-6 py-4">
-              <p class="promo-headline font-script text-4xl leading-none text-white drop-shadow">{{ activeGame === 'wheel' ? 'One spin,' : 'Scratch it,' }}</p>
-              <h2 class="promo-headline mt-1 font-poster text-5xl leading-none text-white sm:text-6xl">{{ GAME_META[activeGame].name }}</h2>
-              <span class="mt-4 rounded-full bg-white/95 px-4 py-1.5 text-[12.5px] font-bold text-[#7C2D12] shadow-lg">{{ GAME_META[activeGame].dates }}</span>
-              <p class="mt-5 max-w-[240px] text-[13px] font-semibold text-white">{{ GAME_META[activeGame].tagline }}</p>
-            </div>
-            <button class="promo-pill mt-7 bg-white px-9 py-3 text-[15px] text-[#7C2D12] shadow-xl">PLAY NOW</button>
-            <p class="mt-2 text-[10.5px] font-medium text-white/90">T&amp;Cs apply. Fictional demo, not a real promotion.</p>
-          </div>
-
-          <!-- play: spin wheel -->
-          <div v-else-if="gameStage === 'play' && activeGame === 'wheel'" class="relative flex min-h-[70vh] flex-col items-center justify-center">
-            <span class="promo-doodle text-2xl" style="left:4%;top:6%">🎊</span>
-            <span class="promo-doodle text-2xl" style="right:4%;top:8%">🪙</span>
-            <span class="promo-doodle text-2xl" style="left:2%;bottom:8%">✨</span>
-            <span class="promo-doodle text-2xl" style="right:2%;bottom:10%">🎉</span>
-            <div class="relative mx-auto w-full max-w-[280px] aspect-square">
-              <div class="absolute left-1/2 top-0 z-10 -translate-x-1/2 -translate-y-1/4 drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]">
-                <svg width="32" height="32" viewBox="0 0 30 30"><path d="M15 28 L3 5 L27 5 Z" fill="#fff" stroke="#7C2D12" stroke-width="1.5" stroke-linejoin="round"/></svg>
-              </div>
-              <div class="h-full w-full rounded-full border-[7px] border-white shadow-2xl" :style="wheelStyle">
-                <svg viewBox="0 0 300 300" class="h-full w-full">
-                  <g v-for="seg in wheelSegments" :key="seg.id">
-                    <path :d="seg.path" :fill="seg.fill" stroke="#fff" stroke-width="3"/>
-                    <text :x="seg.labelPos.x" :y="seg.labelPos.y - (seg.narrow ? 0 : 8)" text-anchor="middle" font-size="22">{{ seg.emoji }}</text>
-                    <text v-if="!seg.narrow" :x="seg.labelPos.x" :y="seg.labelPos.y + 14" text-anchor="middle" font-size="10.5" font-weight="700" :fill="seg.textFill">{{ seg.short }}</text>
-                  </g>
-                  <circle cx="150" cy="150" r="26" fill="#fff" stroke="#7C2D12" stroke-width="3"/>
-                  <text x="150" y="157" text-anchor="middle" font-size="20">🎯</text>
-                </svg>
-              </div>
-            </div>
-            <button @click="spinWheel" :disabled="instantTokens === 0 || wheelSpinning"
-              class="promo-pill mt-7 bg-white px-9 py-3 text-[15px] text-[#7C2D12] shadow-xl disabled:cursor-not-allowed disabled:opacity-50">
-              {{ wheelSpinning ? 'SPINNING…' : 'SPIN NOW' }} · 1 TOKEN
-            </button>
-            <p v-if="instantTokens === 0" class="mt-2 max-w-[240px] text-[11.5px] font-semibold text-white/90">Out of instant-win tokens. Earn more by closing deals in the CRM.</p>
-          </div>
-
-          <!-- play: scratch card -->
-          <div v-else-if="gameStage === 'play' && activeGame === 'scratch'" class="relative flex min-h-[70vh] flex-col items-center justify-center">
-            <span class="promo-doodle text-2xl" style="left:4%;top:8%">🎊</span>
-            <span class="promo-doodle text-2xl" style="right:4%;top:6%">✨</span>
-            <span class="promo-doodle text-2xl" style="left:3%;bottom:10%">🪙</span>
-            <span class="promo-doodle text-2xl" style="right:3%;bottom:8%">🎉</span>
-            <div class="relative mx-auto w-full max-w-[300px] aspect-[4/3] overflow-hidden rounded-2xl border-4 border-white shadow-2xl">
-              <div class="absolute inset-0 z-0 grid place-items-center bg-gradient-to-b from-white to-amber-100 text-center">
-                <div v-if="scratchReward">
-                  <div class="text-5xl">{{ scratchReward.emoji }}</div>
-                  <div class="mt-2 font-poster text-lg text-[#7C2D12]">{{ scratchReward.label }}</div>
-                </div>
-              </div>
-              <canvas ref="scratchCanvasEl" class="absolute inset-0 z-10 h-full w-full touch-none"
-                @pointerdown="onScratchStart" @pointermove="onScratchMove" @pointerup="onScratchEnd"
-                @pointerleave="onScratchEnd" @pointercancel="onScratchEnd"></canvas>
-              <div v-if="!scratchActive" class="absolute inset-0 z-20 grid place-items-center bg-black/50 text-center backdrop-blur-[2px]">
-                <p class="max-w-[220px] text-[12.5px] font-semibold text-white">Tap "new card" to reveal a fresh scratch card</p>
-              </div>
-            </div>
-            <div class="mt-4 w-full max-w-[300px]">
-              <div class="mb-1.5 flex items-center justify-between text-[11px] font-bold text-white/90">
-                <span class="uppercase tracking-wider">Scratched</span>
-                <span>{{ Math.round(scratchProgress) }}%</span>
-              </div>
-              <div class="h-2 w-full overflow-hidden rounded-full bg-black/20">
-                <div class="h-full rounded-full bg-white transition-[width] duration-200 ease-out" :style="{ width: Math.min(100, scratchProgress) + '%' }"></div>
-              </div>
-            </div>
-            <button @click="newScratchCard" :disabled="instantTokens === 0 || (scratchActive && !scratchRevealed)"
-              class="promo-pill mt-5 bg-white px-9 py-3 text-[15px] text-[#7C2D12] shadow-xl disabled:cursor-not-allowed disabled:opacity-50">
-              NEW CARD · 1 TOKEN
-            </button>
-            <p v-if="instantTokens === 0" class="mt-2 max-w-[240px] text-[11.5px] font-semibold text-white/90">Out of instant-win tokens. Earn more by closing deals in the CRM.</p>
-            <p v-else-if="scratchActive && !scratchRevealed" class="mt-2 text-[11.5px] font-semibold text-white/90">Drag across the card to scratch off the cover</p>
-          </div>
-
-          <!-- result (shared by wheel + scratch) -->
-          <div v-else-if="gameStage === 'result' && instantResult" class="flex min-h-[70vh] flex-col items-center justify-center text-center">
-            <div class="promo-scrim px-6 py-3"><p class="promo-headline font-script text-4xl text-white">Congratulations!</p></div>
-            <div class="takeover-card relative mt-3 w-full max-w-[300px] overflow-hidden rounded-2xl p-6 shadow-2xl"
-              :class="instantResult.isGrand ? 'bg-gradient-to-b from-[#F8C84F] to-[#E39F14]' : 'bg-[#B91C1C]'">
-              <span v-for="c in confetti" :key="c.id" class="confetti-piece" :style="c.style">{{ c.emoji }}</span>
-              <div class="text-5xl">{{ instantResult.prize.emoji }}</div>
-              <p class="mt-2 text-[14px] font-bold" :class="instantResult.isGrand ? 'text-gold-dark' : 'text-white'">You've won</p>
-              <p class="font-poster text-2xl" :class="instantResult.isGrand ? 'text-gold-dark' : 'text-white'">{{ instantResult.prize.label }}</p>
-              <div class="mt-3 rounded-lg py-2 text-[13px] font-bold" :class="instantResult.isGrand ? 'bg-gold-dark/15 text-gold-dark' : 'bg-white/15 text-white'">Code: {{ demoCode }}</div>
-            </div>
-            <div class="mt-5 flex w-full max-w-[300px] gap-3">
-              <button @click="closeGame" class="promo-pill flex-1 border-2 border-white/80 py-2.5 text-[13.5px] text-white">Close</button>
-              <button @click="copyDemoCode" class="promo-pill flex-1 bg-white py-2.5 text-[13.5px] text-[#7C2D12] shadow-lg">Copy code</button>
-            </div>
-            <p class="mx-auto mt-4 max-w-[280px] text-[10.5px] leading-relaxed text-white/90">This is a portfolio demo. No real reward is issued, and this code redeems nothing.</p>
-          </div>
-        </template>
-
+  <template v-else-if="s === 'how'">
+    <div class="panelbox" style="top:30px;height:200px">
+      <h2 class="tab">How to play</h2>
+      <div class="how" style="margin:32px 12px 0">
+        <svg width="80" height="56" viewBox="0 0 80 56" aria-hidden="true"><g stroke="#3a2410" stroke-width="2"><rect x="4" y="4" width="30" height="42" rx="5" fill="#e3182f" transform="rotate(-8 19 25)"/><rect x="38" y="4" width="30" height="42" rx="5" fill="#fff"/><circle cx="53" cy="25" r="9" fill="#f5821f"/><path d="M62 36c5-2 6 2 6 6l8 2v8l-10 3-8-10c-1-3 3-3 6-1Z" fill="#fff"/></g></svg>
+        <p>Tap to <b>flip</b> and <b>match</b> food tile pairs</p>
+      </div>
+      <div class="how" style="margin:18px 12px 0">
+        <span style="font:italic 900 46px/1 var(--cond);color:#c5162b;justify-self:center">x20</span>
+        <p><b>You've got 20 taps.</b><br>Use them wisely!</p>
       </div>
     </div>
-  </div>
-
-  <!-- Toasts -->
-  <div class="pointer-events-none fixed bottom-20 right-4 z-[200] flex flex-col items-end gap-2 md:bottom-6">
-    <transition-group name="toast">
-      <div v-for="t in toasts" :key="t.id"
-        class="toast-enter-active flex items-center gap-2 rounded-lg border px-3.5 py-2.5 text-[12.5px] font-semibold shadow-lg"
-        :class="t.kind === 'success' ? 'border-gold/30 bg-panel2 text-slate-100' : 'border-rose-500/40 bg-panel2 text-rose-200'">
-        <span v-if="t.kind === 'success'" class="text-gold">✓</span><span v-else class="text-rose-400">!</span>{{ t.msg }}
+    <div class="panelbox" style="top:258px;height:262px">
+      <h2 class="tab">Prize list</h2>
+      <svg class="abs" style="right:-22px;top:-44px;width:66px;height:68px" viewBox="0 0 120 124" aria-hidden="true"><use href="#bun-wink"/></svg>
+      <div v-for="(p, i) in prizes" :key="p[0]" class="prize" :style="{ margin: (i ? 9 : 26) + 'px 14px 0' }">
+        <div class="m">{{ p[0] }}<small>{{ p[1] }}</small></div><span class="go">&gt;&gt;&gt;</span>
+        <div class="v">TableDay voucher<b>{{ p[2] }}</b></div>
       </div>
-    </transition-group>
-  </div>
+    </div>
+    <div class="cx" style="top:548px;z-index:2"><button class="pill" data-primary @click="start">start matching</button></div>
+  </template>
+
+  <template v-else-if="s === 'play'">
+    <h2 class="cx" style="top:14px;font:italic 900 34px/.9 var(--cond);text-transform:uppercase;transform:rotate(-5deg);text-shadow:0 3px 0 #05559f">Meal match<br>matter!</h2>
+    <svg class="art bob" style="right:16px;top:14px;width:64px;height:66px" viewBox="0 0 120 124" aria-hidden="true"><use :href="pairs ? '#bun-wink' : '#bun-happy'"/><use href="#prop-leaf"/></svg>
+    <div class="cx hud" style="top:92px" aria-live="polite"><span :class="{ low: taps <= 5 }">Taps left: {{ taps }}</span><span>Pairs: {{ pairs }} of 8</span></div>
+    <div class="board" role="group" aria-label="16 food tiles">
+      <button v-for="(c, i) in cards" :key="i" class="card" :class="{ up: c.up || c.done, match: c.done }" :aria-label="'Tile ' + (i + 1) + (c.up || c.done ? ', ' + dishes[c.d] + (c.done ? ', matched' : '') : ', face down')" :data-dish="c.d" @click="flip(c)">
+        <span class="in"><span class="face back"></span><span class="face front"><img v-if="c.seen" :src="'./assets/img/game-dish-' + (c.d + 1) + '.webp'" alt="" width="480" height="480"></span></span>
+      </button>
+    </div>
+  </template>
+
+  <template v-else-if="s === 'result' && win">
+    <div class="art confetti" style="inset:0"><i v-for="(c, i) in confetti" :key="i" :style="c"></i></div>
+    <div class="cx ghost" style="top:4px" aria-hidden="true">CONGRATULATIONS!</div>
+    <div class="cx ghost" style="top:92px" aria-hidden="true">CONGRATULATIONS!</div>
+    <h2 class="cx congrats" style="top:44px">Congratulations!</h2>
+    <svg class="art bob" style="right:4px;top:86px;width:50px;height:52px" viewBox="0 0 120 124" aria-hidden="true"><use href="#bun-wink"/><use href="#prop-party"/></svg>
+    <p class="cx" style="top:134px;font:900 32px/1 var(--cond);text-transform:uppercase">TableDay voucher</p>
+    <p class="cx bignum" style="top:170px"><sup>$</sup>{{ amount }}</p>
+    <p class="cx" style="top:326px;font:800 19px/1.2 var(--cond);text-transform:uppercase">{{ pairs }} of 8 pairs matched</p>
+    <div class="cx" style="top:356px"><span class="codebox"><b>{{ code }}</b><span>Sample code</span></span></div>
+    <p class="cx tc" style="top:428px;color:#04294a;font-weight:700">Sent by push and email within 1 hour.</p>
+    <div class="cx" style="top:452px;z-index:2"><button class="pill" data-primary data-copy @click="$emit('copy', code)">copy code</button></div>
+    <p class="cx tc" style="top:508px;color:#063a66;font-weight:700">T&amp;Cs apply</p>
+    <img class="art spread" src="./assets/img/game-spread.webp" alt="" width="1400" height="700">
+  </template>
+
+  <template v-else-if="s === 'result'">
+    <h2 class="cx nowin" style="top:56px">No win<br>this round</h2>
+    <p class="cx" style="top:184px;font:900 24px/1.1 var(--cond);text-transform:uppercase">but your next chance awaits</p>
+    <svg class="art" style="left:80px;top:222px;width:200px;height:206px" viewBox="0 0 120 124" aria-hidden="true"><use href="#bun-sad"/></svg>
+    <div class="cx" style="top:448px;z-index:2"><button class="pill" data-primary @click="$emit('close')">return to home</button></div>
+    <img class="art spread" src="./assets/img/game-spread.webp" alt="" width="1400" height="700">
+  </template>
+  <sold-out v-else @close="$emit('close')"></sold-out>
 </div>
+</script>
+
+<script type="text/x-template" id="t-soldout">
+<div class="scr soldout">
+  <svg viewBox="0 0 120 124" aria-hidden="true"><use href="#bun-sad"/></svg>
+  <h2>Sold out</h2>
+  <p>This reward has run out. Nothing was charged.</p>
+  <button class="pill red" data-primary @click="$emit('close')">back to app</button>
+</div>
+</script>
+
+<!-- ================= 2. Pick your bao ================= -->
+<script type="text/x-template" id="t-bao">
+<div class="scr bao" tabindex="-1">
+  <template v-if="s === 'pick' || s === 'opening'">
+    <svg class="art bob" style="left:4px;top:-4px;width:64px;height:118px" viewBox="0 0 60 110" aria-hidden="true"><use href="#lantern" width="60" height="110"/></svg>
+    <svg class="art bob2" style="right:4px;top:-4px;width:64px;height:118px" viewBox="0 0 60 110" aria-hidden="true"><use href="#lantern" width="60" height="110"/></svg>
+    <p class="cx" style="top:18px;font-weight:900;font-size:19px;color:#fff">TableDay</p>
+    <h2 class="cx" style="top:44px;line-height:1">
+      <span class="goldtext" style="display:block;font-size:80px;line-height:.95">PICK</span>
+      <span class="goldtext" style="display:block;font-size:34px;line-height:1">- your -</span>
+      <span class="goldtext" style="display:block;font-size:88px;line-height:1.05">BAO</span>
+    </h2>
+    <svg class="art bob" style="right:0;top:246px;width:58px;height:60px" viewBox="0 0 120 124" aria-hidden="true"><use href="#bun-wink"/><use href="#prop-cap"/></svg>
+    <svg class="art" style="left:0;top:0;width:360px;height:320px" viewBox="0 0 360 320" aria-hidden="true">
+      <g class="bob"><use href="#coin" x="22" y="140" width="34" height="34"/></g><g class="bob2"><use href="#coin" x="56" y="226" width="26" height="26"/><use href="#coin" x="306" y="126" width="30" height="30"/></g>
+      <g fill="#ffe27a"><use class="twinkle" href="#spark" x="72" y="66" width="16" height="16"/><use class="twinkle" href="#spark" x="278" y="150" width="12" height="12"/><use class="twinkle" href="#spark" x="30" y="200" width="10" height="10"/></g>
+    </svg>
+    <p class="cx" style="top:310px;font-weight:800;font-size:17px;line-height:1.35">Which red packet holds your fortune?<br>Tap to unwrap!</p>
+    <div class="row" @focusin="reveal" @focusout="rest">
+      <div class="track">
+        <button v-for="n in 16" :key="n" class="packet" :tabindex="n > 8 ? -1 : 0" :aria-hidden="n > 8 ? 'true' : null" :aria-label="'Red packet ' + ((n - 1) % 8 + 1)" :data-primary="n === 1 ? '' : null" @click="open((n - 1) % 8)">
+          <svg viewBox="0 0 96 156" aria-hidden="true"><rect width="96" height="156" rx="9" fill="#e0201f"/><rect x="4" y="4" width="88" height="148" rx="7" fill="none" stroke="url(#goldg)" stroke-width="2.500"/><path d="M5 8q43 46 86 0" fill="#c41019" stroke="url(#goldg)" stroke-width="2"/><circle cx="48" cy="82" r="31" fill="url(#goldg)"/><circle cx="48" cy="82" r="27" fill="none" stroke="#b0700a" stroke-width="1.500" stroke-dasharray="3 3"/><use href="#bun-happy" x="24" y="56" width="48" height="50"/><path d="M30 130h36M37 138h22" stroke="#f4c04a" stroke-width="2.500" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </div>
+    <p class="cx tc" style="top:596px;color:#ffe0a8">T&amp;Cs apply</p>
+    <div v-if="s === 'opening'" class="scr opening" style="background:rgba(90,0,8,.9);z-index:3" role="status">
+      <span class="sr">Opening your red packet</span>
+      <svg class="big" viewBox="0 0 96 156" aria-hidden="true"><rect width="96" height="156" rx="9" fill="#a30d16"/><g class="slip"><rect x="10" y="20" width="76" height="110" rx="4" fill="#fffdf3" stroke="#e2a62c" stroke-width="2"/><use href="#coin" x="34" y="34" width="28" height="28"/></g><path d="M0 40q48 30 96 0v107a9 9 0 0 1-9 9H9a9 9 0 0 1-9-9Z" fill="#e0201f"/><path class="flap" d="M0 10C0 3 4 0 9 0h78c5 0 9 3 9 10v30q-48 30-96 0Z" fill="#c41019" stroke="#f4c04a" stroke-width="1.500"/><circle cx="48" cy="100" r="24" fill="url(#goldg)"/><use href="#bun-happy" x="30" y="80" width="36" height="38"/></svg>
+    </div>
+  </template>
+
+  <template v-else-if="s === 'card'">
+    <div class="art confetti" style="inset:0"><i v-for="(c, i) in confetti" :key="i" :style="c"></i></div>
+    <div class="greet">
+      <svg class="art" style="inset:5px;width:304px;height:520px" viewBox="0 0 304 520" aria-hidden="true"><path d="M2 40V2h38M10 30V10h20v10H20v10ZM302 40V2h-38M294 30V10h-20v10h10v10ZM2 480v38h38M10 490v20h20v-10H20v-10ZM302 480v38h-38M294 490v20h-20v-10h10v-10Z" fill="none" stroke="#d89b22" stroke-width="2"/></svg>
+      <svg class="art" style="left:16px;top:44px;width:68px;height:72px" viewBox="0 0 120 124" aria-hidden="true"><use href="#bun-happy"/><use href="#prop-cap"/></svg>
+      <svg class="art" style="right:16px;top:44px;width:68px;height:72px;transform:scaleX(-1)" viewBox="0 0 120 124" aria-hidden="true"><use href="#bun-wink"/><use href="#prop-coin"/></svg>
+      <h2 class="cx" style="top:28px">Happy<br>Lunar<br>New Year</h2>
+      <p class="cx tc" style="top:138px">from <b>TableDay</b></p>
+      <div class="cx" style="top:172px"><span class="qm" aria-hidden="true">&ldquo;</span><q>{{ packet.wish[0] }}<br>{{ packet.wish[1] }}<br>{{ packet.wish[2] }}</q><span class="qm" style="margin-top:14px" aria-hidden="true">&rdquo;</span></div>
+      <div class="cx rule" style="top:310px"></div>
+      <p class="cx" style="top:322px;font-weight:800;font-size:14px">here's your red packet code</p>
+      <div class="cx" style="top:348px;height:66px" aria-live="polite">
+        <span v-if="!code" class="dots" style="color:#c20f26;margin-top:18px" role="img" aria-label="Loading code"><i></i><i></i><i></i></span>
+        <span v-else class="codebox"><b>{{ code }}</b><span>Sample code</span></span>
+      </div>
+      <p class="cx" style="top:422px;font-weight:900;font-size:19px;color:#c20f26">for a ${{ packet.amount }} TableDay voucher</p>
+      <p class="cx tc" style="top:450px;padding:0 24px;color:#5a4a40">Copy the code and use it when you book.</p>
+    </div>
+    <div class="cx" style="top:530px;z-index:2"><button class="pill" style="border:3px solid #e2a62c" data-primary data-copy :disabled="!code" @click="$emit('copy', code)">copy code</button></div>
+    <p class="cx tc" style="top:588px;padding:0 24px;color:#ffe9c4">Screenshot your code. We also send it by push and email within 1 hour. T&amp;Cs apply.</p>
+  </template>
+  <sold-out v-else @close="$emit('close')"></sold-out>
+</div>
+</script>
+
+<!-- ================= 3. Which Nyonya dish ================= -->
+<script type="text/x-template" id="t-nyonya">
+<div class="scr nyonya" tabindex="-1">
+  <img class="art florals" src="./assets/img/game-florals.webp" alt="" width="1200" height="800">
+  <svg class="art" style="left:-14px;top:-12px;width:122px;height:122px" viewBox="0 0 160 160" aria-hidden="true"><use href="#spray" width="160" height="160"/></svg>
+  <svg class="art" style="right:-14px;top:-12px;width:122px;height:122px;transform:scaleX(-1)" viewBox="0 0 160 160" aria-hidden="true"><use href="#spray" width="160" height="160"/></svg>
+  <svg class="art" style="left:-22px;bottom:-22px;width:150px;height:150px;transform:scaleY(-1)" viewBox="0 0 160 160" aria-hidden="true"><use href="#spray" width="160" height="160"/></svg>
+  <svg class="art" style="right:-22px;bottom:-22px;width:150px;height:150px;transform:scale(-1,-1)" viewBox="0 0 160 160" aria-hidden="true"><use href="#spray" width="160" height="160"/></svg>
+
+  <template v-if="s === 'cover'">
+    <h2 class="cx brush" style="top:48px;font-size:76px;line-height:.78;transform:rotate(-8deg)"><span style="display:block;margin-right:34px">Nyonya</span><em style="display:block;margin-left:80px">Dish</em></h2>
+    <svg class="art bob" style="left:36px;top:150px;width:52px;height:40px" viewBox="0 0 48 36" aria-hidden="true"><use href="#fly" width="48" height="36"/></svg>
+    <svg class="art bob2" style="right:34px;top:284px;width:44px;height:34px" viewBox="0 0 48 36" aria-hidden="true"><use href="#fly" width="48" height="36"/></svg>
+    <p class="cx" style="top:216px;font-weight:800;font-size:19px;line-height:1.3">Find out which Nyonya dish<br>matches your vibe</p>
+    <div class="cx" style="top:280px;z-index:2"><button class="pill" data-primary @click="s = 'ready'">play now</button></div>
+    <img class="art" style="left:46px;top:338px;width:264px;filter:drop-shadow(0 12px 14px rgba(90,40,0,.32))" src="./assets/img/game-laksa.webp" alt="A bowl of laksa" width="900" height="900">
+    <svg class="art" style="right:22px;top:348px;width:80px;height:84px" viewBox="0 0 120 124" aria-hidden="true"><use href="#bun-wink"/><use href="#prop-flower"/></svg>
+    <p class="cx tc" style="top:608px;font-weight:700;z-index:2"><span class="chip">T&amp;Cs apply</span></p>
+  </template>
+
+  <template v-else-if="s === 'ready' || s === 'quiz'">
+    <h2 class="cx brush" style="top:34px;font-size:38px;line-height:1">Nyonya <em>Dish</em></h2>
+    <svg class="art bob" style="left:140px;top:86px;width:80px;height:84px" viewBox="0 0 120 124" aria-hidden="true"><use href="#bun-happy"/><use href="#prop-flower"/></svg>
+    <div v-if="s === 'ready'" class="qcard" style="top:190px">
+      <h2>Your table is set and the sambal is ready. Shall we taste your personality?</h2>
+      <div class="answers">
+        <button class="answer" data-primary @click="s = 'quiz'"><i>1</i>Yes, serve it up</button>
+        <button class="answer" @click="s = 'quiz'"><i>2</i>I was born ready</button>
+      </div>
+    </div>
+    <div v-else class="qcard" style="top:186px" :key="'q' + q">
+      <p style="font-weight:800;color:#a84a04;font-size:13.5px">Question {{ q + 1 }} of 3</p>
+      <h2 style="margin-top:4px">{{ quiz[q][0] }}</h2>
+      <div class="answers">
+        <button v-for="(a, i) in quiz[q].slice(1)" :key="a" class="answer" :data-primary="i === 0 ? '' : null" :data-letter="letters[i]" @click="answer(letters[i])"><i>{{ letters[i] }}</i>{{ a }}</button>
+      </div>
+    </div>
+  </template>
+
+  <template v-else>
+    <svg class="art bob" style="left:148px;top:10px;width:64px;height:66px" viewBox="0 0 120 124" aria-hidden="true"><use href="#bun-happy"/><use href="#prop-flower"/></svg>
+    <p class="cx" style="top:80px;font-weight:800;font-size:17px">You are</p>
+    <h2 class="cx brush" style="top:100px;font-size:58px;line-height:1.1;white-space:nowrap" :style="{ fontSize: dish.size + 'px' }">{{ dish.a }}<em>{{ (dish.b === 'iah' ? '' : ' ') + dish.b }}</em></h2>
+    <p class="cx" style="top:178px;font-weight:800;font-size:16px;padding:0 20px">{{ dish.tag }}</p>
+    <div class="cx reading" style="top:214px"><p v-for="p in dish.text" :key="p" style="margin-bottom:10px">{{ p }}</p></div>
+    <svg class="art bob2" style="left:100px;top:44px;width:36px;height:28px" viewBox="0 0 48 36" aria-hidden="true"><use href="#fly" width="48" height="36"/></svg>
+    <svg class="art bob" style="right:100px;top:44px;width:36px;height:28px" viewBox="0 0 48 36" aria-hidden="true"><use href="#fly" width="48" height="36"/></svg>
+    <div class="match-box" style="top:420px">
+      <svg width="84" height="84" viewBox="0 0 90 90" aria-hidden="true"><use :href="'#d-' + dish.id"/></svg>
+      <p>{{ dish.like }} at <b>{{ dish.place }}</b></p>
+    </div>
+    <div class="cx" style="top:534px;z-index:2"><button class="pill" data-primary @click="$emit('explore')">Explore Nyonya deals</button></div>
+    <p class="cx tc" style="top:604px;font-weight:700"><span class="chip">T&amp;Cs apply</span></p>
+  </template>
+</div>
+</script>
+
+<!-- ================= 4. Pick your ideal date ================= -->
+<script type="text/x-template" id="t-date">
+<div class="scr date free" tabindex="-1">
+  <svg class="art" style="left:0;top:0;width:360px;height:640px;border-radius:20px" viewBox="0 0 360 640" aria-hidden="true">
+    <g fill="#fff"><use href="#cloud" x="-60" y="96" width="140" height="56" opacity=".75"/><use href="#cloud" x="272" y="196" width="130" height="52" opacity=".85"/><use href="#cloud" x="-50" y="566" width="180" height="72"/><use href="#cloud" x="150" y="590" width="240" height="96"/></g>
+    <g fill="#e0132f" opacity=".75"><use href="#heart" x="34" y="190" width="14" height="13"/><use href="#heart" x="322" y="140" width="11" height="10"/><use href="#heart" x="6" y="436" width="14" height="13"/></g>
+  </svg>
+  <svg class="art bob" style="right:4px;top:4px;width:62px;height:50px;color:#c93456" viewBox="0 0 60 48" aria-hidden="true"><use href="#macaron"/></svg>
+  <svg class="art bob2" style="right:58px;top:-14px;width:36px;height:29px;color:#f4cfa0" viewBox="0 0 60 48" aria-hidden="true"><use href="#macaron"/></svg>
+  <svg class="art bob2" style="left:12px;bottom:40px;width:54px;height:43px;color:#f2b634" viewBox="0 0 60 48" aria-hidden="true"><use href="#macaron"/></svg>
+  <svg class="art bob" style="left:46px;bottom:12px;width:58px;height:46px;color:#e8547c" viewBox="0 0 60 48" aria-hidden="true"><use href="#macaron"/></svg>
+  <svg class="art bob" style="left:136px;top:-46px;width:88px;height:91px" viewBox="0 0 120 124" aria-hidden="true"><use href="#bun-wink"/><use href="#prop-rose"/></svg>
+  <template v-if="s !== 'out'">
+    <h2 class="cx outline" style="top:58px">Pick Your<br>Ideal Date</h2>
+    <p class="cx" style="top:172px;font-weight:700;font-size:16px;line-height:1.25">with your loved ones &amp;<br><span style="font-weight:900;font-size:20px;color:#c01028">receive a $5 voucher!</span></p>
+
+    <div v-if="step" class="dcard" :key="s">
+      <h2>{{ step.q }}</h2>
+      <div class="choices">
+        <button v-for="(o, i) in step.options" :key="o[0]" class="choice" :data-primary="i === 0 ? '' : null" @click="choose(o[0])">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="icons[o[1]]"/></svg>{{ o[0] }}
+        </button>
+      </div>
+    </div>
+    <div v-else class="dcard" style="padding:16px 16px 12px">
+      <h2 style="display:flex;justify-content:center;gap:8px;align-items:center"><svg width="16" height="15" viewBox="0 0 24 22" fill="#e0132f" aria-hidden="true"><use href="#heart"/></svg>Perfect matches<svg width="16" height="15" viewBox="0 0 24 22" fill="#e0132f" aria-hidden="true"><use href="#heart"/></svg></h2>
+      <ul class="matches"><li v-for="m in matches" :key="m">{{ m }}</li></ul>
+      <div style="margin-top:14px;min-height:66px" aria-live="polite">
+        <span v-if="!code" class="dots" style="color:#e0132f;margin-top:14px" role="img" aria-label="Loading code"><i></i><i></i><i></i></span>
+        <template v-else>
+          <div class="gift">Your gift code: {{ code }}
+            <button class="iconbtn" data-primary data-copy aria-label="Copy code" @click="copy"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></svg></button>
+          </div>
+          <span class="copied">{{ copied ? 'Code copied!' : 'Sample code' }}</span>
+        </template>
+      </div>
+    </div>
+    <p class="cx tc" style="top:500px;padding:0 26px 0 26px">Screenshot your code. We also send it by push and email within 1 hour. T&amp;Cs apply.</p>
+    <svg class="art" style="right:16px;bottom:8px;width:82px;height:85px" viewBox="0 0 120 124" aria-hidden="true"><use href="#bun-happy"/><use href="#prop-rose"/></svg>
+  </template>
+  <sold-out v-else @close="$emit('close')"></sold-out>
+</div>
+</script>
+
+<!-- ================= 5. Wheel of feasts ================= -->
+<script type="text/x-template" id="t-wheel">
+<div class="scr wheel" tabindex="-1">
+  <template v-if="s === 'cover' || s === 'wheel' || s === 'spinning'">
+    <svg class="art" style="left:0;top:0;width:360px;height:180px" viewBox="0 0 360 180" aria-hidden="true">
+      <g fill="#f5821f"><path d="M46 46l30 6-12 8 20 14-34-9 12-7ZM314 46l-30 6 12 8-20 14 34-9-12-7Z"/></g>
+    </svg>
+    <h2 class="cx wtitle" style="top:14px">Wheel<small>of</small><strong>Feasts</strong></h2>
+    <div class="cx" style="top:156px"><span class="datepill">{{ dates }}</span></div>
+    <div class="panel"></div>
+    <svg class="wheelsvg" :style="s === 'cover' ? 'left:70px;top:206px;width:220px;height:220px' : 'left:26px;top:208px;width:308px;height:308px'" viewBox="-154 -154 308 308" role="img" aria-label="Prize wheel with 5 slices">
+      <circle r="150" fill="#5e0c06"/><circle r="146" fill="#8a160b"/><circle r="129" fill="url(#goldg)"/>
+      <circle v-for="n in 28" :key="n" class="bulb" :class="n % 2 ? 'a' : 'b'" r="4" :cx="137.5 * Math.cos(n * Math.PI / 14)" :cy="137.5 * Math.sin(n * Math.PI / 14)"/>
+      <g class="spinner" :style="{ transform: 'rotate(' + angle + 'deg)', transitionDuration: duration + 'ms' }">
+        <g v-for="(p, i) in slices" :key="i" :transform="'rotate(' + i * 72 + ')'">
+          <path :data-i="i" d="M0 0L-72.5-99.800A123.4 123.4 0 0 1 72.5-99.800Z" :fill="p.fill" stroke="#f6c64b" stroke-width="3"/>
+          <g :fill="p.ink" text-anchor="middle" style="font-family:var(--ui);pointer-events:none"><text y="-86" style="font-weight:900;font-size:30px">${{ p.amount }}</text><text y="-68" style="font-weight:800;font-size:13px">TableDay</text><text y="-54" style="font-weight:800;font-size:13px">voucher</text></g>
+        </g>
+      </g>
+      <circle r="27" fill="url(#goldg)" stroke="#8a5207" stroke-width="2"/><use href="#bun-wink" x="-21" y="-22" width="42" height="43"/>
+      <path d="M112 0l36-24q8 24 0 48Z" fill="url(#goldg)" stroke="#6b3c02" stroke-width="3" stroke-linejoin="round"/>
+    </svg>
+    <template v-if="s === 'cover'">
+      <p class="cx" style="top:436px;color:#fff;font-weight:600;font-size:15px;line-height:1.25">Stand a chance to win<br><b style="font-size:19px;font-weight:900">dining vouchers up to $20</b></p>
+      <div class="cx" style="top:492px"><button class="pill" data-primary @click="s = 'wheel'">play now</button></div>
+    </template>
+    <div v-else class="cx" style="top:524px"><button class="pill" data-primary :disabled="s === 'spinning'" @click="spin">{{ s === 'spinning' ? 'spinning...' : 'spin now' }}</button></div>
+    <svg class="art bob" style="left:2px;top:520px;width:72px;height:75px" viewBox="0 0 120 124" aria-hidden="true"><use href="#bun-happy"/><use href="#prop-party"/></svg>
+    <img class="art bob2" style="right:-8px;top:518px;width:86px" src="./assets/img/game-dish-6.webp" alt="" width="480" height="480">
+    <img class="art bob" style="left:-10px;top:150px;width:78px" src="./assets/img/game-dish-8.webp" alt="" width="480" height="480">
+    <p class="cx tc" style="top:602px;font-weight:700">T&amp;Cs apply</p>
+  </template>
+
+  <template v-else-if="s === 'won'">
+    <h2 class="cx" style="top:18px;font:400 34px/1.1 var(--brush);color:#a63d00">Congratulations</h2>
+    <div class="win">
+      <div class="art confetti" style="inset:0"><i v-for="(c, i) in confetti" :key="i" :style="c"></i></div>
+      <svg class="art" style="inset:0;width:324px;height:514px" viewBox="0 0 324 514" aria-hidden="true"><g stroke="rgba(255,160,80,.3)" stroke-width="22"><path v-for="n in 16" :key="n" :d="'M162 170L' + (162 + 420 * Math.cos(n * Math.PI / 8)) + ' ' + (170 + 420 * Math.sin(n * Math.PI / 8))"/></g></svg>
+      <p class="cx" style="top:30px;font-weight:900;font-size:30px">You've won</p>
+      <p class="cx" style="top:70px;font:400 40px/1 var(--brush);color:#ffe08a">$</p>
+      <p class="cx num" style="top:92px">{{ prize.amount }}</p>
+      <p class="cx" style="top:250px;font-weight:900;font-size:24px">TableDay voucher</p>
+      <div class="cx" style="top:292px;height:70px" aria-live="polite">
+        <p v-if="!code" style="font-weight:700;font-size:16px;margin-top:16px">Generating your reward code...</p>
+        <span v-else class="codebox"><b>{{ code }}</b><span>Sample code</span></span>
+      </div>
+      <p class="cx tc" style="top:370px;padding:0 24px">Copy the code and paste it when you book.</p>
+      <div class="cx btns" style="top:416px"><button class="pill" @click="$emit('close')">close</button><button class="pill red" style="border:2px solid #fff" data-primary data-copy :disabled="!code" @click="$emit('copy', code)">copy code</button></div>
+    </div>
+    <img class="art bob" style="left:-18px;top:92px;width:90px" src="./assets/img/game-dish-4.webp" alt="" width="480" height="480">
+    <img class="art bob2" style="right:-18px;top:250px;width:90px" src="./assets/img/game-dish-6.webp" alt="" width="480" height="480">
+    <svg class="art" style="left:0;top:0;width:360px;height:640px" viewBox="0 0 360 640" aria-hidden="true"><g class="bob2"><use href="#coin" x="300" y="96" width="36" height="36"/><use href="#coin" x="6" y="392" width="30" height="30"/><use href="#coin" x="326" y="452" width="24" height="24"/></g></svg>
+    <svg class="art bob" style="right:6px;top:504px;width:70px;height:72px" viewBox="0 0 120 124" aria-hidden="true"><use href="#bun-wink"/><use href="#prop-party"/></svg>
+    <p class="cx tc" style="top:586px;padding:0 24px">Screenshot your code. We also send it by push and email within 1 hour. T&amp;Cs apply.</p>
+  </template>
+  <sold-out v-else @close="$emit('close')"></sold-out>
+</div>
+</script>
+
+<!-- ================= 6. Ready, set, scratch ================= -->
+<script type="text/x-template" id="t-scratch">
+<div class="scr gold" tabindex="-1">
+  <template v-if="s === 'cover'">
+    <p class="cx" style="top:28px;font-weight:700;font-size:16px;transform:rotate(-4deg)">Test your luck. Win a voucher.</p>
+    <h2 class="cx" style="top:66px;font-weight:900;font-size:35px;line-height:1.08;color:#fff;text-shadow:0 2px 0 #6b4302,0 0 16px rgba(90,55,0,.65)">Scratch<br>and win up to</h2>
+    <p class="cx scratchword" style="top:154px;font-size:112px">$20</p>
+    <img class="art" style="left:8px;top:298px;width:210px;filter:drop-shadow(0 10px 8px rgba(80,45,0,.4))" src="./assets/img/game-dish-2.webp" alt="" width="480" height="480">
+    <img class="art" style="right:0;top:352px;width:196px;filter:drop-shadow(0 10px 8px rgba(80,45,0,.4))" src="./assets/img/game-dish-5.webp" alt="" width="480" height="480">
+    <svg class="art" style="left:0;top:270px;width:360px;height:240px" viewBox="0 0 360 240" aria-hidden="true">
+      <g v-for="t in tickets" :key="t[0]" :transform="'translate(' + t[1] + ' ' + t[2] + ') rotate(' + t[3] + ')'">
+        <path d="M0 0h104v16a8 8 0 0 0 0 16v16H0V32a8 8 0 0 0 0-16Z" fill="#fffdf4" stroke="#d3560b" stroke-width="2"/><path d="M28 3v42" stroke="#d3560b" stroke-width="1.500" stroke-dasharray="3 3"/>
+        <g fill="#d3560b"><use href="#spark" x="9" y="7" width="10" height="10"/><use href="#spark" x="9" y="19" width="10" height="10"/><use href="#spark" x="9" y="31" width="10" height="10"/></g>
+        <text x="66" y="35" text-anchor="middle" style="font:900 32px var(--cond)" fill="#c5121f">${{ t[0] }}</text>
+      </g>
+      <g fill="#fff"><use class="twinkle" href="#spark" x="30" y="6" width="24" height="24"/><use class="twinkle" href="#spark" x="310" y="70" width="18" height="18"/><use class="twinkle" href="#spark" x="176" y="200" width="22" height="22"/></g>
+    </svg>
+    <svg class="art bob" style="right:8px;top:198px;width:70px;height:72px" viewBox="0 0 120 124" aria-hidden="true"><use href="#bun-wink"/><use href="#prop-coin"/></svg>
+    <div class="cx" style="top:522px"><button class="pill" data-primary @click="enter">Enter now</button></div>
+    <p class="cx tc" style="top:588px;padding:0 20px;font-weight:600">The voucher is sent by push and email within 1 hour.<br>T&amp;Cs apply.</p>
+  </template>
+
+  <template v-else-if="s === 'card'">
+    <p class="cx ready" style="top:18px">..Ready..<br>..Set..</p>
+    <h2 class="cx scratchword" style="top:86px">SCRATCH</h2>
+    <svg class="art" style="left:0;top:0;width:360px;height:200px" viewBox="0 0 360 200" fill="#fff" aria-hidden="true"><use class="twinkle" href="#spark" x="16" y="92" width="30" height="30"/><use class="twinkle" href="#spark" x="318" y="140" width="24" height="24"/><use class="twinkle" href="#spark" x="298" y="56" width="14" height="14"/></svg>
+    <div class="ticket">
+      <div class="paper">
+        <div class="head"><svg width="288" height="64" viewBox="0 0 288 64" aria-hidden="true"><g transform="rotate(-8 144 32)" fill="#f7a15c" style="font:italic 800 15px var(--ui)"><text v-for="n in 4" :key="n" :x="-30 + (n % 2) * 22" :y="n * 18 - 6">Voucher &#8226; Voucher &#8226; Voucher &#8226; Voucher</text></g></svg><b>TableDay</b></div>
+      </div>
+      <div class="zone">
+        <div class="under" aria-live="polite">
+          <template v-if="!revealed"><span class="sr">Prize hidden under the foil</span></template>
+          <template v-else-if="prize">
+            <p style="font-weight:600;font-size:17px">You've got</p>
+            <p class="amt">${{ prize }}</p>
+            <p style="font-weight:900;font-size:19px;letter-spacing:.06em">{{ code }}</p>
+            <p class="tc" style="color:#5c6660">Sample code</p>
+          </template>
+          <p v-else style="font-weight:600;font-size:22px;line-height:1.35">try again<br>tomorrow<br>:)</p>
+        </div>
+        <canvas ref="foil" :class="{ gone: revealed }" aria-hidden="true" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up"></canvas>
+      </div>
+    </div>
+    <div class="twobtn">
+      <button class="sqbtn" :class="{ wide: revealed && !prize }" @click="s = 'cover'">Back</button>
+      <button v-if="!revealed" class="sqbtn red" data-primary @click="reveal">Reveal</button>
+      <button v-else-if="prize" class="sqbtn red" data-primary data-copy @click="$emit('copy', code)">Copy code</button>
+    </div>
+    <p class="cx tc" style="top:570px;padding:0 24px;font-weight:600">Drag across the foil, or press Reveal.<br>T&amp;Cs apply.</p>
+  </template>
+  <sold-out v-else @close="$emit('close')"></sold-out>
+</div>
+</script>
+
+<!-- ================= page ================= -->
+<script type="text/x-template" id="t-app">
+<main class="layout" ref="layout">
+  <nav class="side picker" aria-label="Campaigns">
+    <h1>In-app games</h1>
+    <p class="lead">Six campaign games for a dining app. Pick one and play it.</p>
+    <ul class="games">
+      <li v-for="g in games" :key="g.id">
+        <button class="game" :data-game="g.id" :aria-pressed="String(g.id === game)" @click="pick(g.id)">
+          <svg viewBox="0 0 46 60" aria-hidden="true">
+            <rect width="46" height="60" :fill="g.bg"/>
+            <template v-if="g.id === 'meal'"><g stroke="#fff" stroke-width="2"><rect x="7" y="16" width="19" height="27" rx="3" fill="#e3182f" transform="rotate(-10 16 30)"/><rect x="21" y="19" width="19" height="27" rx="3" fill="#fff"/></g><circle cx="30.500" cy="32" r="6" fill="#f5821f"/></template>
+            <template v-else-if="g.id === 'bao'"><rect x="10" y="10" width="26" height="40" rx="3" fill="#e0201f" stroke="#f4c04a" stroke-width="1.500"/><path d="M10 14q13 14 26 0" fill="none" stroke="#f4c04a" stroke-width="1.500"/><circle cx="23" cy="33" r="8" fill="url(#goldg)"/></template>
+            <template v-else-if="g.id === 'nyonya'"><use href="#spray" x="-4" y="-4" width="34" height="34"/><use href="#d-laksa" x="8" y="22" width="34" height="34"/></template>
+            <template v-else-if="g.id === 'date'"><use href="#heart" x="11" y="9" width="24" height="22" fill="#e0132f"/><use href="#macaron" x="8" y="32" width="30" height="24" style="color:#c93456"/></template>
+            <template v-else-if="g.id === 'wheel'"><circle cx="23" cy="31" r="19" fill="#8a160b"/><g transform="translate(23 31)"><path v-for="i in 5" :key="i" d="M0 0L-8.800-12.100A15 15 0 0 1 8.800-12.100Z" :fill="['#fff','#f5821f','#e23b22','#fff','#f5821f'][i-1]" :transform="'rotate(' + i * 72 + ')'"/></g><circle cx="23" cy="31" r="4" fill="#f4bd34"/></template>
+            <template v-else><path d="M7 16h32v32l-4-3-4 3-4-3-4 3-4-3-4 3-4-3-4 3Z" fill="#fffdf4"/><rect x="7" y="16" width="32" height="8" fill="#d3560b"/><rect x="11" y="28" width="24" height="13" rx="2" fill="#b9bfc4"/><path d="M14 38l8-8M22 38l8-8" stroke="#fff" stroke-width="2"/></template>
+          </svg>
+          <span><b>{{ g.name }}</b><span>{{ g.how }}</span></span>
+        </button>
+      </li>
+    </ul>
+  </nav>
+
+  <section class="stage" ref="stage" aria-label="Phone preview">
+    <div class="fit" :style="{ width: box.w * scale + 'px', height: box.h * scale + 'px' }">
+      <div class="phone" :style="{ transform: 'scale(' + scale + ')' }">
+        <div class="screen">
+          <div class="home" :inert="open || null" :aria-hidden="open ? 'true' : null">
+            <div class="status" aria-hidden="true"><span>12:30</span><span>TableDay</span></div>
+            <div class="brand"><b>TableDay</b><span>Harbour Side</span></div>
+            <button v-if="!open" class="replay" data-replay @click="reopen">
+              <svg viewBox="0 0 120 124" aria-hidden="true"><use href="#bun-wink"/><use href="#prop-party"/></svg>
+              <span><b>Play again</b><span>{{ current.name }}</span></span>
+            </button>
+            <h2>{{ nyonyaList ? 'Nyonya deals' : 'Deals this afternoon' }}</h2>
+            <div v-for="p in places" :key="p[0]" class="place">
+              <img :src="'./assets/img/' + p[3]" alt="" width="480" height="480">
+              <p><b>{{ p[0] }}</b><span>{{ p[1] }}</span><em>{{ p[2] }}</em></p>
+            </div>
+            <button v-if="nyonyaList && !open" class="textbtn" @click="nyonyaList = false">Show all restaurants</button>
+          </div>
+        </div>
+        <template v-if="open">
+          <div class="scrim" style="border-radius:inherit" aria-hidden="true"></div>
+          <div class="pop rise" role="dialog" :aria-label="current.name" ref="pop" @keydown.esc="close">
+            <component :is="game + '-game'" :key="round" :issue="issue" @finish="finish" @copy="copyCode" @close="close" @explore="explore"></component>
+          </div>
+          <button class="xbtn" aria-label="Close game" @click="close"><svg width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15"/></svg></button>
+        </template>
+      </div>
+    </div>
+  </section>
+
+  <aside class="side sends" ref="sends" tabindex="-1" aria-labelledby="sends-h" @click="readPanel" @keyup="readPanel">
+    <h2 id="sends-h">What the app sends back</h2>
+    <div aria-live="polite">
+      <p v-if="!outcome" class="lead">Finish a round to see the profile update, the event and the messages that follow.</p>
+    </div>
+    <template v-if="outcome">
+      <h3>Event</h3>
+      <p><span class="event-name">{{ outcome.event }}</span></p>
+      <dl class="kv" style="margin-top:8px"><div v-for="r in outcome.props" :key="r[0]"><dt>{{ r[0] }}</dt><dd>{{ r[1] }}</dd></div></dl>
+      <h3>Profile updated</h3>
+      <dl class="kv"><div v-for="r in outcome.profile" :key="r[0]"><dt>{{ r[0] }}</dt><dd>{{ r[1] }}</dd></div></dl>
+      <h3>What happens next</h3>
+      <ul class="next"><li v-for="(n, i) in outcome.next" :key="n" :class="{ now: !i }">{{ n }}</li></ul>
+      <div class="seg" role="group" aria-label="Message preview">
+        <button :aria-pressed="String(preview === 'push')" @click="preview = 'push'">Push preview</button>
+        <button :aria-pressed="String(preview === 'email')" @click="preview = 'email'">Email preview</button>
+      </div>
+      <div v-if="preview === 'push'" class="push">
+        <span class="ico" :style="{ background: current.bg }"><svg width="28" height="29" viewBox="0 0 120 124" aria-hidden="true"><use href="#bun-happy"/></svg></span>
+        <div><small>TableDay, now</small><b>{{ outcome.push[0] }}</b><p>{{ outcome.push[1] }}</p></div>
+      </div>
+      <div v-else class="mail">
+        <header><span>From TableDay, within 1 hour</span><b>{{ outcome.mail[0] }}</b></header>
+        <div class="hero" :style="{ background: current.bg, color: current.fg }"><span>{{ current.name }}</span><svg viewBox="0 0 120 124" aria-hidden="true"><use href="#bun-wink"/></svg></div>
+        <div class="body"><p>{{ outcome.mail[1] }}</p><span v-if="outcome.code" class="code">{{ outcome.code }}</span></div>
+      </div>
+    </template>
+    <template v-if="current.odds">
+      <h3>Sample odds</h3>
+      <table class="odds"><tbody><tr v-for="o in current.odds" :key="o[0]"><th scope="row">{{ o[0] }}</th><td>{{ o[1] }}%</td></tr></tbody></table>
+      <p class="fine">{{ current.note }}</p>
+    </template>
+    <label class="switch"><input type="checkbox" v-model="soldOut">Try: codes run out</label>
+    <p class="fine">{{ soldOut ? 'The next round that asks for a code gets none.' : 'Shows what a player sees when the code pool is empty.' }}</p>
+  </aside>
+  <div class="toast" role="status" aria-live="polite">{{ toast }}</div>
+</main>
+</script>
 
 <script>
-// ═══════════════════════ 4. DATA (all fictional) ═══════════════════════
+'use strict';
+const { createApp, nextTick } = Vue;
 
-// Memory Match — faithful port of a real Braze in-app "flip the tiles" campaign mechanic:
-// 4x4 board, 8 icon pairs, 20-click budget, mismatches flip back after ~1s.
-const TILE_ICONS = ['🎁', '🏆', '⭐', '🪙', '🚀', '💎', '👑', '🔥'];
-const MAX_CLICKS = 20;
-const REWARD_PER_MATCH = 5; // XP banked live per match — running out of clicks tops every found pair up to 2x
-
-function buildDeck() {
-  const pairs = TILE_ICONS.flatMap(icon => [icon, icon]);
-  pairs.sort(() => Math.random() - 0.5); // same naive re-shuffle the original campaign script used
-  return pairs.map((icon, i) => ({ id: i, icon, flipped: false, matched: false }));
-}
-
-// Faithful port of the real campaign's performance-tiered reward: 0 pairs matched
-// wins nothing, 1-4 pairs is the entry tier, 5-7 is the middle tier, and a clean
-// 8/8 board hits the grand-prize tier — mirroring the real file's showResult()
-// branching on matchedPairs into THMEAL100 / THMEAL200 / THMEAL300 (fictional
-// reward copy + fake demo codes here, same tier boundaries).
-const MATCH_TIERS = [
-  { tier: 0, max: 0, label: 'No Prize This Time', emoji: '🙈', code: false },
-  { tier: 1, max: 4, label: 'Snack Voucher',       emoji: '🍪', code: true },
-  { tier: 2, max: 7, label: 'Bonus Voucher Bundle', emoji: '🎁', code: true },
-  { tier: 3, max: 8, label: 'Grand Prize Bundle',  emoji: '💎', code: true },
+/* ---------- sample data ---------- */
+const WHEEL = [
+  { amount: 20, weight: 5, fill: '#e23b22', ink: '#fff' },
+  { amount: 5, weight: 35, fill: '#fffaf0', ink: '#c5121f' },
+  { amount: 10, weight: 15, fill: '#ffb23e', ink: '#4a1a00' },
+  { amount: 5, weight: 30, fill: '#fffaf0', ink: '#c5121f' },
+  { amount: 10, weight: 15, fill: '#ffb23e', ink: '#4a1a00' }
 ];
-function matchTierFor(pairs) {
-  return MATCH_TIERS.find(t => pairs <= t.max) ?? MATCH_TIERS[MATCH_TIERS.length - 1];
-}
-
-// Fictional branding for the full-screen takeover — invented names/copy distinct
-// from the real campaigns this suite is styled after, per game.
-const GAME_META = {
-  match:   { name: 'PRIZE PAIRS',     tagline: 'Flip two, find a match, bank the reward.', dates: '11-20 Jul', c1: '#C026D3', c2: '#4C1D95' },
-  wheel:   { name: 'FORTUNE SPINNER', tagline: 'One spin could change your whole week.',   dates: '11-17 Jul', c1: '#FFC94D', c2: '#C2410C' },
-  scratch: { name: 'GOLDEN SCRATCH',  tagline: 'Scratch it off, see what you snagged.',    dates: '14-20 Jul', c1: '#FFD27A', c2: '#B45309' },
-};
-
-// Card-list copy for the simple "pick one and play" landing page. Names here are the
-// plain mechanic names (Memory Match / Spin Wheel / Scratch Card); GAME_META.name above
-// is the fictional in-universe campaign brand shown only inside each game's takeover —
-// keeping the two separate is what makes the card list read as an honest "here's what I
-// built" list rather than the promo's own marketing copy. Provenance lines mirror the
-// pills already shown inside each game's own takeover — no new claims.
+const PACKETS = [{ amount: 5, weight: 60 }, { amount: 10, weight: 30 }, { amount: 20, weight: 10 }];
+const SCRATCH = [{ amount: 5, weight: 35 }, { amount: 10, weight: 20 }, { amount: 20, weight: 5 }, { amount: 0, weight: 40 }];
 const GAMES = [
-  {
-    id: 'match', name: 'Memory Match', emoji: '🃏', tokenIcon: '🃏',
-    provenance: 'Ported from a real Braze in-app memory-match campaign mechanic.',
-    blurb: 'Flip two tiles per turn, chain pairs, and bank a reward: the same welcome, rules, board, and result flow as the real campaign.',
-  },
-  {
-    id: 'wheel', name: 'Spin Wheel', emoji: '🎡', tokenIcon: '🎫',
-    provenance: 'Ported from a real Eatigo spin-wheel CRM campaign mechanic (equal-size slices, hidden weighted odds).',
-    blurb: 'Same wheel, same weighted draw, dressed the way the real campaign popup actually looked.',
-  },
-  {
-    id: 'scratch', name: 'Scratch Card', emoji: '🪙', tokenIcon: '🎫',
-    provenance: 'Ported from a real Eatigo scratch-card CRM campaign mechanic (canvas scratch-to-reveal).',
-    blurb: 'Same canvas scratch-to-reveal, same weighted draw, dressed the way the real campaign popup actually looked.',
-  },
+  { id: 'meal', name: 'Meal match matter', how: 'Flip tiles and match pairs in 20 taps', bg: '#0f7fd9', fg: '#fff' },
+  { id: 'bao', name: 'Pick your bao', how: 'Choose one red packet from the moving row', bg: '#a80e1c', fg: '#ffe08a' },
+  { id: 'nyonya', name: 'Which Nyonya dish are you?', how: 'Four taps to a dish and a reading', bg: '#fdf0cc', fg: '#0b6b2e' },
+  { id: 'date', name: 'Pick your ideal date', how: 'A branching quiz that ends in three tables', bg: '#ffcfcb', fg: '#a30d22' },
+  { id: 'wheel', name: 'Wheel of feasts', how: 'One weighted spin for a voucher', bg: '#fdebc8', fg: '#a82208',
+    odds: WHEEL.map((s, i) => ['Slice ' + (i + 1) + ', $' + s.amount, s.weight]), note: 'Slices look equal. The draw is weighted.' },
+  { id: 'scratch', name: 'Ready, set, scratch', how: 'Scratch the foil to see the prize', bg: '#d9a738', fg: '#2d1a00',
+    odds: SCRATCH.map((s) => [s.amount ? '$' + s.amount + ' voucher' : 'Try again tomorrow', s.weight]), note: 'The prize is drawn before the first scratch. The draw is weighted.' }
+];
+GAMES[1].odds = PACKETS.map((s) => ['$' + s.amount + ' packet', s.weight]);
+GAMES[1].note = 'Packets look equal. The draw is weighted and set when they are dealt.';
+
+const PLACES = [
+  ['Lantern Kitchen', 'Cantonese, 0.4 km', '50% off at 14:30', 'game-dish-5.webp'],
+  ['Olive & Anchor', 'Mediterranean, 0.9 km', '40% off at 15:00', 'game-dish-6.webp'],
+  ['Pier Nine Grill', 'Seafood, 1.2 km', '30% off at 17:30', 'game-dish-7.webp'],
+  ['Green Fork', 'Salads, 1.5 km', '20% off at 16:00', 'game-dish-8.webp']
+];
+const NYONYA_PLACES = [
+  ['Kebaya Table', 'Peranakan, 0.6 km', '40% off at 14:00', 'game-laksa.webp'],
+  ['Tingkat House', 'Nyonya home cooking, 1.1 km', '30% off at 15:30', 'game-laksa.webp'],
+  ['Blue Tile Kuih Bar', 'Sweets and tea, 1.8 km', '50% off at 16:00', 'game-laksa.webp']
+];
+const DISHES = {
+  A: { id: 'laksa', a: 'Nyonya', b: 'Laksa', size: 56, tag: 'the spice in every group chat', like: 'You bring the heat, like the laksa', place: 'Kebaya Table',
+       text: ['Bold, warm and loud in the best way. You pick the place, rally the table and order for the slow ones.', 'You do nothing by half. If you are in, the chilli is in.'] },
+  B: { id: 'muka', a: 'Kuih Seri', b: 'Muka', size: 50, tag: 'calm on top, rich underneath', like: 'Two quiet layers, like the seri muka', place: 'Blue Tile Kuih Bar',
+       text: ['People think you are just relaxed. Your close friends know there is a whole second layer.', 'You listen first, then say the one thing everyone needed to hear.'] },
+  C: { id: 'popiah', a: 'Pop', b: 'iah', size: 68, tag: 'always rolling with something new', like: 'Full of surprises, like the popiah', place: 'Tingkat House',
+       text: ['You say "let us try it" before anyone reads the menu. Every plan with you has a new filling.', 'Friends follow because it usually works out, and when it does not, it is still a story.'] },
+  D: { id: 'lapis', a: 'Kuih', b: 'Lapis', size: 68, tag: 'many layers, all of them planned', like: 'Neat and colourful, like the kuih lapis', place: 'Blue Tile Kuih Bar',
+       text: ['You are the planner. You booked the table, split the bill and remembered the birthday.', 'Peel back one layer and there is always another kind thing waiting.'] },
+  X: { id: 'pietee', a: 'Pie', b: 'Tee', size: 76, tag: 'small, crisp and full of joy', like: 'A happy mix, like the pie tee', place: 'Tingkat House',
+       text: ['You are a bit of everything, and that is the fun. Nobody can guess what you will order.', 'You turn up, the mood lifts, and somehow the whole table is laughing.'] }
+};
+const QUIZ = [
+  ['It is Saturday. Where are you?', 'Leading everyone to a new food street', 'At home with tea and a good series', 'On a bus to somewhere I picked today', 'Finishing my list, then a nice lunch'],
+  ['Your friend arrives 40 minutes late. You...', 'Say it, loudly, then order for them', 'Smile. I saved them a seat', 'Had already made two new friends', 'Knew, and booked the later slot'],
+  ['Pick the thing you cannot eat without.', 'Extra sambal', 'Something soft and sweet after', 'Whatever is new on the menu', 'A proper order of courses']
+];
+const DATE_STEPS = {
+  ready: { q: 'Are you ready for a sweet treat?', options: [['Yes', 'check'], ['Definitely yes!', 'heart']] },
+  who: { q: 'Who is this date for?', options: [['Romantic', 'heart'], ['Family', 'people']] },
+  value: { q: 'Which do you value?', options: [['Quality', 'glass'], ['Quantity', 'plate']] },
+  romantic: { q: 'What kind of table?', options: [['Fine dining', 'glass'], ['Casual', 'cup']] },
+  family: { q: 'What kind of table?', options: [['Casual', 'cup'], ['Buffet', 'plate']] }
+};
+const DATE_MATCHES = {
+  'Romantic Fine dining': ['Maison Perle, level 12', 'The Candle Room', 'Saffron & Silk'],
+  'Romantic Casual': ['Little Harbour Bistro', 'Pasta Alley', 'Moonlit Noodle Bar'],
+  'Family Casual': ['Lantern Kitchen', 'Green Fork Family Table', 'Olive & Anchor'],
+  'Family Buffet': ['The Long Table Buffet', 'Pier Nine Seafood Spread', 'Orchard Hall Buffet']
+};
+const ICONS = {
+  check: 'M4 12l5 5L20 6', heart: 'M12 20C5 15 3 12 3 8.500 3 4 9.500 3 12 8c2.500-5 9-4 9 .500C21 12 19 15 12 20Z',
+  people: 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm9 1a2.500 2.500 0 1 0 0-5M3 20c0-7 10-7 10 0m2-5c4-1 6 1 6 5',
+  glass: 'M6 3h12c0 7-3 9-6 9S6 10 6 3Zm6 9v8m-4 1h8', plate: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-4.500a4.500 4.500 0 1 0 0-9 4.500 4.500 0 0 0 0 9Z',
+  cup: 'M4 9h13v5a6 6 0 0 1-12 0Zm13 1h1a3 3 0 0 1-1 6M8 3v3m4-3v3'
+};
+const WISHES = [
+  ['Wishing you a table', 'always full of friends', 'and plates that never cool!'],
+  ['May your year be', 'as warm as fresh buns', 'and twice as sweet!'],
+  ['May luck find you', 'as quickly as dessert', 'finds room after dinner!']
 ];
 
-// Purely decorative demo string — NOT a real redemption code, no backend ever sees it.
-function randomDemoCode() {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let out = '';
-  for (let i = 0; i < 8; i++) out += chars[Math.floor(Math.random() * chars.length)];
+/* ---------- helpers ---------- */
+function weighted(list) {
+  let roll = Math.random() * list.reduce((n, x) => n + x.weight, 0);
+  return list.findIndex((x) => (roll -= x.weight) < 0);
+}
+function shuffle(list) {
+  const out = list.slice();
+  for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
   return out;
 }
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const confettiPieces = () => Array.from({ length: 26 }, (_, i) => ({
+  left: (i % 2 ? 0 : 93) + (i * 7) % 5 + '%', background: ['#ffd23f', '#ff6b5e', '#fff', '#58d0a0', '#ff9fd0'][i % 5], animationDelay: -(i * .41) + 's'
+}));
+const rewardRows = (game, type, code) => [['Game', game], ['Reward type', type], ['Reward code', code || 'none'], ['Push image', game.toLowerCase().replace(/[^a-z]+/g, '-') + '.jpg']];
 
-// Instant Win — Spin Wheel: faithful port of a real Eatigo CRM campaign's weighted-
-// probability wheel. Prizes carry a `probability` weight (they needn't be equal —
-// common prizes dominate, one rare "jackpot" prize sits under 5%) and the winner is
-// chosen with the same getWeightedRandomIndex() walk the original campaign script used.
-// Deliberate real-campaign trait, reproduced here on purpose: the wheel's visual slices
-// are drawn EQUAL-SIZED (see wheelSegments() below, mirroring the original D3 render's
-// `pie().value(() => 1)`) even though the probabilities above are wildly uneven — a
-// player can't tell the jackpot slice is rare just by looking at the wheel.
-const WHEEL_PRIZES = [
-  { id: 'w1', label: 'Free Dessert Voucher',   short: 'DESSERT',    emoji: '🍰', probability: 0.47, fill: '#6D3FC4' },
-  { id: 'w2', label: 'Bonus Discount Voucher', short: 'VOUCHER',    emoji: '🎟️', probability: 0.32, fill: '#0EA5E9' },
-  { id: 'w3', label: '+25 XP Boost',           short: 'XP BOOST',   emoji: '✨', probability: 0.19, fill: '#10B981' },
-  { id: 'w4', label: 'Grand Prize Bundle',     short: 'GRAND PRIZE',emoji: '💎', probability: 0.02, fill: '#F5B72F' },
-];
+/* One finished round, as the CRM sees it. */
+function record(o) {
+  const code = o.code || '';
+  const next = o.soldOut
+    ? ['Now: the player sees "reward has run out".', 'Then: no push and no email with a code.', 'Then: the team gets the sold-out count to refill the pool.']
+    : o.next || (code
+      ? ['Now: code shown and copied.', 'Then: push with the code.', 'Then: email with the code, within 1 hour.']
+      : ['Now: "no win" shown.', 'Then: push when the next round opens.', 'Then: email with offers, within 1 hour.']);
+  const push = o.push || (code ? ['Your $' + o.amount + ' voucher is here', 'Use code ' + code + ' when you book.'] : ['Your next round is coming', 'New taps tomorrow. See today\'s off-peak tables.']);
+  const mail = o.mail || (code ? ['Your $' + o.amount + ' TableDay voucher', 'Here is your code. Paste it when you book a table.'] : ['Better luck next round', 'No voucher this time. Off-peak tables still save up to 50%.']);
+  if (o.soldOut) { push[0] = 'Vouchers are all gone'; push[1] = 'Nothing was charged. We will tell you about the next drop.'; mail[0] = 'This reward has run out'; mail[1] = 'You were not charged. The next campaign opens soon.'; }
+  const type = o.soldOut ? 'sold out' : o.type || (code ? '$' + o.amount + ' voucher' : 'no win');
+  return { event: o.event, code, next, push, mail, props: o.props, profile: rewardRows(o.game, type, code) };
+}
 
-// Instant Win — Scratch Card: faithful port of a real Eatigo CRM campaign's canvas
-// scratch-off mechanic. Same weighted-pick approach, heavily skewed to the common prize.
-const SCRATCH_PRIZES = [
-  { id: 's1', label: 'Free Dessert',      emoji: '🍰', probability: 0.90 },
-  { id: 's2', label: 'Bonus Voucher',     emoji: '🎁', probability: 0.08 },
-  { id: 's3', label: 'Grand Prize Bundle', emoji: '💎', probability: 0.02 },
-];
-// The real campaign's handlePercentage() auto-revealed at 75% scratched, and only
-// checked on pointer-up. This demo lowers the bar to 45% and checks continuously
-// during the drag (see onScratchMove below) — a snappier, more forgiving threshold for
-// a portfolio visitor trying the mechanic once, same reasoning as shortening the
-// wheel's real 15s spin down to a demo-friendly duration.
-const SCRATCH_THRESHOLD = 45;
-const SCRATCH_BRUSH = 46; // px — erase brush diameter; the real campaign's brushSize was
-                           // 80px on a devicePixelRatio-scaled canvas several times wider
-
-// Faithful port of the original campaign's getWeightedRandom(): walk the array,
-// accumulating probability, until the random draw falls under a slice.
-function getWeightedRandomIndex(items) {
-  const total = items.reduce((sum, item) => sum + item.probability, 0);
-  let random = Math.random() * total;
-  for (let i = 0; i < items.length; i++) {
-    if (random < items[i].probability) return i;
-    random -= items[i].probability;
+/* ---------- shared game plumbing: timers die with the game ---------- */
+const base = {
+  props: ['issue'],
+  emits: ['finish', 'copy', 'close', 'explore'],
+  data: () => ({ confetti: confettiPieces() }),
+  created() { this.timers = []; },
+  beforeUnmount() { this.timers.forEach(clearTimeout); },
+  updated() { if (this.s !== this.shown) { this.shown = this.s; this.$root.settleFocus(); } },
+  mounted() { this.shown = this.s; },
+  methods: {
+    later(fn, ms) { this.timers.push(setTimeout(fn, ms)); }
   }
-  return items.length - 1;
-}
+};
 
-// Hand-rolled SVG arc trig (0deg = 12 o'clock, increasing clockwise — matches the
-// CSS `rotate()` convention used to spin the wheel, so pick <-> visual stay in sync).
-function polarPoint(cx, cy, r, angleDeg) {
-  const rad = (angleDeg - 90) * Math.PI / 180;
-  return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
-}
-function arcPath(cx, cy, r, startAngle, endAngle) {
-  const start = polarPoint(cx, cy, r, startAngle);
-  const end = polarPoint(cx, cy, r, endAngle);
-  const largeArc = (endAngle - startAngle) > 180 ? 1 : 0;
-  return ['M', cx, cy, 'L', start.x.toFixed(2), start.y.toFixed(2), 'A', r, r, 0, largeArc, 1, end.x.toFixed(2), end.y.toFixed(2), 'Z'].join(' ');
-}
-
-// ═══════════════════════ 5. APP ═══════════════════════
-const { createApp, ref, computed, onMounted, nextTick, watch } = Vue;
-
-const app = createApp({
-  setup() {
-    // ── the simple card list: 3 games, static copy, live token counts ──
-    const games = GAMES;
-    const tokensFor = id => id === 'match' ? matchTokens.value : instantTokens.value;
-
-    const toasts = ref([]);
-    let toastSeq = 0;
-
-    // ── full-screen game takeover: the bright "promo popup" presentation layer.
-    // activeGame gates whether the overlay renders at all; gameStage steps through
-    // each game's own page flow (match: cover → rules → tiles → result / wheel &
-    // scratch: cover → play → result). instantResult + matchResult carry the
-    // result-stage payload; demoCode is a fresh fake string generated per result. ──
-    const activeGame = ref(null); // null | 'match' | 'wheel' | 'scratch'
-    const gameStage = ref('cover'); // 'cover' | 'rules' | 'tiles' | 'play' | 'result'
-    const instantResult = ref(null); // { mechanic, prize, isGrand } — shared by wheel + scratch
-    const demoCode = ref('');
-    const nowClock = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-
-    const promoCardStyle = computed(() => {
-      const meta = activeGame.value ? GAME_META[activeGame.value] : null;
-      return meta ? { '--c1': meta.c1, '--c2': meta.c2 } : {};
-    });
-
-    const openGame = game => {
-      activeGame.value = game;
-      gameStage.value = 'cover';
-    };
-    const closeGame = () => {
-      activeGame.value = null;
-    };
-    const copyDemoCode = async () => {
-      try {
-        await navigator.clipboard.writeText(demoCode.value);
-        toast('Copied (demo only). This code redeems nothing', 'success');
-      } catch {
-        toast('Could not copy. This is a demo code anyway', 'error');
+const MealGame = {
+  extends: base, template: '#t-meal',
+  data: () => ({
+    s: 'cover', cards: [], taps: 20, pairs: 0, open: [], locked: false, amount: 0, win: false, code: '',
+    dishes: ['spaghetti', 'burger', 'lasagne', 'sashimi', 'grilled chicken', 'pizza', 'roast salmon', 'salad'],
+    prizes: [['1-4', 'Matches', '$5'], ['5-7', 'Matches', '$10'], ['8', 'Matches', '$20']],
+    leaves: [[-6, 78, 44, -38, '#2f8f4e'], [34, 56, 50, -14, '#5cb85c'], [80, 90, 40, 16, '#2f8f4e'], [250, 84, 40, -20, '#5cb85c'], [278, 52, 52, 14, '#2f8f4e'], [322, 82, 44, 40, '#5cb85c']]
+  }),
+  methods: {
+    start() {
+      this.cards = shuffle([...Array(8).keys(), ...Array(8).keys()]).map((d) => ({ d, up: false, done: false, seen: false }));
+      this.s = 'play';
+    },
+    flip(c) {
+      if (this.locked || c.up || c.done || this.taps < 1) return;
+      this.taps--;
+      c.up = c.seen = true;
+      this.open.push(c);
+      if (this.open.length === 2) this.judge();
+      else if (!this.taps) this.over();
+    },
+    judge() {
+      const [a, b] = this.open;
+      if (a.d === b.d) {
+        a.done = b.done = true;
+        this.pairs++;
+        this.open = [];
+        if (this.pairs === 8 || !this.taps) this.over();
+        return;
       }
-    };
+      this.locked = true;
+      this.later(() => {
+        a.up = b.up = false;
+        this.open = [];
+        this.locked = false;
+        if (!this.taps) this.over();
+      }, 1000);
+    },
+    /* The last flip stays on screen for a moment before the result. */
+    over() {
+      this.locked = true;
+      this.later(() => this.result(), 900);
+    },
+    result() {
+      const n = this.pairs;
+      this.amount = n === 8 ? 20 : n >= 5 ? 10 : n ? 5 : 0;
+      this.win = this.amount > 0;
+      this.code = this.win ? this.issue() : '';
+      const out = this.win && !this.code;
+      this.s = out ? 'out' : 'result';
+      this.$emit('finish', record({ game: 'Meal match matter', event: 'Tile Game Played', code: this.code, amount: this.amount, soldOut: out,
+        props: [['pairs_matched', n + ' of 8'], ['taps_used', 20 - this.taps], ['result', this.win ? 'win' : 'no win']] }));
+    }
+  }
+};
 
-    // ── toast ──
-    const toast = (msg, kind = 'success') => {
-      const id = ++toastSeq;
-      toasts.value.push({ id, msg, kind });
-      setTimeout(() => { toasts.value = toasts.value.filter(t => t.id !== id); }, 2600);
-    };
-
-    // ── memory match ──
-    const tileIcons = TILE_ICONS;
-    const maxClicks = MAX_CLICKS;
-    const rewardPerMatch = REWARD_PER_MATCH;
-    const tiles = ref(buildDeck());
-    const flippedIds = ref([]);
-    const clicksLeft = ref(MAX_CLICKS);
-    const matchTokens = ref(2);
-    const sessionXp = ref(0);
-    const currentGameXp = ref(0); // resets each round — base accrual before any end-of-round bonus
-    const playing = ref(false);
-    const resolving = ref(false); // locks the board during the mismatch flip-back delay
-    const matchResult = ref(null); // result-stage payload for the takeover: { win, pairs, reward, tier }
-
-    const matchedPairs = computed(() => tiles.value.filter(t => t.matched).length / 2);
-    const allMatched = computed(() => matchedPairs.value === TILE_ICONS.length);
-
-    const startGame = () => {
-      if (matchTokens.value <= 0) { toast('Out of match tokens. Earn more by closing deals in the CRM.', 'error'); return false; }
-      matchTokens.value--;
-      tiles.value = buildDeck();
-      flippedIds.value = [];
-      clicksLeft.value = MAX_CLICKS;
-      currentGameXp.value = 0;
-      resolving.value = false;
-      playing.value = true;
-      return true;
-    };
-
-    // Rules-page CTA inside the takeover: spend the token and only advance to the
-    // tile-board stage if a round actually started (mirrors the token-gating already
-    // enforced by startGame — no clicks left to play behind a token you don't have).
-    const beginTileRound = () => {
-      if (startGame()) gameStage.value = 'tiles';
-    };
-
-    const endRound = win => {
-      playing.value = false;
-      resolving.value = false;
-      const pairs = matchedPairs.value;
-      const tier = matchTierFor(pairs);
-      let reward;
-      if (win) {
-        const bonus = clicksLeft.value * 2; // speed bonus for clearing the board early
-        sessionXp.value += bonus;
-        reward = currentGameXp.value + bonus;
-        burstConfetti();
-        toast('Perfect board: all 8 pairs matched! +' + reward + ' XP', 'success');
-      } else {
-        reward = pairs * REWARD_PER_MATCH * 2; // budget ran out — every found pair banks at double rate
-        sessionXp.value += reward - currentGameXp.value;
-        toast(pairs > 0 ? 'Out of clicks. Banked ' + reward + ' XP for ' + pairs + ' pairs' : 'Out of clicks. No pairs matched this round', pairs > 0 ? 'success' : 'error');
-      }
-      if (tier.tier > 0) { demoCode.value = randomDemoCode(); if (tier.tier === 3) burstConfetti(); }
-      matchResult.value = { win, pairs, reward, tier };
-      gameStage.value = 'result';
-    };
-
-    const checkMatch = () => {
-      const [id1, id2] = flippedIds.value;
-      const t1 = tiles.value.find(t => t.id === id1);
-      const t2 = tiles.value.find(t => t.id === id2);
-
-      if (t1.icon === t2.icon) {
-        t1.matched = true;
-        t2.matched = true;
-        flippedIds.value = [];
-        resolving.value = false;
-        sessionXp.value += REWARD_PER_MATCH;
-        currentGameXp.value += REWARD_PER_MATCH;
-
-        if (allMatched.value) endRound(true);
-        else if (clicksLeft.value <= 0) endRound(false);
-      } else {
-        setTimeout(() => {
-          t1.flipped = false;
-          t2.flipped = false;
-          flippedIds.value = [];
-          resolving.value = false;
-          if (clicksLeft.value <= 0) endRound(false);
-        }, 1000);
-      }
-    };
-
-    const flipTile = tile => {
-      if (!playing.value || resolving.value || tile.matched || tile.flipped || clicksLeft.value <= 0) return;
-      tile.flipped = true;
-      clicksLeft.value--;
-      flippedIds.value.push(tile.id);
-
-      if (flippedIds.value.length === 2) {
-        resolving.value = true;
-        checkMatch();
-      } else if (clicksLeft.value <= 0) {
-        setTimeout(() => endRound(false), 500); // last click landed on a lone flip with no pair to check
-      }
-    };
-
-    // ── confetti ──
-    const confetti = ref([]);
-    let confettiSeq = 0;
-    const CONFETTI_EMOJI = ['🎉', '✨', '🪙'];
-    const burstConfetti = () => {
-      const pieces = [];
-      for (let i = 0; i < 24; i++) {
-        pieces.push({
-          id: ++confettiSeq,
-          emoji: CONFETTI_EMOJI[i % CONFETTI_EMOJI.length],
-          style: {
-            '--tx': ((Math.random() * 2 - 1) * 300).toFixed(0) + 'px',
-            '--ty': (Math.random() * -280 - 40).toFixed(0) + 'px',
-            '--rot': ((Math.random() * 2 - 1) * 540).toFixed(0) + 'deg',
-            '--sc': (0.7 + Math.random() * 0.9).toFixed(2),
-            fontSize: (14 + Math.random() * 14).toFixed(0) + 'px',
-            animationDelay: (Math.random() * 0.12).toFixed(2) + 's',
-          },
-        });
-      }
-      confetti.value = pieces;
-      setTimeout(() => { confetti.value = []; }, 1700);
-    };
-
-    // ── instant win: shared token pool (spin + scratch draw from the same pool,
-    // mirroring how the two mechanics were A/B-tested as alternative variants of one reward) ──
-    const instantTokens = ref(2);
-
-    // ── spin wheel ──
-    // Real campaign: spinDuration = 15000ms with d3.easeExpOut. 15s is a lot to ask of a
-    // portfolio visitor trying this once, so this demo shortens it to 5s — but keeps the
-    // same easing *character* (fast start, long decelerating tail into a decisive stop)
-    // via cubic-bezier(0.16,1,0.3,1), the standard CSS approximation of exponential
-    // ease-out (and the same curve this file already uses for the confetti burst).
-    const WHEEL_SPIN_MS = 5000;
-    const WHEEL_EASE = 'cubic-bezier(0.16,1,0.3,1)';
-    const wheelRotation = ref(0);
-    const wheelSpinning = ref(false);
-
-    // Faithful port of the real render: d3's `pie().value(() => 1)` draws every slice
-    // the SAME angular size regardless of probability — the weighting lives only in
-    // getWeightedRandomIndex() below, invisible on the wheel face. anglePerSlice is a
-    // straight 360 / count, same as the real file's `ps = 360 / data.length`.
-    const wheelSegments = computed(() => {
-      const cx = 150, cy = 150, r = 148;
-      const anglePerSlice = 360 / WHEEL_PRIZES.length;
-      return WHEEL_PRIZES.map((p, i) => {
-        const startAngle = i * anglePerSlice;
-        const endAngle = startAngle + anglePerSlice;
-        const midAngle = startAngle + anglePerSlice / 2;
-        return {
-          ...p,
-          path: arcPath(cx, cy, r, startAngle, endAngle),
-          midAngle,
-          narrow: anglePerSlice < 18,
-          labelPos: polarPoint(cx, cy, r * 0.62, midAngle),
-          textFill: p.id === 'w4' ? '#231A05' : '#F8FAFC',
-        };
-      });
-    });
-
-    const wheelStyle = computed(() => ({
-      transform: 'rotate(' + wheelRotation.value + 'deg)',
-      transition: wheelSpinning.value ? 'transform ' + WHEEL_SPIN_MS + 'ms ' + WHEEL_EASE : 'none',
-    }));
-
-    const spinWheel = () => {
-      if (instantTokens.value <= 0 || wheelSpinning.value) return;
-      instantTokens.value--;
-      wheelSpinning.value = true;
-
-      const pickedIndex = getWeightedRandomIndex(WHEEL_PRIZES);
-      const picked = wheelSegments.value[pickedIndex];
-
-      // Land the picked segment's mid-angle under the fixed top pointer: rotate at
-      // least a few extra full turns forward, then align so (midAngle + rotation) % 360 === 0.
-      // EXTRA_SPINS = 8 matches the real campaign's totalRotations = 2880deg (2880 / 360 = 8
-      // full turns) before the stop — same "how many times it visibly spins" feel.
-      const EXTRA_SPINS = 8;
-      const targetMod = (360 - picked.midAngle + 360) % 360;
-      const minRotation = wheelRotation.value + EXTRA_SPINS * 360;
-      const currentMod = ((minRotation % 360) + 360) % 360;
-      let delta = targetMod - currentMod;
-      if (delta < 0) delta += 360;
-      wheelRotation.value = minRotation + delta;
-
-      setTimeout(() => {
-        wheelSpinning.value = false;
-        demoCode.value = randomDemoCode();
-        instantResult.value = { mechanic: 'wheel', prize: picked, isGrand: picked.id === 'w4' };
-        gameStage.value = 'result';
-        if (picked.id === 'w4') burstConfetti();
-        toast('The wheel landed on ' + picked.label + '!', 'success');
-        // Production build: the real campaign's spin() -> initializeReward() also called
-        // out to a Google Apps Script endpoint to fetch + mark-as-used a real reward code,
-        // and pushed a "Spin Wheel Played" event to CleverTap/Braze here. This public demo
-        // deliberately makes neither call — no live backend, no analytics SDK.
-      }, WHEEL_SPIN_MS + 150);
-    };
-
-    // ── scratch card ──
-    const scratchCanvasEl = ref(null);
-    let scratchCtx = null;
-    const scratchReward = ref(null);
-    const scratchActive = ref(false);
-    const scratchRevealed = ref(false);
-    const scratchProgress = ref(0);
-    let scratchPointerDown = false;
-    let scratchCheckCounter = 0;
-
-    const sizeScratchCanvas = () => {
-      const canvas = scratchCanvasEl.value;
-      if (!canvas) return;
-      const rect = canvas.getBoundingClientRect();
-      canvas.width = rect.width;
-      canvas.height = rect.height;
-      scratchCtx = canvas.getContext('2d');
-    };
-
-    const drawScratchCover = () => {
-      const canvas = scratchCanvasEl.value;
-      if (!canvas || !scratchCtx) return;
-      const ctx = scratchCtx;
-      const w = canvas.width, h = canvas.height;
-      if (!w || !h) return;
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.clearRect(0, 0, w, h);
-      const grad = ctx.createLinearGradient(0, 0, w, h);
-      grad.addColorStop(0, '#2C3650');
-      grad.addColorStop(1, '#181F30');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = 'rgba(245,183,47,0.10)';
-      ctx.lineWidth = 2;
-      for (let x = -h; x < w; x += 16) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x + h, h);
-        ctx.stroke();
-      }
-      ctx.fillStyle = '#F5B72F';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.font = '700 18px "Chakra Petch", sans-serif';
-      ctx.fillText('SCRATCH HERE', w / 2, h / 2 - 10);
-      ctx.font = '12px Inter, sans-serif';
-      ctx.fillStyle = 'rgba(255,255,255,0.6)';
-      ctx.fillText('drag to reveal your prize', w / 2, h / 2 + 14);
-      ctx.globalCompositeOperation = 'destination-out'; // subsequent strokes erase the cover
-    };
-
-    // Re-draws a fresh cover if the canvas was hidden (0×0) the last time we tried to
-    // size it — covers switching sub-tabs / leaving-and-returning to this view mid-scratch.
-    const ensureScratchCanvasReady = () => {
-      const canvas = scratchCanvasEl.value;
-      if (!canvas || !scratchActive.value || scratchRevealed.value) return;
-      if (canvas.width === 0 || canvas.height === 0) {
-        nextTick(() => { sizeScratchCanvas(); drawScratchCover(); scratchProgress.value = 0; });
-      }
-    };
-
-    const newScratchCard = () => {
-      if (instantTokens.value <= 0 || (scratchActive.value && !scratchRevealed.value)) return;
-      instantTokens.value--;
-      const idx = getWeightedRandomIndex(SCRATCH_PRIZES);
-      scratchReward.value = SCRATCH_PRIZES[idx];
-      scratchActive.value = true;
-      scratchRevealed.value = false;
-      scratchProgress.value = 0;
-      nextTick(() => {
-        sizeScratchCanvas();
-        drawScratchCover();
-      });
-    };
-
-    const scratchPointFromEvent = e => {
-      const canvas = scratchCanvasEl.value;
-      const rect = canvas.getBoundingClientRect();
-      const scaleX = canvas.width / rect.width;
-      const scaleY = canvas.height / rect.height;
-      return { x: (e.clientX - rect.left) * scaleX, y: (e.clientY - rect.top) * scaleY };
-    };
-
-    // Literal port of the real campaign's handleMove(): stamp one destination-out
-    // circle at the current pointer position — ctx.beginPath(); ctx.arc(x, y, radius,
-    // 0, Math.PI*2); ctx.fill() — nothing more. The real file never interpolated a
-    // stroke between samples either, so a very fast drag can leave small gaps in both;
-    // that's a faithful quirk carried over, not a bug introduced here.
-    const eraseAt = point => {
-      const ctx = scratchCtx;
-      if (!ctx) return;
-      ctx.beginPath();
-      ctx.arc(point.x, point.y, SCRATCH_BRUSH / 2, 0, Math.PI * 2);
-      ctx.fill();
-    };
-
-    // Coverage heuristic: sample a small grid across the canvas and check each point's
-    // alpha (post destination-out erases go transparent) rather than scanning every pixel.
-    const measureScratchedPercent = () => {
-      const canvas = scratchCanvasEl.value;
-      if (!canvas || !scratchCtx || !canvas.width || !canvas.height) return 0;
-      const GRID = 14;
-      const { width, height } = canvas;
-      const data = scratchCtx.getImageData(0, 0, width, height).data;
-      let scratched = 0;
-      for (let gy = 0; gy < GRID; gy++) {
-        for (let gx = 0; gx < GRID; gx++) {
-          const px = Math.min(width - 1, Math.floor((gx + 0.5) / GRID * width));
-          const py = Math.min(height - 1, Math.floor((gy + 0.5) / GRID * height));
-          const alpha = data[(py * width + px) * 4 + 3];
-          if (alpha < 40) scratched++;
-        }
-      }
-      return (scratched / (GRID * GRID)) * 100;
-    };
-
-    const revealScratchCard = () => {
-      const canvas = scratchCanvasEl.value;
-      if (scratchCtx && canvas) scratchCtx.clearRect(0, 0, canvas.width, canvas.height);
-      scratchRevealed.value = true;
-      scratchProgress.value = 100;
-      demoCode.value = randomDemoCode();
-      instantResult.value = { mechanic: 'scratch', prize: scratchReward.value, isGrand: scratchReward.value.id === 's3' };
-      gameStage.value = 'result';
-      if (scratchReward.value.id === 's3') burstConfetti();
-      toast('Card revealed: ' + scratchReward.value.label + '!', 'success');
-      // Production build: the real campaign's initializeReward() also fetched + marked
-      // a real reward code via a Google Apps Script endpoint at this point, and pushed a
-      // "Scratch Card Played" event to CleverTap/Braze. This demo deliberately does
-      // neither — no live backend call, no analytics SDK call.
-    };
-
-    // Real campaign wiring: mousedown/touchstart only arm `isScratching` — they don't
-    // erase anything by themselves. All erasing happens in mousemove/touchmove. Pointer
-    // events replace that separate mouse+touch listener pair here (one handler covers
-    // both input types via the browser's unified Pointer Events API), but the underlying
-    // arm → erase-on-move → disarm-and-check sequence is the same.
-    const onScratchStart = e => {
-      if (!scratchActive.value || scratchRevealed.value) return;
-      scratchPointerDown = true;
-    };
-
-    const onScratchMove = e => {
-      if (!scratchPointerDown || !scratchActive.value || scratchRevealed.value) return;
-      eraseAt(scratchPointFromEvent(e));
-
-      scratchCheckCounter++;
-      if (scratchCheckCounter % 4 === 0) {
-        scratchProgress.value = measureScratchedPercent();
-        if (scratchProgress.value >= SCRATCH_THRESHOLD) revealScratchCard();
-      }
-    };
-
-    const onScratchEnd = () => {
-      scratchPointerDown = false;
-      if (!scratchActive.value || scratchRevealed.value) return;
-      scratchProgress.value = measureScratchedPercent();
-      if (scratchProgress.value >= SCRATCH_THRESHOLD) revealScratchCard();
-    };
-
-    // Scratch canvas lives inside the takeover's 'play' stage now — the <canvas> element
-    // mounts fresh each time that stage becomes active, so re-arm it (and redraw the
-    // cover if a card was already mid-scratch) whenever we land back on that stage.
-    watch(gameStage, stage => { if (stage === 'play' && activeGame.value === 'scratch') nextTick(ensureScratchCanvasReady); });
-
-    onMounted(() => {
-      window.addEventListener('keydown', e => {
-        if (e.key === 'Escape' && activeGame.value) closeGame();
-      });
-    });
-
-    return {
-      games, tokensFor, toasts,
-      GAME_META, activeGame, gameStage, promoCardStyle, openGame, closeGame, nowClock,
-      demoCode, copyDemoCode, matchResult, instantResult,
-      tileIcons, maxClicks, tiles, matchTokens, matchedPairs,
-      playing, resolving, clicksLeft, flipTile, beginTileRound, confetti,
-      instantTokens,
-      WHEEL_PRIZES, wheelSegments, wheelStyle, wheelSpinning, spinWheel,
-      SCRATCH_PRIZES, SCRATCH_THRESHOLD, scratchCanvasEl, scratchReward, scratchActive, scratchRevealed,
-      scratchProgress, newScratchCard, onScratchStart, onScratchMove, onScratchEnd,
-    };
+const BaoGame = {
+  extends: base, template: '#t-bao',
+  data: () => ({ s: 'pick', packet: null, code: '', deal: [] }),
+  created() {
+    /* Each packet's prize is fixed when the packets are dealt. */
+    this.deal = Array.from({ length: 8 }, (_, i) => ({ amount: PACKETS[weighted(PACKETS)].amount, wish: WISHES[i % WISHES.length] }));
   },
-});
+  methods: {
+    open(i) {
+      if (this.s !== 'pick') return;
+      this.packet = this.deal[i];
+      this.slot = i + 1;
+      this.s = 'opening';
+      this.later(() => this.show(), reduced() ? 200 : 1600);
+    },
+    show() {
+      this.s = 'card';
+      this.later(() => {
+        const code = this.issue();
+        if (!code) this.s = 'out'; else this.code = code;
+        this.$emit('finish', record({ game: 'Pick your bao', event: 'Red Packet Opened', code, amount: this.packet.amount, soldOut: !code,
+          props: [['packet_picked', this.slot + ' of 8'], ['prize', '$' + this.packet.amount], ['campaign', 'lunar new year']] }));
+        this.$nextTick(() => this.$root.settleFocus());
+      }, reduced() ? 300 : 1400);
+    },
+    reveal(e) {
+      if (e.target.matches(':focus-visible')) requestAnimationFrame(() => e.target.scrollIntoView({ inline: 'center', block: 'nearest' }));
+    },
+    rest(e) { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.scrollLeft = 0; }
+  }
+};
 
-app.mount('#app');
+const NyonyaGame = {
+  extends: base, template: '#t-nyonya',
+  data: () => ({ s: 'cover', q: 0, picks: [], dish: null, quiz: QUIZ, letters: ['A', 'B', 'C', 'D'] }),
+  methods: {
+    answer(letter) {
+      this.picks.push(letter);
+      if (this.q < 2) { this.q++; this.$nextTick(() => this.$root.settleFocus()); return; }
+      /* The most frequent letter wins. Three different letters give the mixed result. */
+      const top = this.picks.find((l) => this.picks.filter((x) => x === l).length > 1) || 'X';
+      this.dish = DISHES[top];
+      this.s = 'result';
+      const name = this.dish.a + (this.dish.b === 'iah' ? '' : ' ') + this.dish.b;
+      this.$emit('finish', record({ game: 'Which Nyonya dish are you', event: 'Dish Quiz Completed', type: 'quiz result',
+        props: [['result', name], ['answers', this.picks.join(', ')], ['tie', top === 'X' ? 'yes' : 'no']],
+        next: ['Now: result shown, with Nyonya deals one tap away.', 'Then: push that names the dish.', 'Then: email with matching restaurants, within 1 hour.'],
+        push: ['You are ' + name, 'Nyonya tables near you are up to 50% off today.'],
+        mail: ['Your dish: ' + name, 'You are ' + name + ', ' + this.dish.tag + '. Here are tables that serve it.'] }));
+    }
+  }
+};
+
+const DateGame = {
+  extends: base, template: '#t-date',
+  data: () => ({ s: 'ready', who: '', value: '', food: '', code: '', copied: false, icons: ICONS }),
+  computed: {
+    step() { return DATE_STEPS[this.s === 'food' ? this.who.toLowerCase() : this.s] || null; },
+    matches() {
+      const list = DATE_MATCHES[this.who + ' ' + this.food] || [];
+      return this.value === 'Quantity' ? [list[2], list[0], list[1]] : list;
+    }
+  },
+  methods: {
+    choose(v) {
+      if (this.s === 'ready') this.s = 'who';
+      else if (this.s === 'who') { this.who = v; this.s = 'value'; }
+      else if (this.s === 'value') { this.value = v; this.s = 'food'; }
+      else this.finishQuiz(v);
+    },
+    finishQuiz(v) {
+      this.food = v;
+      this.s = 'match';
+      this.later(() => {
+        const code = this.issue();
+        if (!code) this.s = 'out'; else this.code = code;
+        this.$emit('finish', record({ game: 'Pick your ideal date', event: 'Date Quiz Completed', code, amount: 5, soldOut: !code,
+          props: [['date_type', this.who], ['values', this.value], ['food_type', this.food]] }));
+        this.$nextTick(() => this.$root.settleFocus());
+      }, reduced() ? 300 : 1600);
+    },
+    copy() {
+      this.$emit('copy', this.code);
+      this.copied = true;
+      this.later(() => { this.copied = false; }, 2000);
+    }
+  }
+};
+
+const WheelGame = {
+  extends: base, template: '#t-wheel',
+  data: () => ({ s: 'cover', angle: 0, duration: 0, prize: null, code: '', slices: WHEEL }),
+  computed: {
+    dates() {
+      const end = new Date(Date.now() + 4 * 864e5);
+      const f = (d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+      return f(new Date()) + ' to ' + f(end);
+    }
+  },
+  methods: {
+    spin() {
+      if (this.s !== 'wheel') return;
+      const i = weighted(WHEEL);
+      this.prize = WHEEL[i];
+      this.index = i;
+      this.s = 'spinning';
+      this.duration = reduced() ? 0 : 4200;
+      /* Slice i sits at i * 72 degrees from the top. The pointer is at 90. */
+      const jitter = (Math.random() - .5) * 50;
+      this.angle = 360 * 6 + 90 - i * 72 + jitter;
+      this.later(() => this.land(), this.duration + (reduced() ? 60 : 600));
+    },
+    land() {
+      this.s = 'won';
+      this.later(() => {
+        const code = this.issue();
+        if (!code) this.s = 'out'; else this.code = code;
+        this.$emit('finish', record({ game: 'Wheel of feasts', event: 'Wheel Spun', code, amount: this.prize.amount, soldOut: !code,
+          props: [['slice', (this.index + 1) + ' of 5'], ['prize', '$' + this.prize.amount], ['spins_left', 0]] }));
+        this.$nextTick(() => this.$root.settleFocus());
+      }, reduced() ? 100 : 1300);
+    }
+  }
+};
+
+const ScratchGame = {
+  extends: base, template: '#t-scratch',
+  data: () => ({ s: 'cover', revealed: false, prize: 0, code: '', tickets: [[5, 228, 8, 14], [10, 20, 164, -16], [20, 196, 182, 8]] }),
+  created() { this.strokes = []; this.drawn = false; this.onResize = () => this.paint(); addEventListener('resize', this.onResize); },
+  beforeUnmount() { removeEventListener('resize', this.onResize); },
+  watch: { s(v) { if (v === 'card') this.$nextTick(() => this.paint()); } },
+  methods: {
+    enter() {
+      if (!this.drawn) { this.prize = SCRATCH[weighted(SCRATCH)].amount; this.drawn = true; }
+      this.s = 'card';
+    },
+    /* Silver foil at device resolution. Earlier strokes are replayed after a resize. */
+    paint() {
+      const c = this.$refs.foil;
+      if (!c || this.revealed) return;
+      const box = c.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      c.width = Math.round(box.width * dpr);
+      c.height = Math.round(box.height * dpr);
+      const g = c.getContext('2d', { willReadFrequently: true });
+      const k = c.width / 240;
+      g.setTransform(k, 0, 0, k, 0, 0);
+      const shine = g.createLinearGradient(0, 0, 240, 180);
+      ['#9ea4aa', '#e8ebee', '#a9afb5', '#d6dade', '#9298a0'].forEach((col, i) => shine.addColorStop(i / 4, col));
+      g.fillStyle = shine;
+      g.fillRect(0, 0, 240, 180);
+      for (let i = 0; i < 700; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,.5)' : 'rgba(90,96,104,.3)'; g.fillRect((i * 97.3) % 240, (i * 53.9) % 180, 1.2, 1.2); }
+      g.save();
+      g.translate(120, 90); g.rotate(-.2);
+      g.textAlign = 'center'; g.fillStyle = '#fff'; g.strokeStyle = '#5b626a'; g.lineWidth = 4; g.lineJoin = 'round';
+      g.font = "900 46px 'Barlow Condensed', sans-serif";
+      ['SCRATCH', 'HERE'].forEach((t, i) => { g.strokeText(t, 0, -4 + i * 46); g.fillText(t, 0, -4 + i * 46); });
+      g.restore();
+      this.strokes.forEach((s) => this.erase(s[0], s[1]));
+    },
+    erase(from, to) {
+      const g = this.$refs.foil.getContext('2d');
+      g.globalCompositeOperation = 'destination-out';
+      g.lineWidth = 34; g.lineCap = 'round'; g.strokeStyle = '#000';
+      g.beginPath(); g.moveTo(from[0], from[1]); g.lineTo(to[0] + .1, to[1]); g.stroke();
+      g.globalCompositeOperation = 'source-over';
+    },
+    point(e) {
+      const b = this.$refs.foil.getBoundingClientRect();
+      return [(e.clientX - b.left) * 240 / b.width, (e.clientY - b.top) * 180 / b.height];
+    },
+    down(e) {
+      this.last = this.point(e);
+      e.target.setPointerCapture(e.pointerId);
+      this.move(e);
+    },
+    move(e) {
+      if (!this.last) return;
+      const p = this.point(e);
+      this.strokes.push([this.last, p]);
+      this.erase(this.last, p);
+      this.last = p;
+      if (this.cleared() >= .55) this.reveal();
+    },
+    up() { this.last = null; },
+    cleared() {
+      const c = this.$refs.foil;
+      const data = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      const step = 4 * 37;
+      let open = 0, total = 0;
+      for (let i = 3; i < data.length; i += step) { total++; if (data[i] < 40) open++; }
+      return open / total;
+    },
+    reveal() {
+      if (this.revealed) return;
+      this.last = null;
+      this.code = this.prize ? this.issue() : '';
+      const out = this.prize && !this.code;
+      this.revealed = true;
+      if (out) this.later(() => { this.s = 'out'; }, 300);
+      this.$emit('finish', record({ game: 'Ready, set, scratch', event: 'Card Scratched', code: this.code, amount: this.prize, soldOut: out,
+        props: [['prize', this.prize ? '$' + this.prize : 'try again'], ['plays_today', '1 of 1']] }));
+      this.$nextTick(() => this.$root.settleFocus());
+    }
+  }
+};
+
+/* ---------- page ---------- */
+const fresh = () => ({ game: 'meal', open: true, round: 1, outcome: null, preview: 'push', soldOut: false, nyonyaList: false, toast: '', finishedOnce: false });
+
+const App = {
+  template: '#t-app',
+  data: () => ({ ...fresh(), games: GAMES, scale: 1, box: { w: 390, h: 800 } }),
+  computed: {
+    current() { return GAMES.find((g) => g.id === this.game); },
+    places() { return this.nyonyaList ? NYONYA_PLACES : PLACES; }
+  },
+  mounted() {
+    this.fitPhone();
+    addEventListener('resize', this.fitPhone);
+    Demo.init({ steps: this.guide(), onReset: this.reset });
+  },
+  methods: {
+    guide() {
+      const q = (s) => document.querySelector(s);
+      return [
+        { id: 'pick', text: 'Pick a game from the list', target: '.game[aria-pressed="true"]' },
+        { id: 'finish', text: 'Play one round to the end', target: () => q('.pop [data-primary]') || q('[data-replay]'), show: () => { if (!this.open) this.reopen(); } },
+        { id: 'copy', text: 'Copy the reward code', target: () => q('.pop [data-copy]') || q('.pop [data-primary]') || q('[data-replay]'),
+          show: () => { if (!q('.pop [data-copy]') && (!this.open || this.game !== 'bao' || this.outcome)) this.start('bao'); } },
+        { id: 'read', text: 'Read what the app sends back', target: () => q('.seg button') || this.$refs.sends },
+        { id: 'another', text: 'Try another game', target: () => q('.game[aria-pressed="false"]') }
+      ];
+    },
+    reset() {
+      Object.assign(this, fresh(), { round: this.round + 1 });
+      this.$refs.layout.scrollTop = 0;
+      this.$refs.sends.scrollTop = 0;
+      this.$nextTick(() => this.showChosen());
+      clearTimeout(this.toastTimer);
+    },
+    fitPhone() {
+      const small = innerWidth <= 760;
+      this.box = small ? { w: 372, h: 700 } : { w: 390, h: 800 };
+      const st = this.$refs.stage;
+      /* On a phone the whole popup should sit in the first view, without shrinking its text too far. */
+      const room = this.$refs.layout.clientHeight - this.$refs.layout.querySelector('.picker').offsetHeight;
+      this.scale = small ? Math.min(innerWidth / 372, Math.max(room / 700, .93)) : Math.min((st.clientHeight - 36) / 800, (st.clientWidth - 40) / 390, 1.15);
+    },
+    start(id) {
+      this.game = id;
+      this.open = true;
+      this.outcome = null;
+      this.nyonyaList = false;
+      this.round++;
+      this.$refs.sends.scrollTop = 0;
+      this.$nextTick(() => this.showChosen());
+    },
+    /* Keep the chosen campaign visible in the phone's sideways list. */
+    showChosen() {
+      const row = document.querySelector('.games');
+      const chip = row.querySelector('[data-game="' + this.game + '"]').getBoundingClientRect();
+      const box = row.getBoundingClientRect();
+      if (chip.left < box.left) row.scrollLeft += chip.left - box.left - 12;
+      else if (chip.right > box.right) row.scrollLeft += chip.right - box.right + 12;
+    },
+    pick(id) {
+      if (this.finishedOnce && id !== this.game) Demo.done('another');
+      this.start(id);
+      Demo.done('pick');
+    },
+    reopen() {
+      this.start(this.game);
+      this.$nextTick(() => this.settleFocus(true));
+    },
+    close() {
+      this.open = false;
+      this.$nextTick(() => { const b = document.querySelector('[data-replay]'); if (b) b.focus({ preventScroll: true }); });
+    },
+    explore() {
+      this.nyonyaList = true;
+      this.close();
+    },
+    /* Keep keyboard users inside the game when the button they pressed goes away. */
+    settleFocus(force) {
+      this.$nextTick(() => {
+        const pop = this.$refs.pop;
+        if (!pop) return;
+        const at = document.activeElement;
+        if (!force && at !== document.body && !pop.contains(at)) return;
+        if (!force && pop.contains(at) && !at.classList.contains('scr') && !at.disabled) return;
+        const next = pop.querySelector('[data-primary]:not([disabled])') || pop.querySelector('.scr');
+        if (next) next.focus({ preventScroll: true });
+      });
+    },
+    issue() {
+      if (this.soldOut) return '';
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      return 'TD-' + Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+    },
+    finish(outcome) {
+      this.outcome = outcome;
+      this.preview = 'push';
+      this.finishedOnce = true;
+      Demo.done('finish');
+    },
+    readPanel(e) {
+      if (this.outcome && !(e.type === 'keyup' && e.key === 'Tab' && !e.target.closest('.seg'))) Demo.done('read');
+    },
+    async copyCode(code) {
+      let ok = true;
+      try { await navigator.clipboard.writeText(code); } catch (err) { ok = this.copyFallback(code); }
+      this.say(ok ? 'Code ' + code + ' copied' : 'Copy is blocked here. Your code is ' + code);
+      Demo.done('copy');
+    },
+    copyFallback(text) {
+      const at = document.activeElement;
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      const ok = document.execCommand('copy');
+      area.remove();
+      if (at) at.focus({ preventScroll: true });
+      return ok;
+    },
+    say(text) {
+      clearTimeout(this.toastTimer);
+      this.toast = text;
+      this.toastTimer = setTimeout(() => { this.toast = ''; }, 2600);
+    }
+  }
+};
+
+const app = createApp(App);
+app.component('sold-out', { template: '#t-soldout', emits: ['close'] });
+app.component('meal-game', MealGame).component('bao-game', BaoGame).component('nyonya-game', NyonyaGame)
+  .component('date-game', DateGame).component('wheel-game', WheelGame).component('scratch-game', ScratchGame);
+const vm = app.mount('#app');
 </script>
 </body>
 </html>
