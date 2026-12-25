@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pop-up games: eleven mini games for in-app messages</title>
+<meta name="description" content="Eleven short games that open as a pop-up inside an app, from fishing to a claw machine. Each one shows the event it sends back to CRM.">
+<link rel="icon" href="./assets/img/popup-jar.webp" type="image/webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800&family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root { --bg: #f4faf1; --surface: #fdfffc; --ink: #0b2818; --ink-2: #3f5a49; --rule: #d5e6d3; --accent: #0c6a3b; --tint: #e3f1df; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html { background: var(--bg); color: var(--ink); font: 500 15px/1.5 Onest, "Noto Sans Thai", system-ui, sans-serif; }
+button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+h1 { font-size: 25px; line-height: 1.25; font-weight: 800; letter-spacing: -.02em; }
+h2 { font-size: 16px; line-height: 1.35; font-weight: 700; }
+:lang(th) h1 { letter-spacing: 0; line-height: 1.35; }
+.page { display: grid; grid-template-columns: 316px minmax(0, 1fr) 356px; height: 100dvh; min-height: 640px; }
+.side { overflow-y: auto; padding: 20px 22px 28px; }
+.top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 26px; }
+.home { color: var(--accent); font-weight: 700; text-decoration: none; padding: 10px 0; }
+.home:hover { text-decoration: underline; text-underline-offset: 3px; }
+.seg { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; padding: 3px; border-radius: 14px; background: var(--tint); }
+.seg button { min-height: 38px; min-width: 44px; padding: 0 10px; border: 0; border-radius: 11px; background: none; font-weight: 600; font-size: 14px; white-space: nowrap; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.lead { margin-top: 6px; color: var(--ink-2); }
+.games { margin: 20px 0 22px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 6px; }
+.game { display: block; min-width: 0; padding: 0 0 6px; border: 0; border-radius: 18px; background: none; text-align: center; scroll-snap-align: center; }
+.game i { display: block; height: 72px; border-radius: 18px; background: var(--c); overflow: hidden; }
+.game img { display: block; width: 100%; height: 100%; object-fit: contain; padding: 6px; transition: transform .3s cubic-bezier(.3, 1.6, .5, 1); }
+.game:hover img { transform: scale(1.09); }
+.game b { display: block; margin-top: 5px; padding: 0 2px; font-size: 13px; font-weight: 700; line-height: 1.3; }
+.game[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.options h2 { margin-bottom: 8px; }
+.options .seg { display: grid; }
+.check { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 12px; font-weight: 600; cursor: pointer; }
+.check input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+
+.middle { display: grid; place-items: center; min-width: 0; background: var(--tint); }
+.phone { position: relative; width: 390px; height: min(100dvh - 48px, 790px); min-height: 592px; border-radius: 46px; background: var(--surface); overflow: hidden; box-shadow: 0 0 0 9px #10251a, 0 26px 50px rgba(12, 74, 41, .24); }
+.phone iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; color-scheme: light; background: transparent; }
+.app { position: absolute; inset: 0; padding: 20px 18px; overflow: hidden; background: #fbfdf8; }
+.bar { display: flex; justify-content: space-between; align-items: center; }
+.logo { font-size: 25px; font-weight: 800; letter-spacing: -.04em; color: var(--accent); }
+.points { font-weight: 700; font-size: 14px; }
+.banner { position: relative; margin: 14px 0 20px; height: 168px; border-radius: 22px; background: #27a562; color: #fff; padding: 20px; overflow: hidden; }
+.banner b { display: block; width: 175px; font-size: 22px; line-height: 1.28; font-weight: 800; }
+.banner img { position: absolute; height: auto; right: -8px; bottom: -12px; width: 176px; }
+.menu { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+.item i { display: grid; place-items: center; height: 118px; border-radius: 18px; background: var(--c); }
+.item img { width: 88px; height: auto; }
+.item b { display: block; margin-top: 8px; font-size: 14.5px; line-height: 1.35; }
+.item span { font-size: 14px; color: var(--ink-2); }
+.saved { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 18px; padding: 12px 16px; border-radius: 16px; background: #ffe46f; font-weight: 700; }
+.saved small { display: block; font-weight: 600; }
+.replay { width: 100%; min-height: 52px; margin-top: 18px; border: 0; border-radius: 26px; background: var(--accent); color: #fff; font-weight: 700; font-size: 16px; }
+
+.crm h2 + p { color: var(--ink-2); margin-top: 2px; }
+.crm .name { font-size: 21px; font-weight: 800; }
+.crm section + section { margin-top: 20px; }
+.log { list-style: none; padding: 0; margin-top: 10px; display: grid; gap: 10px; }
+.log li { border-radius: 14px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--rule); padding: 11px 14px; }
+.log li.main { background: #0f3d26; color: #f0faec; box-shadow: none; }
+.log code { font: 700 14px/1.45 Onest, sans-serif; overflow-wrap: anywhere; }
+.log dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 14px; margin-top: 6px; font-size: 13.5px; }
+.log dt { opacity: .8; } .log dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; text-align: right; }
+.log p { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, .22); font-size: 13.5px; }
+.empty { color: var(--ink-2); }
+.note { font-size: 13.5px; color: var(--ink-2); }
+
+@media (max-width: 1080px) {
+  .page { grid-template-columns: minmax(0, 1fr); height: auto; min-height: 0; }
+  .side { overflow: visible; padding: 4px 14px 24px; }
+  .top { margin-bottom: 2px; }
+  h1, .lead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .games { display: flex; gap: 6px; margin: 4px -14px 0; padding: 0 14px 4px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+  .game { flex: 0 0 auto; min-width: 82px; padding-bottom: 4px; border-radius: 14px; } .game i { height: 48px; border-radius: 14px; } .game img { padding: 3px; } .game b { margin-top: 2px; font-size: 12.5px; padding: 0 7px; white-space: nowrap; }
+  .pick { padding-bottom: 8px; }
+  .middle { padding: 10px 0 12px; }
+  .phone { width: min(100% - 16px, 390px); height: calc(100dvh - 156px); max-height: 740px; min-height: 480px; scroll-margin: 10px; border-radius: 30px; box-shadow: 0 0 0 2px #10251a; }
+  .options { padding: 18px 16px 4px; max-width: 560px; width: 100%; margin: 0 auto; }
+  .crm { max-width: 560px; width: 100%; margin: 0 auto; }
+}
+@media (min-width: 1081px) { .page { grid-template-areas: "pick middle crm" "options middle crm"; grid-template-rows: auto 1fr; } .pick { grid-area: pick; padding-bottom: 0; } .options { grid-area: options; padding: 0 22px 24px; } .middle { grid-area: middle; } .crm { grid-area: crm; padding-top: 30px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main class="page">
+  <div class="side pick">
+    <div class="top"><a class="home" href="./index.html" data-t="home"></a>
+      <div class="seg" role="group" aria-label="Language"><button type="button" data-lang="th" lang="th">ไทย</button><button type="button" data-lang="en" lang="en">EN</button></div></div>
+    <h1 data-t="title"></h1><p class="lead" data-t="lead"></p>
+    <div class="games">
+      <button class="game" type="button" data-game="fish" style="--c:#52cbbb"><i><img src="./assets/img/popup-fish.webp" alt="" width="200" height="200"></i><b></b></button>
+      <button class="game" type="button" data-game="claw" style="--c:#d3ec6a"><i><img src="./assets/img/popup-claw.webp" alt="" width="200" height="200"></i><b></b></button>
+      <button class="game" type="button" data-game="mole" style="--c:#a9e070"><i><img src="./assets/img/popup-mole.webp" alt="" width="200" height="200"></i><b></b></button>
+      <button class="game" type="button" data-game="egg" style="--c:#ff9b80"><i><img src="./assets/img/popup-egg.webp" alt="" width="200" height="200"></i><b></b></button>
+      <button class="game" type="button" data-game="bird" style="--c:#c3ede2"><i><img src="./assets/img/popup-bird.webp" alt="" width="200" height="200"></i><b></b></button>
+      <button class="game" type="button" data-game="bush" style="--c:#fdeeb0"><i><img src="./assets/img/popup-bush.webp" alt="" width="200" height="200"></i><b></b></button>
+      <button class="game" type="button" data-game="toss" style="--c:#ffc2ae"><i><img src="./assets/img/popup-toss.webp" alt="" width="200" height="200"></i><b></b></button>
+      <button class="game" type="button" data-game="trail" style="--c:#2fa866"><i><img src="./assets/img/popup-trail.webp" alt="" width="200" height="200"></i><b></b></button>
+      <button class="game" type="button" data-game="jar" style="--c:#ffd52e"><i><img src="./assets/img/popup-jar.webp" alt="" width="200" height="200"></i><b></b></button>
+      <button class="game" type="button" data-game="plant" style="--c:#b3ecc4"><i><img src="./assets/img/popup-plant.webp" alt="" width="200" height="200"></i><b></b></button>
+      <button class="game" type="button" data-game="cake" style="--c:#0f6b3d"><i><img src="./assets/img/popup-cake.webp" alt="" width="200" height="200"></i><b></b></button>
+    </div>
+  </div>
+  <div class="middle">
+    <div class="phone" role="region" aria-label="Podlet, sample app">
+      <div class="app">
+        <div class="bar"><span class="logo">podlet</span><span class="points" data-t="points"></span></div>
+        <div class="banner"><b data-t="banner"></b><img src="./assets/img/popup-jar.webp" alt="" width="200" height="200"></div>
+        <h2 data-t="menu"></h2>
+        <div class="menu"><div class="item" style="--c:#ffe9a0"><i><img src="./assets/img/popup-mango.webp" alt="" width="210" height="218"></i><b data-t="item1"></b><span>฿65</span></div><div class="item" style="--c:#ffd6cc"><i><img src="./assets/img/popup-strawberry.webp" alt="" width="210" height="218"></i><b data-t="item2"></b><span>฿75</span></div></div>
+        <div class="saved" hidden><span><small data-t="saved"></small><span class="label"></span></span></div>
+        <button class="replay" type="button" data-t="replay"></button>
+      </div>
+    </div>
+  </div>
+  <div class="options">
+    <h2 data-t="format"></h2>
+    <div class="seg" role="group" aria-label="Pop-up size"><button type="button" data-format="modal" data-t="modal"></button><button type="button" data-format="sheet" data-t="sheet"></button><button type="button" data-format="full" data-t="full"></button></div>
+    <label class="check"><input type="checkbox" id="gone"><span data-t="gone"></span></label>
+  </div>
+  <div class="side crm">
+    <section><h2 class="name"></h2><p class="why"></p></section>
+    <section><h2 data-t="when"></h2><p class="when"></p></section>
+    <section><h2 data-t="use"></h2><p class="use"></p></section>
+    <section><h2 data-t="log"></h2><p class="empty" data-t="empty"></p><ol class="log" aria-live="polite"></ol></section>
+    <section><p class="note" data-t="note"></p></section>
+  </div>
+</main>
+<script>
+'use strict';
+const TEXT = {
+  th: {
+    home: 'เดโมทั้งหมด', title: '11 เกมป๊อปอัปในแอป', lead: 'เล่นจบใน 5 ถึง 20 วินาที แล้วส่งคำตอบกลับไปที่ CRM', points: '240 แต้ม', banner: 'ขนมผลไม้ เลือกเองทั้งโหล', menu: 'ขายดีสัปดาห์นี้', item1: 'กัมมี่มะม่วง', item2: 'กัมมี่สตรอว์เบอร์รี',
+    saved: 'รางวัลของคุณ (ตัวอย่าง)', replay: 'เปิดป๊อปอัปอีกครั้ง', format: 'รูปแบบป๊อปอัป', modal: 'กลางจอ', sheet: 'เลื่อนขึ้น', full: 'เต็มจอ', gone: 'ลองกรณีรางวัลหมด',
+    when: 'ส่งตอนไหน', use: 'เอาคำตอบไปทำอะไร', log: 'event ที่ส่งกลับ', empty: 'เล่นเกมก่อน แล้ว event จะขึ้นที่นี่', profile: 'บันทึกในโปรไฟล์', note: 'Podlet เป็นแบรนด์สมมติ รางวัลและข้อมูลเป็นตัวอย่าง เกมยังไม่ได้ทดสอบใน Braze',
+    games: {
+      fish: ['ตกปลา', 'แจกแต้มเล็ก ๆ ให้เข้าแอปบ่อยขึ้น', 'วันละครั้ง ช่วงเช้า ให้คนที่ยังไม่เปิดแอปวันนี้', 'เติมแต้ม แล้วเตือนเมื่อใกล้แลกของฟรีได้'],
+      claw: ['ตู้คีบ', 'เปิดตัวตัวละครใหม่ และดูว่าใครอยากได้ตัวไหน', '3 วันก่อนวันวางขาย ให้คนที่เคยซื้อของสะสม', 'แจ้งเตือนวันวางขายด้วยตัวที่ลูกค้าคีบได้'],
+      mole: ['ตีตัวตุ่น', 'เติมยอดช่วงบ่ายที่ร้านเงียบ', 'บ่าย 2 ถึง 4 โมงวันธรรมดา ให้คนที่อยู่ใกล้สาขา', 'รางวัลหมดเวลา 4 โมงเย็น ดูว่ากี่คนสั่งทันก่อนหมด'],
+      egg: ['ตอกไข่รัว', 'แฟลชเซลสั้น ๆ ตอนเช้า', '7 ถึง 9 โมงเช้า ในวันแฟลชเซล', 'ส่งส่วนลดตามจำนวนไข่ แล้วเตือนก่อนเที่ยง'],
+      bird: ['เจี๊ยบหัดบิน', 'ชวนกลับมาทำคะแนนใหม่ทุกสัปดาห์', 'ทุกวันจันทร์ ให้คนที่เปิดแอปในเดือนนี้', 'ชวนเล่นอีกครั้งด้วยคะแนนล่าสุดของแต่ละคน'],
+      bush: ['พุ่มไม้ซ่อนใคร', 'ต้อนรับสมาชิกใหม่ให้สั่งครั้งแรก', 'เปิดแอปครั้งแรกหลังสมัครสมาชิก', 'ถ้ายังไม่สั่งใน 2 วัน เตือนรางวัลที่หาเจอ'],
+      toss: ['โยนลงตะกร้า', 'ดึงของที่ค้างในตะกร้ากลับมา', 'เปิดแอปอีกครั้ง หลังทิ้งตะกร้าไว้ 1 ชั่วโมง', 'พาไปหน้าตะกร้าพร้อมส่งฟรี และหยุดส่งข้อความตามซ้ำ'],
+      trail: ['พากบส่งของ', 'ให้เล่นระหว่างรออาหาร', 'หลังไรเดอร์รับออเดอร์แล้ว', 'เก็บส่วนลดไว้ชวนสั่งครั้งต่อไป'],
+      jar: ['เติมโหล', 'เก็บรสที่ลูกค้าชอบ', 'หลังออเดอร์ที่ 2 ถ้ายังไม่รู้ว่าลูกค้าชอบรสไหน', 'ส่งพุชครั้งหน้าด้วยรสที่ลูกค้าเลือกมากที่สุด'],
+      plant: ['รดน้ำต้นอ่อน', 'ชวนลูกค้าที่หายไปกลับมา', 'เปิดแอปครั้งแรก หลังไม่ได้สั่งมา 30 วัน', 'คนที่เล่นแล้วยังไม่สั่งใน 3 วัน ได้รับข้อความเตือนส่วนลด'],
+      cake: ['ต่อเค้ก', 'ฉลองเมื่อมาครบ 10 ครั้ง', 'ทันทีหลังออเดอร์ที่ 10 เปลี่ยนตัวเลขได้ตามลูกค้า', 'ส่งรางวัลเข้ากระเป๋า แล้วไม่ชวนฉลองครั้งเดิมซ้ำ'],
+    },
+  },
+  en: {
+    home: 'All demos', title: '11 in-app pop-up games', lead: 'Each takes 5 to 20 seconds and sends the answer back to CRM.', points: '240 points', banner: 'Fruit sweets, picked by you', menu: 'Popular this week', item1: 'Mango gummies', item2: 'Strawberry gummies',
+    saved: 'Your reward (sample)', replay: 'Open the pop-up again', format: 'Pop-up size', modal: 'Modal', sheet: 'Slide up', full: 'Full screen', gone: 'Try it with no rewards left',
+    when: 'When to send it', use: 'What to do with the answer', log: 'Events sent back', empty: 'Play a game and its events show up here.', profile: 'Saved to the profile', note: 'Podlet is a made-up brand. Rewards and data are samples. The games are not tested in Braze.',
+    games: {
+      fish: ['Go fishing', 'Small daily points, so people open the app more often', 'Once a day in the morning, to people who have not opened the app yet.', 'Add the points, then remind them when a free item is close.'],
+      claw: ['Claw machine', 'Launch new characters and see who wants which one', 'Three days before launch, to people who bought collectibles before.', 'Lead the launch-day push with the character they won.'],
+      mole: ['Bop the mole', 'Fill the quiet afternoon hours', 'Weekdays from 2 to 4 pm, to people near a store.', 'The reward ends at 4 pm. Count how many order before then.'],
+      egg: ['Egg rush', 'A short morning flash sale', 'From 7 to 9 am on a flash sale day.', 'Give the discount they earned and remind them before noon.'],
+      bird: ['Flying chick', 'A new score to beat every week', 'Every Monday, to people who opened the app this month.', 'Invite them back with their own last score.'],
+      bush: ['Bush hunt', 'Welcome new members to a first order', 'On the first app open after they sign up.', 'No order in 2 days? Remind them of the reward they found.'],
+      toss: ['Basket toss', 'Bring back a cart that was left behind', 'On the next app open, one hour after they leave a cart.', 'Open the cart with free delivery on and stop the other cart reminders.'],
+      trail: ['Frog delivery', 'Something to play while the food is on its way', 'After the rider picks up the order.', 'Keep the discount to invite the next order.'],
+      jar: ['Fill the jar', 'Learn a favourite flavour', 'After the second order, if the favourite flavour is still unknown.', 'Lead the next push with the flavour they picked most.'],
+      plant: ['Water the plant', 'Bring a quiet customer back', 'On the first app open after 30 days without an order.', 'Remind players who have not ordered in 3 days about their discount.'],
+      cake: ['Stack the cake', 'Celebrate the 10th visit', 'Right after the 10th order. The number can change per customer.', 'Put the reward in their wallet and do not celebrate the same visit twice.'],
+    },
+  },
+};
+const QUIET = ['popup_game_opened', 'popup_game_closed', 'reward_saved'];
+const query = new URLSearchParams(location.search);
+const $ = s => document.querySelector(s), all = s => [...document.querySelectorAll(s)];
+const state = { lang: query.get('lang') === 'en' ? 'en' : 'th', game: TEXT.th.games[query.get('game')] ? query.get('game') : 'fish', format: ['sheet', 'full'].includes(query.get('format')) ? query.get('format') : 'modal', gone: false, reward: null, events: [] };
+let frame = null, timer = 0;
+
+function paint() {
+  const words = TEXT[state.lang], game = words.games[state.game];
+  document.documentElement.lang = state.lang;
+  all('[data-t]').forEach(el => { el.textContent = words[el.dataset.t]; });
+  all('.game').forEach(b => { b.querySelector('b').textContent = words.games[b.dataset.game][0]; b.setAttribute('aria-pressed', b.dataset.game === state.game); });
+  all('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === state.lang));
+  all('[data-format]').forEach(b => b.setAttribute('aria-pressed', b.dataset.format === state.format));
+  $('.name').textContent = game[0]; $('.why').textContent = game[1]; $('.when').textContent = game[2]; $('.use').textContent = game[3];
+  $('.saved').hidden = !state.reward; if (state.reward) $('.label').textContent = state.reward[state.lang];
+  $('.empty').hidden = state.events.length > 0;
+  $('.log').replaceChildren(...state.events.map(row));
+}
+function make(tag, value, cls) { const el = document.createElement(tag); if (value !== undefined) el.textContent = value; if (cls) el.className = cls; return el; }
+function row({ event, props, profile }) {
+  const li = make('li', undefined, QUIET.includes(event) ? '' : 'main'), list = make('dl');
+  Object.entries(props).forEach(([key, value]) => list.append(make('dt', key), make('dd', String(value))));
+  li.append(make('code', event), list);
+  if (profile) li.append(make('p', `${TEXT[state.lang].profile}: ${Object.entries(profile).map(([k, v]) => `${k} = ${v}`).join(', ')}`));
+  return li;
+}
+function shut(focus) { clearTimeout(timer); if (frame) { frame.remove(); frame = null; } $('.app').inert = false; if (focus) $('.replay').focus({ preventScroll: true }); }
+function launch(focus, delay) {
+  shut(false);
+  timer = setTimeout(() => {
+    frame = document.createElement('iframe');
+    frame.title = TEXT[state.lang].games[state.game][0];
+    frame.src = `./popups/${state.game}.html?lang=${state.lang}&format=${state.format}&rewards=${state.gone ? 0 : 1}&focus=${focus ? 1 : 0}`;
+    $('.phone').append(frame); $('.app').inert = true;
+    if (focus) $('.phone').scrollIntoView({ block: 'nearest' });
+  }, delay);
+}
+function restart() { state.events = []; state.reward = null; paint(); launch(true, 350); }
+const post = data => { if (frame) frame.contentWindow.postMessage({ to: 'popup-game', ...data }, '*'); };
+
+addEventListener('message', e => {
+  if (!frame || e.source !== frame.contentWindow || !e.data || e.data.from !== 'popup-game') return;
+  if (e.data.type === 'event') { state.events = [e.data, ...state.events].slice(0, 8); paint(); }
+  if (e.data.type === 'reward') { state.reward = e.data.label; paint(); }
+  if (e.data.type === 'close') shut(true);
+});
+all('.game').forEach(b => b.addEventListener('click', () => { state.game = b.dataset.game; b.scrollIntoView({ block: 'nearest', inline: 'center' }); restart(); }));
+all('[data-lang]').forEach(b => b.addEventListener('click', () => { state.lang = b.dataset.lang; paint(); post({ lang: state.lang }); }));
+all('[data-format]').forEach(b => b.addEventListener('click', () => { state.format = b.dataset.format; paint(); if (frame) post({ format: state.format }); else launch(true, 350); }));
+$('#gone').addEventListener('change', e => { state.gone = e.target.checked; restart(); });
+$('.replay').addEventListener('click', () => launch(true, 0));
+paint(); launch(false, 900);
+const strip = $('.games'), chosen = $(`[data-game=${state.game}]`); strip.scrollLeft = chosen.offsetLeft - strip.offsetLeft - (strip.clientWidth - chosen.offsetWidth) / 2;
+</script>
+</body>
+</html>

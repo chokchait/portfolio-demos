@@ -1,0 +1,5 @@
+:root { --card: #0f6b3d; --cta: #ffcf26; --on-cta: #0b2818; --ring: #fff8e4; }
+.card { color: #fff8e4; }
+canvas { touch-action: manipulation; }
+.drop { min-height: 72px; border-radius: 36px; margin-bottom: 14px; }
+@media (max-height: 600px) { .drop { min-height: 64px; margin-bottom: 8px; } }

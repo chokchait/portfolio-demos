@@ -1,0 +1,4 @@
+:root { --card: #dcf6e8; --cta: #ffcf26; --on-cta: #0b2818; }
+.foot { background: #0b7468; color: #fffdf3; --ring: #fffdf3; }
+.card { grid-template-rows: auto minmax(0, 1fr) 156px; }
+canvas, .meter { touch-action: none; }

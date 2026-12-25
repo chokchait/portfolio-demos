@@ -1,0 +1,6 @@
+:root { --card: #fdeeb0; }
+.foot { background: #b4da64; }
+.tally { display: grid; justify-items: center; gap: 10px; margin-bottom: 26px; font-size: 17px; font-weight: 700; }
+.pips { display: flex; gap: 10px; }
+.pips i { width: 30px; height: 30px; border-radius: 50%; background: #0c6a3b; transition: transform .25s, background .25s; }
+.pips .off { background: #8db845; transform: scale(.6); }

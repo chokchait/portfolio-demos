@@ -1,0 +1,10 @@
+:root { --card: #d3ec6a; }
+canvas, .arrow { touch-action: none; }
+.pads { display: grid; grid-template-columns: 72px 1fr 72px; gap: 10px; margin-bottom: 14px; }
+.pads .cta { min-height: 72px; border-radius: 36px; font-size: 21px; }
+.arrow { display: grid; place-items: center; min-height: 72px; border-radius: 36px; background: #fffdf3; transition: transform .12s; }
+.arrow::before { content: ""; width: 18px; height: 22px; background: currentColor; clip-path: polygon(100% 0, 100% 100%, 0 50%); }
+.east::before { transform: scaleX(-1); }
+.arrow:active { transform: scale(.94); }
+.grab:disabled { opacity: .6; }
+@media (max-height: 600px) { .pads { margin-bottom: 8px; } .pads .cta, .arrow { min-height: 64px; } }

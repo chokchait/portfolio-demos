@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<!-- Built by tools/popups/build.mjs. Edit the files in tools/popups/src, not this one. -->
+<style>
+{{css}}
+</style>
+</head>
+<body data-format="modal">
+<div class="scrim" hidden></div>
+<section class="card" role="dialog" aria-modal="true" aria-labelledby="title" aria-describedby="sub" tabindex="-1" hidden>
+  <button class="x" type="button"></button>
+  <div class="cover" hidden><canvas aria-hidden="true"></canvas><button class="go-play" type="button"></button></div>
+  <div class="head"><h1 id="title"></h1><p class="sub" id="sub" aria-live="polite"></p></div>
+  <div class="stage"><canvas role="img"></canvas></div>
+  <div class="foot">
+    <div class="play">{{controls}}</div>
+    <div class="end" hidden><div class="prize"><p><b></b><small></small></p></div><div class="row"><button class="cta" type="button"></button><button class="again" type="button"></button></div></div>
+  </div>
+</section>
+<button class="reopen" type="button" hidden></button>
+<script>
+'use strict';
+{{js}}
+</script>
+</body>
+</html>
