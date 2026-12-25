@@ -16,6 +16,27 @@ Seven business tools you can try in the browser. Each demo is one HTML file with
 
 All people, businesses and figures are samples. Nothing you type is saved or sent.
 
+## Pop-up games (draft)
+
+[popup-games.html](popup-games.html) shows three short games as pop-ups in a made-up app, with the events they send. Each game is one HTML file with no outside requests:
+
+| Game | File | When to send it | Main event |
+|---|---|---|---|
+| Fill the jar | `popups/jar.html` | After the second order, if the favourite flavour is unknown | `flavour_jar_filled` |
+| Water the plant | `popups/plant.html` | First app open after 30 days without an order | `winback_plant_watered` |
+| Stack the cake | `popups/cake.html` | Right after the 10th order | `milestone_cake_finished` |
+
+Address options: `lang=th|en`, `format=modal|sheet|full`, `rewards=0` (nothing left to win), and `milestone=10` for the cake.
+
+If the page has a `brazeBridge`, the games call `logCustomEvent`, `setCustomUserAttribute`, `requestImmediateDataFlush`, `logClick` and `closeMessage`, as described in [Braze's custom HTML guide](https://www.braze.com/docs/user_guide/channels/in_app_messages/message_types/custom_html). This was checked with a stand-in only. The games are not tested in Braze or on a real phone.
+
+The files in `popups/` are built. Edit `tools/popups/src`, then run:
+
+    node tools/popups/build.mjs
+    node tools/popups/test.mjs
+
+`tools/popups/art/render.mjs` redraws the 3D pictures with three.js, `tools/popups/fonts.py` cuts the fonts, and `tools/popups/thumbs.mjs` makes the pictures for the page. Onest and Noto Sans Thai are used under the SIL Open Font License.
+
 ## Check a demo
 
 `tools/check.mjs` opens a page at 1440x900 and 390x844, saves screenshots, and reports console errors, sideways overflow, accessibility problems, small text and small tap targets. It needs `playwright-core` and `axe-core`; set `PLAYWRIGHT_DIR` to a `node_modules` folder that has them.

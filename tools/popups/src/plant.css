@@ -1,0 +1,4 @@
+:root { --card: #b3ecc4; }
+canvas { touch-action: none; }
+.hold { min-height: 72px; border-radius: 36px; margin-bottom: 14px; }
+@media (max-height: 600px) { .hold { min-height: 64px; margin-bottom: 8px; } }
