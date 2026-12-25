@@ -3,6 +3,7 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { COVERS } from './src/covers.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), out = path.resolve(here, '../../popups');
 const read = file => fs.readFileSync(path.join(here, file), 'utf8').trim();
@@ -29,8 +30,8 @@ const fill = (text, values) => text.replace(/\{\{([\w:-]+)\}\}/g, (all, key) => 
 });
 fs.mkdirSync(out, { recursive: true });
 for (const [name, game] of Object.entries(GAMES)) {
-  const sprites = Object.fromEntries(Object.entries(sizes).filter(([key]) => game.sprites.test(key)).map(([key, s]) => [key, { ...s, src: inline(`art/sprites/${key}.webp`, 'image/webp') }]));
-  const js = [`const SPRITES = ${JSON.stringify(sprites)};`, read('src/shared.js'), read(`src/${name}.js`)].join('\n');
+  const sprites = Object.fromEntries(Object.entries(sizes).filter(([key]) => game.sprites.test(key) || key === `cover-${name}`).map(([key, s]) => [key, { ...s, src: inline(`art/sprites/${key}.webp`, 'image/webp') }]));
+  const js = [`const SPRITES = ${JSON.stringify(sprites)};\nconst COVER = ${JSON.stringify({ name, ...COVERS[name] })};`, read('src/shared.js'), read('src/cover.js'), read(`src/${name}.js`)].join('\n');
   const html = fill(read('src/shell.html'), { title: game.title, css: fill(read('src/shared.css') + '\n' + read(`src/${name}.css`), {}), controls: fill(read(`src/${name}.html`), {}), js });
   fs.writeFileSync(path.join(out, name + '.html'), html + '\n');
   console.log(`${name}.html ${(Buffer.byteLength(html) / 1024).toFixed(0)} KB`);

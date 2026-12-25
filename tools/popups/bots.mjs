@@ -2,7 +2,7 @@
 export const ended = f => f.waitForSelector('.end.ready:not([hidden])', { timeout: 22000 });
 /** Turns a place in the drawing into a place on the page. */
 async function onPage(f, x, y) {
-  const box = await (await f.$('canvas')).boundingBox(), v = await f.evaluate(() => ({ ...view }));
+  const box = await (await f.$('.stage canvas')).boundingBox(), v = await f.evaluate(() => ({ ...view }));
   return [box.x + v.x + x * v.s, box.y + v.y + y * v.s];
 }
 const middle = async (f, selector) => { const b = await (await f.$(selector)).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };

@@ -16,9 +16,9 @@ Seven business tools you can try in the browser. Each demo is one HTML file with
 
 All people, businesses and figures are samples. Nothing you type is saved or sent.
 
-## Pop-up games (draft)
+## Pop-up games
 
-[popup-games.html](popup-games.html) shows eleven short games as pop-ups in a made-up app, with the events they send. Each game is one HTML file with no outside requests:
+[popup-games.html](popup-games.html) shows eleven short games as pop-ups in a made-up app, with the events they send. Each game opens on its own cover and is one HTML file with no outside requests:
 
 | Game | File | When to send it | Main event |
 |---|---|---|---|
@@ -34,13 +34,14 @@ All people, businesses and figures are samples. Nothing you type is saved or sen
 | Water the plant | `popups/plant.html` | First app open after 30 days without an order | `winback_plant_watered` |
 | Stack the cake | `popups/cake.html` | Right after the 10th order | `milestone_cake_finished` |
 
-Address options: `lang=th|en`, `format=modal|sheet|full`, `rewards=0` (nothing left to win), and `milestone=10` for the cake.
+Address options: `lang=th|en`, `format=modal|sheet|full`, `rewards=0` (nothing left to win), `cover=0` (skip the cover), and `milestone=10` for the cake.
 
 If the page has a `brazeBridge`, the games call `logCustomEvent`, `setCustomUserAttribute`, `requestImmediateDataFlush`, `logClick` and `closeMessage`, as described in [Braze's custom HTML guide](https://www.braze.com/docs/user_guide/channels/in_app_messages/message_types/custom_html). This was checked with a stand-in only. The games are not tested in Braze or on a real phone.
 
 The files in `popups/` are built. Edit `tools/popups/src`, then run:
 
     node tools/popups/build.mjs
+    node tools/popups/posters.mjs         (the picture for the demo list)
     node tools/popups/test.mjs            (add --part 1/3 to split the work over three runs)
 
 `tools/popups/art/render.mjs` redraws the 3D pictures with three.js, `tools/popups/fonts.py` cuts the fonts, and `tools/popups/thumbs.mjs` makes the pictures for the page. Onest and Noto Sans Thai are used under the SIL Open Font License.

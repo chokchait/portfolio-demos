@@ -28,13 +28,13 @@ function room() {
 }
 const environment = new THREE.PMREMGenerator(renderer).fromScene(room(), 0.04).texture;
 
-function stage() {
+function stage(wide) {
   const scene = new THREE.Scene();
   scene.environment = environment; scene.environmentIntensity = 0.62;
   const sun = new THREE.DirectionalLight('#fff6df', 2.1);
   sun.position.set(-6, 12, 11); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 6, bottom: -6, near: 1, far: 34 });
-  sun.shadow.radius = 5; sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03;
+  sun.shadow.radius = 5; if (wide) sun.position.set(-1.6, 16, 7); if (wide) Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 9, bottom: -9 }); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03;
   scene.add(sun, new THREE.HemisphereLight('#f6fff2', '#9cc79a', 0.7));
   return scene;
 }
@@ -45,7 +45,9 @@ function add(parent, geometry, material, x = 0, y = 0, z = 0) {
   parent.add(mesh); return mesh;
 }
 const turned = (points, smooth = true) => {
-  const list = points.map(([x, y]) => new THREE.Vector2(x, y));
+  // A lathe shows its outside only when the outline runs upwards.
+  const upwards = points[0][1] <= points[points.length - 1][1] ? points : [...points].reverse();
+  const list = upwards.map(([x, y]) => new THREE.Vector2(x, y));
   const line = smooth ? new THREE.SplineCurve(list).getPoints(90) : list;
   return new THREE.LatheGeometry(line.map(p => new THREE.Vector2(Math.max(0, p.x), p.y)), 96);
 };
@@ -510,11 +512,16 @@ LAYERS.forEach(([r, a, b, c], i) => { sheet[`cake-${i + 1}`] = [() => cakeLayer(
 const GROW = 22, BLOOM = 8;
 for (let i = 0; i < GROW + BLOOM; i++) sheet[`sprout-${String(i).padStart(2, '0')}`] = [() => sprout(Math.min(1, i / (GROW - 1)), Math.max(0, (i - GROW + 1) / BLOOM)), 4.4, 4.6, 1.35, 72];
 
-window.names = Object.keys(sheet);
-window.sheetSize = Object.fromEntries(Object.entries(sheet).map(([k, [, w, h, y, s]]) => [k, { w, h, y, s }]));
+/** Adds the cover pictures from covers.js and tells render.mjs that everything is ready. */
+export function open(more) {
+  Object.assign(sheet, more);
+  window.names = Object.keys(sheet);
+  window.sheetSize = Object.fromEntries(Object.entries(sheet).map(([k, [, w, h, y, s]]) => [k, { w, h, y, s }]));
+  window.ready = true;
+}
 window.draw = (name, quality = 0.88) => {
   const [build, w, h, cy, scale] = sheet[name];
-  const scene = stage(); scene.add(build());
+  const scene = stage(name.startsWith('cover-')); scene.add(build());
   const camera = new THREE.OrthographicCamera(-w / 2, w / 2, h / 2, -h / 2, 0.1, 60);
   const look = new THREE.Vector3(0, cy / Math.cos(PITCH), 0);
   camera.position.set(0, Math.sin(PITCH) * 20, Math.cos(PITCH) * 20).add(look); camera.lookAt(look);
@@ -522,4 +529,4 @@ window.draw = (name, quality = 0.88) => {
   renderer.setClearColor(0, 0); renderer.render(scene, camera);
   return renderer.domElement.toDataURL('image/webp', quality);
 };
-window.ready = true;
+export { THREE, C, vinyl, add, ball, tube, turned, leafGeometry, leafMat, strawberry, mango, pistachio, coconut, jarBack, jarFront, lid, bulb, sprout, vase, water, waterTop, roots, can, cakeLayer, stand, topper, candle, LAYERS, fish, boat, hook, basket, toy, claw, mole, mallet, bush, egg, shell, yolk, bowl };

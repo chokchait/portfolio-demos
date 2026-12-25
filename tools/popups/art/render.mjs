@@ -8,10 +8,10 @@ import fs from 'node:fs';
 const here = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
 const three = path.resolve(process.env.THREE_DIR || 'node_modules/three');
 const { chromium } = createRequire(path.resolve(process.env.PLAYWRIGHT_DIR || 'node_modules', 'x.js'))('playwright-core');
-const page404 = '<!doctype html><script type="importmap">{"imports":{"three":"/three/build/three.module.js"}}</script><script type="module" src="/scene.js"></script>';
+const page404 = '<!doctype html><script type="importmap">{"imports":{"three":"/three/build/three.module.js"}}</script><script type="module" src="/covers.js"></script>';
 const server = http.createServer((req, res) => {
   const js = file => { res.setHeader('content-type', 'text/javascript'); res.end(fs.readFileSync(file)); };
-  if (req.url === '/scene.js') return js(path.join(here, 'scene.js'));
+  if (/^\/(scene|covers)\.js$/.test(req.url)) return js(path.join(here, req.url.slice(1)));
   if (/^\/three\/build\/three\.[a-z.]+js$/.test(req.url)) return js(path.join(three, req.url.slice(7)));
   res.setHeader('content-type', 'text/html'); res.end(req.url === '/' ? page404 : '');
 }).listen(0, '127.0.0.1');

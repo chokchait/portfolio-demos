@@ -4,6 +4,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const settings = {
   lang: query.get('lang') || (navigator.language.startsWith('th') ? 'th' : 'en'),
   format: query.get('format') || 'modal',      // modal, sheet or full
+  cover: query.get('cover') !== '0',            // 0 = start the game without its cover
   rewards: query.get('rewards') !== '0',        // 0 = every reward has been given out
 };
 const $ = selector => document.querySelector(selector);
@@ -34,7 +35,7 @@ const loadArt = () => Promise.all(Object.entries(SPRITES).map(async ([name, s]) 
 
 // ---------- canvas: a fixed drawing space that is scaled to the room it gets ----------
 const W = 340, H = 340, UNDER = 18;                             // UNDER: extra room below the floor line for shadows
-const canvas = $('canvas'), ctx = canvas.getContext('2d');
+const canvas = $('.stage canvas'), ctx = canvas.getContext('2d');
 let view = { s: 1, x: 0, y: 0, dpr: 1 };
 function fit() {
   const w = canvas.clientWidth, h = canvas.clientHeight, dpr = Math.min(3, devicePixelRatio || 1);
@@ -104,8 +105,8 @@ function drawParty(dt) {
 
 // ---------- dialog ----------
 const COMMON = {
-  th: { close: 'ปิด', again: 'เล่นอีกครั้ง', keep: 'เก็บรางวัล', sample: 'รางวัลตัวอย่าง', gone: 'รางวัลรอบนี้หมดแล้ว', goneSub: 'รอบหน้าเราจะบอกคุณก่อน', done: 'กลับไปที่แอป', reopen: 'เปิดเกมอีกครั้ง' },
-  en: { close: 'Close', again: 'Play again', keep: 'Save it', sample: 'Sample reward', gone: 'All rewards are gone', goneSub: 'We will tell you first next time', done: 'Back to the app', reopen: 'Open the game again' },
+  th: { close: 'ปิด', again: 'เล่นอีกครั้ง', play: 'เล่นเลย', keep: 'เก็บรางวัล', sample: 'รางวัลตัวอย่าง', gone: 'รางวัลรอบนี้หมดแล้ว', goneSub: 'รอบหน้าเราจะบอกคุณก่อน', done: 'กลับไปที่แอป', reopen: 'เปิดเกมอีกครั้ง' },
+  en: { close: 'Close', again: 'Play again', play: 'Play now', keep: 'Save it', sample: 'Sample reward', gone: 'All rewards are gone', goneSub: 'We will tell you first next time', done: 'Back to the app', reopen: 'Open the game again' },
 };
 /** The reward in words. A reward can depend on how the round went. */
 const prizeName = (lang, result) => { const v = GAME.text[lang][result.prize]; return typeof v === 'function' ? v(result) : v; };
@@ -121,6 +122,7 @@ function paint() {
   $('.x').setAttribute('aria-label', t('close'));
   $('.reopen').textContent = t('reopen');
   canvas.setAttribute('aria-label', t('picture'));
+  paintCover();
   $('.play').hidden = !!ending; $('.end').hidden = !ending;
   if (!ending) return GAME.paint();
   const { result } = ending, prize = result.prize && settings.rewards;
@@ -145,7 +147,7 @@ function start() { clearTimeout(readyTimer); $('.end').classList.remove('ready')
 function show(focus) {
   open = true; $('.card').hidden = $('.scrim').hidden = false; $('.reopen').hidden = true;
   send('popup_game_opened', { game: GAME.id });
-  round = 0; start(); if (focus) $('.card').focus({ preventScroll: true });
+  round = 0; covered = settings.cover; coverAt = 0; start(); if (focus) $('.card').focus({ preventScroll: true });
   last = performance.now(); requestAnimationFrame(frame);
 }
 function close(how) {
@@ -159,6 +161,7 @@ let last = 0;
 function frame(now) {
   if (!open) return;
   const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (covered) { drawCover(dt); requestAnimationFrame(frame); return; }
   fit();
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.setTransform(view.dpr * view.s, 0, 0, view.dpr * view.s, view.dpr * view.x, view.dpr * view.y);
@@ -178,7 +181,7 @@ document.addEventListener('keydown', event => {
   if (!open) return;
   if (event.key === 'Escape') { event.preventDefault(); close('escape'); return; }
   if (event.key !== 'Tab') return;
-  const stops = [...document.querySelectorAll('.card button')].filter(b => b.offsetParent && !b.disabled);
+  const stops = [...document.querySelectorAll('.card button')].filter(b => b.offsetParent && !b.disabled && !b.closest('[inert]'));
   const at = stops.indexOf(document.activeElement);
   if (event.shiftKey ? at <= 0 : at === stops.length - 1) { event.preventDefault(); stops[event.shiftKey ? stops.length - 1 : 0].focus(); }
 });
