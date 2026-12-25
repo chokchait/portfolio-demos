@@ -14,7 +14,7 @@ async function cover(game) {
   const picture = (await (await page.$('.card')).screenshot({ type: 'jpeg', quality: 92 })).toString('base64'); await page.close();
   return `<img src="data:image/jpeg;base64,${picture}">`;
 }
-const ORDER = ['mole', 'fish', 'claw', 'bush', 'cake', 'bird', 'egg'];
+const ORDER = ['fish', 'claw', 'bush'];
 const covers = Object.fromEntries(await Promise.all(ORDER.map(async game => [game, await cover(game)])));
 async function wall(file, games, width, height, tall) {
   const page = await browser.newPage({ viewport: { width, height } });
@@ -22,6 +22,5 @@ async function wall(file, games, width, height, tall) {
     img { flex: none; height: ${tall}px; border-radius: ${tall * .045}px; box-shadow: 0 ${tall * .02}px ${tall * .06}px rgba(9, 70, 38, .28); } img:nth-child(odd) { transform: translateY(${tall * .06}px); } img:nth-child(even) { transform: translateY(-${tall * .06}px); }</style>${games.map(game => covers[game]).join('')}`);
   await page.waitForTimeout(200); await page.screenshot({ path: path.join(root, 'screenshots', file), type: 'jpeg', quality: 84 }); await page.close();
 }
-await wall('popup-games.jpg', ORDER, 2480, 900, 720);
-await wall('popup-games-small.jpg', ['fish', 'claw', 'bush'], 1200, 750, 600);
+await wall('popup-games.jpg', ORDER, 1440, 900, 720);
 await browser.close();

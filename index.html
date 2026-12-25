@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Working demos | Jab Tawanrat</title>
-<meta name="description" content="Eight demos you can try in the browser: sales, marketing automation, in-app games, project tracking, point of sale, rent billing and hotel proposals. Sample data only.">
+<meta name="description" content="Nine demos you can try in the browser: sales, marketing automation, in-app games, project tracking, point of sale, rent billing, hotel proposals and personal spending. Sample data only.">
 <meta property="og:title" content="Working demos by Jab Tawanrat">
-<meta property="og:description" content="Eight demos you can try in the browser. Sample data only.">
+<meta property="og:description" content="Nine demos you can try in the browser. Sample data only.">
 <meta property="og:image" content="https://chokchait.github.io/portfolio-demos/screenshots/funcrm.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230c6a3b'/%3E%3Cpath d='M12 9l11 7-11 7z' fill='%23ffe36e'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -31,12 +31,11 @@ h1{margin:0;max-width:17ch;font-size:clamp(2.4rem,1.5rem + 3.6vw,4.25rem);line-h
 section{padding-bottom:72px}
 h2{margin:0 0 22px;font-size:25px;line-height:1.2;letter-spacing:-.02em;font-weight:600}
 .grid{display:grid;gap:44px 28px;margin:0;padding:0;list-style:none}
-.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.two{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:44px}
+.two:last-child{margin-bottom:0}
 .three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .demo{position:relative}
 .shot{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;object-position:top left;border:1px solid var(--line);border-radius:12px;background:#fff;transition:border-color .2s}
-.wide{grid-column:1/-1}
-.wide .shot{aspect-ratio:2480/900;object-position:center}
 .demo:hover .shot{border-color:var(--accent)}
 .demo h3{margin:18px 0 0;font-size:22px;line-height:1.25;letter-spacing:-.015em;font-weight:600}
 .three .demo h3{font-size:20px}
@@ -49,10 +48,10 @@ h2{margin:0 0 22px;font-size:25px;line-height:1.2;letter-spacing:-.02em;font-wei
 .three .demo p{font-size:16px}
 footer{border-top:1px solid var(--line);padding-block:28px 40px;color:var(--soft);font-size:16px}
 footer p{margin:0;max-width:75ch}
-@media (max-width:900px){.three{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:640px){
   .wrap{width:min(1240px,100% - 36px)}
   .two,.three{grid-template-columns:minmax(0,1fr);gap:36px}
+  .two:not(:last-child){margin-bottom:36px}
   .intro{padding-block:22px 38px}
   .intro p{font-size:17.5px}
   .top{padding-block:12px}
@@ -61,7 +60,6 @@ footer p{margin:0;max-width:75ch}
   .top nav{gap:0}
   .top nav a{padding-inline:7px;font-size:15px}
   section{padding-bottom:52px}
-  .wide .shot{aspect-ratio:16/10}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.shot{transition:none}}
 </style>
@@ -85,17 +83,20 @@ footer p{margin:0;max-width:75ch}
     <ul class="grid two">
       <li class="demo"><img class="shot" src="./screenshots/funcrm.jpg" width="1440" height="900" alt="" fetchpriority="high"><h3><a href="./funcrm.html">B2B sales platform</a></h3><p>Take a restaurant from new lead to signed contract, on the rep's phone and on the manager's desktop.</p></li>
       <li class="demo"><img class="shot" src="./screenshots/automation.jpg" width="1440" height="900" alt=""><h3><a href="./automation.html">Marketing automation</a></h3><p>Run one workflow and watch push messages, images, captions and the app setup get made.</p></li>
+    </ul>
+    <ul class="grid three">
       <li class="demo"><img class="shot" src="./screenshots/gamification.jpg" width="1440" height="900" alt="" loading="lazy"><h3><a href="./gamification.html">In-app reward games</a></h3><p>Play six campaign games and see the customer data each round sends back.</p></li>
+      <li class="demo"><img class="shot" src="./screenshots/popup-games.jpg" width="1440" height="900" alt="" loading="lazy"><h3><a href="./popup-games.html">Pop-up mini games</a></h3><p>Try eleven short sample games and see the event each one sends to the CRM.</p></li>
       <li class="demo"><img class="shot" src="./screenshots/beavie.jpg" width="1440" height="900" alt="" loading="lazy"><h3><a href="./beavie.html">Project tracker</a></h3><p>Plan projects, move tasks and see what is late, in one place for the whole team.</p></li>
-      <li class="demo wide"><picture><source media="(max-width:640px)" srcset="./screenshots/popup-games-small.jpg" width="1200" height="750"><img class="shot" src="./screenshots/popup-games.jpg" width="2480" height="900" alt="" loading="lazy"></picture><h3><a href="./popup-games.html">Pop-up mini games</a></h3><p>Eleven short games I made as samples, from fishing to a claw machine. See the event each one sends to the CRM.</p></li>
     </ul>
   </section>
   <section class="wrap" aria-labelledby="small">
-    <h2 id="small">For small businesses</h2>
-    <ul class="grid three">
+    <h2 id="small">For small businesses and personal money</h2>
+    <ul class="grid two">
       <li class="demo"><img class="shot" src="./screenshots/pos.jpg" width="1440" height="900" alt="" loading="lazy"><h3><a href="./pos.html">Rolls POS</a></h3><p>Take an order at the till and watch the customer screen follow.</p></li>
       <li class="demo"><img class="shot" src="./screenshots/rentbill.jpg" width="1440" height="900" alt="" loading="lazy"><h3><a href="./rentbill.html">RentBill</a></h3><p>Read the meters, make the monthly bills and mark who has paid.</p></li>
       <li class="demo"><img class="shot" src="./screenshots/bloom.jpg" width="1440" height="900" alt="" loading="lazy"><h3><a href="./bloom.html">StayPitch</a></h3><p>Track hotel proposals and print a quotation for a guest group.</p></li>
+      <li class="demo"><img class="shot" src="./screenshots/squirlie.jpg" width="1440" height="900" alt="" loading="lazy"><h3><a href="./squirlie.html">Squirlie</a></h3><p>Note daily spending, split a purchase into instalments and see which card bill comes next.</p></li>
     </ul>
   </section>
 </main>
