@@ -1,0 +1,1175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RentBill · Interactive demo</title>
+<meta name="description" content="Clickable demo of RentBill, monthly rent billing for a small Thai apartment building: meter readings, printed invoices, receipts and unpaid balances. Sample data.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 38 38'%3E%3Crect width='38' height='38' rx='11' fill='%232F6F62'/%3E%3Ctext x='19' y='24' font-family='sans-serif' font-size='14' font-weight='700' text-anchor='middle' fill='white'%3ERB%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./assets/demo.css">
+<style>
+:root{
+  --bg:#F3EFE7; --surface:#fff; --soft:#FBF7F1; --border:#E7DFD1; --border-strong:#D8CDB8;
+  --text:#2B2620; --muted:#6B6255;
+  --accent:#2F6F62; --accent-dark:#20524A; --accent-soft:#E3EFEA;
+  --danger:#A63832; --danger-soft:#F8E6E4; --vacant:#675D4A; --vacant-soft:#EFEAE0;
+  --card:0 2px 10px rgba(43,38,32,.07); --pop:0 20px 50px rgba(43,38,32,.22);
+  --head:'Prompt','Sarabun',sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Sarabun',-apple-system,'Segoe UI',sans-serif;font-size:14.5px;line-height:1.45;
+  font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--head);font-weight:600;margin:0;line-height:1.3}
+p{margin:0}
+input,select,textarea,button{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+button:active:not(:disabled){transform:scale(.97)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[v-cloak]{display:none}
+svg.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* shell */
+.app{height:calc(100dvh - var(--dm-bar-h));display:flex;flex-direction:column;overflow:hidden}
+.col{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column}
+.side{display:none}
+.brand{display:flex;align-items:center;gap:11px;padding:0 6px}
+.mark{width:38px;height:38px;border-radius:11px;background:var(--accent);color:#fff;display:grid;place-items:center;font:700 14px var(--head);flex:none}
+.brand b{display:block;font:600 17px/1.2 var(--head)}
+.brand small{display:block;font-size:12px;color:var(--muted)}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px 8px}
+.topbar h1{font-size:22px}
+.lang{display:flex;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:3px;gap:2px}
+.lang button{border:0;background:none;border-radius:7px;padding:0 12px;min-height:36px;font-size:13.5px;font-weight:600;color:var(--muted)}
+.lang button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent-dark)}
+.main{flex:1;min-height:0;overflow:auto;padding:6px 16px 24px}
+.tabbar{display:flex;background:var(--surface);border-top:1px solid var(--border);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+.tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;color:var(--muted);border-radius:10px;min-height:48px;justify-content:center;font-size:12px;font-weight:600}
+.tabbar button[aria-current=page]{color:var(--accent-dark);background:var(--accent-soft)}
+@media (min-width:900px){
+  .app{flex-direction:row}
+  .side{display:flex;flex-direction:column;gap:22px;width:240px;flex:none;background:var(--surface);border-right:1px solid var(--border);padding:22px 14px}
+  .side nav{display:flex;flex-direction:column;gap:3px}
+  .side nav button{display:flex;align-items:center;gap:12px;border:0;background:none;padding:11px 12px;border-radius:12px;font-size:15px;font-weight:500;color:var(--muted);text-align:left}
+  .side nav button:hover{background:var(--soft)}
+  .side nav button[aria-current=page]{background:var(--accent-soft);color:var(--accent-dark);font-weight:700}
+  .tabbar{display:none}
+  .topbar{padding:14px 28px 8px}
+  .main{padding:6px 28px 28px}
+  .lang button{min-height:32px}
+}
+
+/* controls */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid transparent;border-radius:14px;padding:0 16px;min-height:44px;font-size:14px;font-weight:700;white-space:nowrap}
+.btn.primary{background:var(--accent);color:#fff;box-shadow:0 8px 18px rgba(47,111,98,.28)}
+.btn.primary:hover{background:var(--accent-dark)}
+.btn.ghost{background:var(--surface);border-color:var(--border-strong)}
+.btn.ghost:hover{background:var(--soft)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn .ic{width:18px;height:18px}
+.icon-btn{width:44px;height:44px;flex:none;display:grid;place-items:center;border:0;background:var(--soft);border-radius:10px;color:var(--muted)}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field>span{font-size:13px;font-weight:700;color:var(--muted)}
+.input{width:100%;min-width:0;min-height:44px;padding:8px 12px;border:1px solid var(--border-strong);border-radius:10px;background:var(--soft)}
+.input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.input[readonly]{color:var(--muted)}
+select.input{appearance:none;cursor:pointer;padding-right:34px;
+  background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%232F6F62' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center}
+.badge{display:inline-flex;align-items:center;padding:3px 11px;border-radius:99px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.badge.ok{background:var(--accent-soft);color:var(--accent-dark)}
+.badge.due{background:var(--danger-soft);color:var(--danger)}
+.badge.vac{background:var(--vacant-soft);color:var(--vacant)}
+.badge.moved{background:var(--vacant-soft);color:var(--vacant)}
+.hint{font-size:13.5px;color:var(--muted);background:var(--soft);border:1px solid var(--border);border-radius:10px;padding:9px 12px}
+.hint strong{color:var(--text)}
+.hint .btn{display:flex;margin-top:8px;color:var(--text)}
+.empty{padding:28px 16px;text-align:center;color:var(--muted)}
+.money{font-family:var(--head);font-weight:600;color:var(--accent-dark);white-space:nowrap}
+.owes{display:block;font-size:13px;font-weight:600;color:var(--danger)}
+.surface{background:var(--surface);border:1px solid var(--border);border-radius:20px;box-shadow:var(--card)}
+
+/* split with paper */
+.split{display:block}
+.paper-col{display:none}
+@media (min-width:1180px){
+  .main.has-split{overflow:hidden;padding-bottom:0}
+  .split{display:grid;grid-template-columns:minmax(0,1fr) clamp(400px,32.5vw,468px);gap:24px;height:100%}
+  .split>.left{container-type:inline-size;min-height:0;overflow:auto;padding:2px 10px 24px 2px}
+  .paper-col{display:flex;flex-direction:column;min-height:0;gap:8px;padding-bottom:12px}
+}
+.paper-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.paper-head h2{font-size:15px}
+.paper-head span{font-size:13px;color:var(--muted)}
+.paper-scroll{flex:1;min-height:0;overflow:auto;padding:2px 6px 8px 2px}
+.gloss{font-size:12.5px;color:var(--muted)}
+
+/* meters */
+.meter-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:10px}
+.meter-tools .field{flex:0 1 220px}
+.meter-tools .btn{margin-left:auto}
+@media (max-width:519px){.meter-tools .field{flex:1 1 100%}.meter-tools .count{flex:1}}
+.meter-tools .count{font-size:13.5px;color:var(--muted);padding-bottom:11px}
+.meter-list{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.meter{display:grid;grid-template-columns:1fr;gap:8px;padding:12px 14px;border-radius:16px}
+.meter.bad{border-color:var(--danger)}
+.meter.blank{border-color:#B9AC92}
+.meter.picked{box-shadow:0 0 0 2px var(--accent),var(--card);border-color:var(--accent)}
+.meter-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.meter-head b{font:600 16px var(--head);display:block}
+.meter-head small{font-size:13px;color:var(--muted);display:block}
+.pick{border:0;background:none;padding:0;text-align:left;min-height:36px;border-radius:8px}
+.group{background:var(--soft);border-radius:12px;padding:6px 10px 8px}
+.group.blank{background:var(--vacant-soft)}
+.group.bad{background:var(--danger-soft)}
+.cells{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;align-items:end}
+.kind{grid-column:1/-1;font-weight:700;font-size:13.5px;color:var(--muted)}
+.cell{display:flex;flex-direction:column;min-width:0}
+.cell small{font-size:12px;color:var(--muted)}
+.cell b{font:600 15px var(--head);min-height:36px;display:flex;align-items:center}
+.cell input{min-height:44px;padding:4px 8px;background:var(--surface);font:600 16px var(--head);appearance:textfield;-moz-appearance:textfield}
+.cell input::-webkit-inner-spin-button{-webkit-appearance:none}
+.warn{font-size:12.5px;font-weight:700;color:var(--danger);margin-top:4px}
+.note-blank{font-size:12.5px;font-weight:600;color:var(--vacant);margin-top:4px}
+.billed{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--accent-soft);border-radius:12px;padding:8px 12px;color:var(--accent-dark)}
+@media (min-width:560px){
+  .cells{grid-template-columns:72px repeat(4,minmax(0,1fr))}
+  .kind{grid-column:auto;align-self:center}
+}
+@media (min-width:900px){
+  .group{padding:3px 10px 5px}
+  .cell small{line-height:1.3}
+  .cell b,.cell input{min-height:32px;height:32px}
+}
+/* room name beside the two meters only when the list is wide enough */
+@container (min-width:600px){
+  .meter{grid-template-columns:96px minmax(0,1fr);gap:5px 10px;padding:9px 10px 9px 14px}
+  .meter-head{grid-row:span 2;flex-direction:column;align-items:flex-start;justify-content:center}
+  .meter .billed{grid-column:2}
+}
+
+/* rooms */
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.search{flex:1;min-width:200px;display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:0 13px;color:var(--muted)}
+.search:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.search input{flex:1;min-width:0;border:0;outline:0;background:none;min-height:42px}
+.room-cards{display:flex;flex-direction:column;gap:12px}
+.room-card{padding:14px 15px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.room-no{font:600 16px var(--head)}
+.room-card .actions{display:flex;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
+.room-card .actions .btn{flex:1}
+.table-wrap{display:none}
+table.rooms{width:100%;border-collapse:collapse;background:var(--surface)}
+table.rooms th{text-align:left;font-size:13px;color:var(--muted);padding:11px 16px;background:var(--soft);border-bottom:1px solid var(--border)}
+table.rooms td{padding:6px 16px;height:54px;border-bottom:1px solid var(--border)}
+table.rooms tr:last-child td{border-bottom:0}
+table.rooms .btn{min-height:34px;border-radius:10px;padding:0 12px;font-size:13.5px}
+table.rooms .acts{display:flex;gap:8px;justify-content:flex-end}
+@media (min-width:900px){.room-cards{display:none}.table-wrap{display:block;overflow:auto}}
+
+/* bills */
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:12px}
+.filters .field{flex:1 1 150px;max-width:240px}
+.banner{display:flex;gap:10px;align-items:center;background:var(--accent-soft);color:var(--accent-dark);border-radius:14px;padding:11px 14px;margin-bottom:12px;font-weight:600}
+.bill-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.bill-card{display:flex;flex-direction:column;gap:6px;text-align:left;padding:13px 15px;border-radius:16px}
+.bill-card:hover{border-color:var(--border-strong)}
+.bill-card .row{flex-wrap:nowrap}
+.bill-card small,.sub{font-size:13px;color:var(--muted)}
+.back{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--muted);font-weight:700;font-size:14px;min-height:44px;padding:0;margin-bottom:4px}
+.detail{padding:18px;display:flex;flex-direction:column;gap:12px;max-width:640px}
+.lines{width:100%;border-collapse:collapse}
+.lines td{padding:8px 0;border-bottom:1px solid var(--border);vertical-align:top}
+.lines td.amt{text-align:right;font:600 14px var(--head);white-space:nowrap;padding-left:12px}
+.lines small{display:block;font-size:12.5px;color:var(--muted)}
+.lines tfoot td{border-bottom:0;border-top:2px solid var(--border-strong);font-weight:700;padding-top:11px}
+.lines tfoot td.amt{font-size:18px;color:var(--accent-dark)}
+.kv{display:flex;justify-content:space-between;gap:12px;font-size:14px}
+.kv span{color:var(--muted)}
+.late{display:flex;gap:8px;align-items:flex-end}
+.late .field{flex:1}
+.acts-row{display:flex;gap:10px;flex-wrap:wrap}
+.acts-row .btn{flex:1;min-width:130px}
+
+/* settings */
+.settings{max-width:640px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.grid2{display:grid;grid-template-columns:1fr;gap:14px}
+@media (min-width:520px){.grid2{grid-template-columns:1fr 1fr}.grid3{grid-template-columns:1fr 1fr 1.3fr}}
+textarea.input{resize:vertical;min-height:64px}
+.qr-row{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.qr-thumb{width:96px;height:96px;border:1px solid var(--border);border-radius:14px;background:var(--soft);display:grid;place-items:center;text-align:center;font-size:12.5px;color:var(--muted);padding:4px}
+.qr-thumb img{width:100%;height:100%;object-fit:contain}
+.file{position:absolute;opacity:0;width:1px;height:32px}
+.file:focus-visible+label{outline:2px solid var(--accent);outline-offset:2px}
+
+/* paper invoice */
+.paper{background:#fff;color:#2B2620;width:100%;max-width:720px;margin:0 auto;padding:18px 28px 16px;font-size:13.5px;line-height:1.45;
+  border:1px solid var(--border);border-radius:4px;box-shadow:0 1px 2px rgba(43,38,32,.08),0 14px 34px rgba(43,38,32,.12);position:relative}
+.paper .stamp-row{text-align:right;margin-bottom:4px}
+.paper .stamp{display:inline-block;border:3px solid #B5433D;color:#B5433D;font:700 20px var(--head);padding:2px 14px;border-radius:8px;letter-spacing:1px}
+.paper header{text-align:center;border-bottom:3px solid #2F6F62;padding-bottom:9px;margin-bottom:10px}
+.paper header h3{font-size:19px;color:#20524A}
+.paper header p{font-size:12px;color:#5b5346}
+.paper h4{margin:0 0 6px;text-align:center;font:600 16px var(--head);color:#2F6F62}
+.paper table{width:100%;border-collapse:collapse}
+.paper .meta{margin-bottom:10px}
+.paper .meta td{padding:1px 6px}
+.paper .meta td:first-child{color:var(--muted);width:130px}
+.paper .items th{text-align:left;background:#FBF7F1;border-bottom:2px solid #D8CDB8;padding:6px 8px;font-size:12.5px;color:var(--muted)}
+.paper .items td{padding:4px 8px;border-bottom:1px solid #E7DFD1;vertical-align:top}
+.paper .items th:last-child,.paper .items td.amt{text-align:right;white-space:nowrap}
+.paper .items small{display:block;font-size:12px;color:var(--muted)}
+.paper .items small.bad{color:var(--danger);font-weight:700}
+.paper .items tfoot td{border-top:2px solid #2B2620;border-bottom:0;padding-top:8px;font-weight:700;vertical-align:baseline}
+.paper .items tfoot td.amt{font:700 20px var(--head);color:#20524A}
+.paper .items tfoot td.amt .wait{font:600 14px 'Sarabun',sans-serif;color:var(--muted)}
+.paper .duedate{font-weight:700;margin:7px 0}
+.paper .pay{border-top:1px dashed #D8CDB8;padding-top:9px;display:flex;gap:14px;align-items:center}
+.paper .pay img{width:88px;height:88px;object-fit:contain;border:1px solid #E7DFD1;border-radius:6px}
+.paper .pay b{display:block;font-size:13.5px}
+.paper .pay p{font-size:12px;color:var(--muted)}
+.flash{animation:flash .9s ease-out}
+@keyframes flash{from{background:#FFE9A3}to{background:transparent}}
+
+/* overlay + toast */
+.back-drop{position:fixed;inset:0;z-index:950;background:rgba(43,38,32,.45);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--surface);width:100%;max-height:92dvh;display:flex;flex-direction:column;border-radius:22px 22px 0 0;box-shadow:var(--pop);animation:up .24s cubic-bezier(.2,.8,.2,1)}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px 10px 18px;border-bottom:1px solid var(--border)}
+.sheet-head h2{font-size:17px}
+.sheet-body{padding:16px 18px;overflow:auto;display:flex;flex-direction:column;gap:14px}
+.sheet-body.paper-bg{background:var(--bg);padding:14px}
+.sheet-foot{display:flex;gap:10px;padding:12px 18px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--border)}
+.sheet-foot .btn{flex:1}
+.fee-row{display:flex;gap:8px;margin-top:8px}
+.fee-row .amt{width:104px;flex:none;text-align:right}
+.files{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
+.files li{display:flex;align-items:center;gap:8px;background:var(--soft);border:1px solid var(--border);border-radius:10px;padding:7px 10px;font-size:13.5px}
+@media (min-width:900px){
+  .back-drop{align-items:center;padding:24px}
+  .sheet{max-width:560px;max-height:calc(100dvh - 48px);border-radius:20px}
+  .sheet.wide{max-width:640px}
+}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.toast-wrap{position:fixed;left:0;right:0;bottom:84px;z-index:960;display:flex;justify-content:center;pointer-events:none;padding:0 16px}
+.toast{background:var(--text);color:#fff;padding:11px 20px;border-radius:14px;box-shadow:var(--pop);text-align:center;font-size:14px;animation:up .2s ease-out}
+@media (min-width:900px){.toast-wrap{bottom:24px;left:240px}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+.print-root{display:none}
+@page{margin:0}
+@media print{
+  body:has(>.print-root.on)>*:not(.print-root){display:none!important}
+  body{background:#fff}
+  .print-root.on{display:block}
+  .print-root .paper{box-shadow:none;border:0;max-width:none;padding:14mm 16mm;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .print-root .paper:last-child{break-after:auto}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app" v-cloak></div>
+
+<script type="text/x-template" id="tpl-paper">
+<article class="paper" lang="th">
+  <div v-if="receipt" class="stamp-row"><span class="stamp">ชำระแล้ว</span></div>
+  <header><h3>{{ settings.name }}</h3><p>{{ settings.address }}</p><p>โทร {{ settings.phone }}</p></header>
+  <h4>{{ receipt ? 'ใบเสร็จรับเงิน' : 'ใบแจ้งหนี้ค่าเช่า' }}</h4>
+  <table class="meta"><tbody>
+    <tr><td>เลขที่บิล</td><td>{{ bill.id || 'ร่าง (ยังไม่ออกบิล)' }}</td></tr>
+    <tr><td>งวดประจำเดือน</td><td>{{ bill.period }}</td></tr>
+    <tr><td>ห้อง</td><td>{{ bill.room }}</td></tr>
+    <tr><td>ผู้เช่า</td><td>{{ bill.name }}</td></tr>
+    <tr v-if="receipt"><td>ชำระเมื่อ</td><td>{{ bill.paidOn }}</td></tr>
+  </tbody></table>
+  <table class="items">
+    <thead><tr><th>รายการ</th><th>จำนวนเงิน (บาท)</th></tr></thead>
+    <tbody>
+      <tr><td>ค่าเช่า</td><td class="amt">{{ money(bill.rent) }}</td></tr>
+      <tr v-for="m in meters" :key="m.kind">
+        <td>{{ m.label }}
+          <small v-if="m.state === 'blank'">({{ num(m.prev) }} → ... รอเลขมิเตอร์)</small>
+          <small v-else-if="m.state === 'bad'" class="bad">{{ num(m.curr) }} น้อยกว่าครั้งก่อน {{ num(m.prev) }}</small>
+          <small v-else>({{ num(m.prev) }} → {{ num(m.curr) }} = {{ num(m.units) }} หน่วย × {{ money(m.rate) }})</small>
+        </td>
+        <td class="amt"><span :key="m.amount + m.state" :class="{flash: live}">{{ m.state === 'ok' ? money(m.amount) : '-' }}</span></td>
+      </tr>
+      <tr v-for="(f, i) in bill.fees" :key="i"><td>{{ f.name }}</td><td class="amt">{{ money(f.amount) }}</td></tr>
+      <tr v-if="bill.carry > 0"><td>ยอดค้างยกมา<small>จากบิล {{ bill.carryFrom }}</small></td><td class="amt">{{ money(bill.carry) }}</td></tr>
+      <tr v-if="bill.late > 0"><td>ค่าปรับชำระล่าช้า</td><td class="amt">{{ money(bill.late) }}</td></tr>
+    </tbody>
+    <tfoot><tr><td>ยอดรวมทั้งสิ้น</td><td class="amt"><span :key="String(bill.total)" :class="{flash: live}"><span v-if="bill.total == null" class="wait">รอเลขมิเตอร์</span><template v-else>{{ money(bill.total) }}</template></span></td></tr></tfoot>
+  </table>
+  <p class="duedate">กรุณาชำระภายในวันที่ {{ bill.due }}</p>
+  <div class="pay">
+    <img v-if="settings.qr" :src="settings.qr" alt="QR ตัวอย่าง (ใช้จ่ายเงินไม่ได้)">
+    <div><b>{{ settings.bank }}</b><p>{{ settings.note }}</p></div>
+  </div>
+</article>
+</script>
+
+<script type="text/x-template" id="tpl-app">
+<div class="app">
+  <aside class="side">
+    <div class="brand"><span class="mark">RB</span><span><b>RentBill</b><small>{{ t('sub') }}</small></span></div>
+    <nav :aria-label="t('menu')">
+      <button v-for="n in NAV" :key="n" type="button" :aria-current="tab === n ? 'page' : null" @click="go(n)"><icon :name="n"></icon>{{ t(n) }}</button>
+    </nav>
+  </aside>
+  <div class="col">
+    <header class="topbar">
+      <h1 id="title" tabindex="-1">{{ t(tab) }}</h1>
+      <div class="lang" role="group" aria-label="Language / ภาษา">
+        <button type="button" lang="th" :aria-pressed="lang === 'th'" @click="lang = 'th'">ไทย</button>
+        <button type="button" lang="en" :aria-pressed="lang === 'en'" @click="lang = 'en'">English</button>
+      </div>
+    </header>
+
+    <main class="main" :class="{'has-split': tab === 'meters' || openBill}">
+
+      <!-- meters -->
+      <div v-if="tab === 'meters'" class="split">
+        <section class="left" tabindex="-1">
+          <div class="meter-tools">
+            <label class="field"><span>{{ t('period') }}</span>
+              <input class="input" type="month" :min="NOW" :max="addMonths(NOW, 2)" :value="period" @change="setPeriod($event.target.value)"></label>
+            <span class="count">{{ t('billedCount', {n: billedCount, all: occupied.length}) }}</span>
+            <button id="btn-generate" type="button" class="btn primary" :disabled="billedCount === occupied.length" @click="generate"><icon name="bills"></icon>{{ t('createAll') }}</button>
+          </div>
+          <p class="hint">{{ t('meterHint1') }} <strong>{{ t('current') }}</strong> {{ t('meterHint2') }}</p>
+          <p v-if="!occupied.length" class="empty">{{ t('noOccupied') }}</p>
+          <div class="meter-list">
+            <div v-for="c in cards" :key="c.room.no" class="surface meter" :class="{picked: wide && picked === c.room.no, bad: c.bad, blank: c.blank}" @focusin="picked = c.room.no">
+              <div class="meter-head">
+                <button type="button" class="pick" :aria-pressed="wide ? picked === c.room.no : null" @click="preview(c.room.no)">
+                  <b>{{ t('room') }} {{ c.room.no }}</b><small>{{ nm(c.bill || c.room) }}</small>
+                </button>
+                <button v-if="!wide && !c.bill" type="button" class="btn ghost preview-btn" @click="preview(c.room.no)"><icon name="bills"></icon>{{ t('billPreview') }}</button>
+              </div>
+              <div v-if="c.bill" class="billed">
+                <span><b>{{ t('billedAs', {id: c.bill.id}) }}</b> · <span class="money">{{ money(c.bill.total) }} ฿</span></span>
+                <button type="button" class="btn ghost" @click="showBill(c.bill.id)">{{ t('openBill') }}</button>
+              </div>
+              <template v-else>
+                <div v-for="m in c.meters" :key="m.kind" class="group" :class="{blank: m.state === 'blank', bad: m.state === 'bad'}">
+                  <div class="cells">
+                    <span class="kind">{{ t(m.kind) }}</span>
+                    <span class="cell"><small>{{ t('prev') }}</small><b>{{ num(m.prev) }}</b></span>
+                    <label class="cell"><small>{{ t('curr') }}</small>
+                      <input :id="m.kind + '-' + c.room.no" class="input" type="number" min="0" inputmode="numeric" :placeholder="t('typeHere')"
+                        :aria-label="t(m.kind) + ' ' + t('curr') + ', ' + t('room') + ' ' + c.room.no" :value="draft(c.room.no)[m.kind]" @input="typeReading(c.room, m.kind, $event.target.value)"></label>
+                    <span class="cell"><small>{{ t('units') }}</small><b>{{ m.state === 'blank' ? '-' : num(m.units) }}</b></span>
+                    <span class="cell"><small>{{ t('amount') }}</small><b class="money">{{ m.state === 'blank' ? '-' : money(m.amount) + ' ฿' }}</b></span>
+                  </div>
+                  <p v-if="m.state === 'blank'" class="note-blank">{{ t('notEntered') }}</p>
+                  <p v-if="m.state === 'bad'" class="warn">{{ t('tooLow') }}</p>
+                </div>
+              </template>
+            </div>
+          </div>
+        </section>
+        <aside v-if="wide" class="paper-col" :aria-label="t('billPreview')">
+          <template v-if="previewBill">
+            <div class="paper-head"><h2>{{ t('billPreview') }} · {{ t('room') }} {{ previewBill.room }}</h2><span>{{ t('liveNote') }}</span></div>
+            <div class="paper-scroll" tabindex="0" :aria-label="t('billPreview')"><paper :bill="previewBill" :settings="settings" :live="true"></paper></div>
+            <p v-if="lang === 'en'" class="gloss">{{ t('gloss') }}</p>
+          </template>
+        </aside>
+      </div>
+
+      <!-- rooms -->
+      <template v-else-if="tab === 'rooms'">
+        <div class="tools">
+          <label class="search"><icon name="search"></icon><input v-model="search" :placeholder="t('searchPh')" :aria-label="t('searchPh')"></label>
+          <button type="button" class="btn primary" @click="openRoom(null, $event)"><icon name="plus"></icon>{{ t('addRoom') }}</button>
+        </div>
+        <p v-if="!roomList.length" class="empty">{{ t('noRoom') }}</p>
+        <div class="room-cards">
+          <div v-for="r in roomList" :key="r.no" class="surface room-card">
+            <div class="row"><span class="room-no">{{ t('room') }} {{ r.no }}</span><span class="badge" :class="r.occupied ? 'ok' : 'vac'">{{ t(r.occupied ? 'occupied' : 'vacant') }}</span></div>
+            <div class="row">
+              <span>{{ r.occupied ? nm(r) : '-' }} <span v-if="r.occupied" class="sub">· {{ t('tenancy', {n: r.seq}) }}</span></span>
+              <span class="money">{{ money(r.rent) }} ฿</span>
+            </div>
+            <span v-if="formerDebt(r)" class="owes">{{ t('formerOwes', {m: money(formerDebt(r))}) }}</span>
+            <div class="actions">
+              <button type="button" class="btn ghost" @click="openRoom(r, $event)"><icon name="edit"></icon>{{ t('edit') }}</button>
+              <button type="button" class="btn ghost" :class="'swap-' + r.no" @click="openTenant(r, $event)"><icon name="swap"></icon>{{ t(r.occupied ? 'changeTenant' : 'addTenant') }}</button>
+            </div>
+          </div>
+        </div>
+        <div v-if="roomList.length" class="surface table-wrap">
+          <table class="rooms">
+            <thead><tr><th>{{ t('room') }}</th><th>{{ t('tenant') }}</th><th>{{ t('status') }}</th><th>{{ t('rentCol') }}</th><th><span class="sr">{{ t('actions') }}</span></th></tr></thead>
+            <tbody>
+              <tr v-for="r in roomList" :key="r.no">
+                <td class="room-no">{{ r.no }}</td>
+                <td>{{ r.occupied ? nm(r) : '-' }} <span v-if="r.occupied" class="sub">· {{ t('tenancy', {n: r.seq}) }}</span>
+                  <span v-if="formerDebt(r)" class="owes">{{ t('formerOwes', {m: money(formerDebt(r))}) }}</span></td>
+                <td><span class="badge" :class="r.occupied ? 'ok' : 'vac'">{{ t(r.occupied ? 'occupied' : 'vacant') }}</span></td>
+                <td class="money">{{ money(r.rent) }} ฿</td>
+                <td><div class="acts">
+                  <button type="button" class="btn ghost" @click="openRoom(r, $event)"><icon name="edit"></icon>{{ t('edit') }}</button>
+                  <button type="button" class="btn ghost" :class="'swap-' + r.no" @click="openTenant(r, $event)"><icon name="swap"></icon>{{ t(r.occupied ? 'changeTenant' : 'addTenant') }}</button>
+                </div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </template>
+
+      <!-- bill detail -->
+      <div v-else-if="openBill" class="split">
+        <section class="left" tabindex="-1">
+          <button type="button" class="back" @click="billId = null"><icon name="back"></icon>{{ t('backBills') }}</button>
+          <div class="surface detail">
+            <div class="row">
+              <div><div class="room-no">{{ t('room') }} {{ openBill.room }}</div><div class="sub">{{ nm(openBill) }} · {{ t('billNo') }} {{ openBill.id }}</div></div>
+              <span class="badge" :class="badge(openBill).cls">{{ badge(openBill).text }}</span>
+            </div>
+            <p v-if="carriedInto(openBill) && openBill.status === 'unpaid'" class="hint">{{ t('carriedRule', {id: carriedInto(openBill).id}) }}
+              <button type="button" class="btn ghost" @click="showBill(carriedInto(openBill).id)">{{ t('openThat', {id: carriedInto(openBill).id}) }}</button></p>
+            <p v-if="openBill.settledBy" class="hint">{{ t('settledBy', {id: openBill.settledBy}) }}</p>
+            <table class="lines">
+              <tbody>
+                <tr><td>{{ t('rent') }}</td><td class="amt">{{ money(openBill.rent) }} ฿</td></tr>
+                <tr v-for="m in billMeters(openBill)" :key="m.kind"><td>{{ t(m.kind) }}<small>{{ num(m.prev) }} → {{ num(m.curr) }} = {{ num(m.units) }} {{ t('unit') }} × {{ money(m.rate) }}</small></td><td class="amt">{{ money(m.amount) }} ฿</td></tr>
+                <tr v-for="(f, i) in openBill.fees" :key="i"><td>{{ feeName(f) }}</td><td class="amt">{{ money(f.amount) }} ฿</td></tr>
+                <tr><td>{{ t('carry') }}<small v-if="openBill.carry">{{ t('carryFrom', {id: openBill.carryFrom}) }}</small></td><td class="amt">{{ money(openBill.carry) }} ฿</td></tr>
+                <tr><td>{{ t('lateFee') }}</td><td class="amt">{{ money(openBill.late) }} ฿</td></tr>
+              </tbody>
+              <tfoot><tr><td>{{ t('total') }}</td><td class="amt">{{ money(openBill.total) }} ฿</td></tr></tfoot>
+            </table>
+            <div class="kv"><span>{{ t('periodShort') }}</span>{{ openBill.period }}</div>
+            <div class="kv"><span>{{ t('dueDate') }}</span>{{ openBill.due }}</div>
+            <div v-if="openBill.status === 'paid'" class="kv"><span>{{ t('paidOn') }}</span>{{ openBill.paidOn }}</div>
+            <template v-if="!locked(openBill)">
+              <form class="late" @submit.prevent="saveLate">
+                <label class="field"><span>{{ t('lateFee') }} ({{ t('baht') }})</span><input class="input" type="number" min="0" step="0.01" v-model="lateInput"></label>
+                <button class="btn ghost">{{ t('save') }}</button>
+              </form>
+              <div class="acts-row">
+                <button type="button" class="btn ghost" @click="openEdit($event)"><icon name="edit"></icon>{{ t('edit') }}</button>
+                <button id="btn-paid" type="button" class="btn primary" @click="markPaid">{{ t('markPaid') }}</button>
+              </div>
+            </template>
+            <div class="acts-row">
+              <button type="button" class="btn ghost" @click="openPaper([openBill.id], false, $event)"><icon name="print"></icon>{{ t('printOne') }}</button>
+              <button v-if="openBill.status === 'paid'" id="btn-receipt" type="button" class="btn ghost" @click="openPaper([openBill.id], true, $event)"><icon name="bills"></icon>{{ t('receipt') }}</button>
+            </div>
+          </div>
+        </section>
+        <aside v-if="wide" class="paper-col" :aria-label="t('paperPreview')">
+          <div class="paper-head"><h2>{{ t('paperPreview') }}</h2><span>{{ t(openBill.status === 'paid' ? 'asReceipt' : 'asInvoice') }}</span></div>
+          <div class="paper-scroll" tabindex="0" :aria-label="t('paperPreview')"><paper :bill="openBill" :settings="settings" :receipt="openBill.status === 'paid'"></paper></div>
+          <p v-if="lang === 'en'" class="gloss">{{ t('gloss') }}</p>
+        </aside>
+      </div>
+
+      <!-- bill list -->
+      <template v-else-if="tab === 'bills'">
+        <div class="filters">
+          <label class="field"><span>{{ t('periodShort') }}</span>
+            <select class="input" v-model="fPeriod"><option value="">{{ t('allPeriods') }}</option><option v-for="p in periods" :key="p" :value="p">{{ p }}</option></select></label>
+          <label class="field"><span>{{ t('status') }}</span>
+            <select class="input" v-model="fStatus"><option value="all">{{ t('all') }}</option><option value="unpaid">{{ t('unpaid') }}</option><option value="paid">{{ t('paid') }}</option></select></label>
+          <button type="button" class="btn ghost" @click="printMonth($event)"><icon name="print"></icon>{{ t('printMonth') }}</button>
+          <button type="button" class="btn ghost" @click="openExport($event)"><icon name="drive"></icon>{{ t('toDrive') }}</button>
+        </div>
+        <div v-if="exported" class="banner"><icon name="drive"></icon>{{ t('banner', {p: exported.period, n: exported.count}) }}</div>
+        <p v-if="!billList.length" class="empty">{{ t('noBill') }}</p>
+        <div class="bill-grid">
+          <button v-for="b in billList" :key="b.id" type="button" class="surface bill-card" :class="'card-' + b.id" @click="showBill(b.id)">
+            <span class="row"><span class="room-no">{{ t('room') }} {{ b.room }}</span><span class="badge" :class="badge(b).cls">{{ badge(b).text }}</span></span>
+            <span class="row"><span>{{ nm(b) }} <small>· {{ b.period }}</small></span><span class="money">{{ money(b.total) }} ฿</span></span>
+            <small>{{ t('dueDate') }} {{ b.due }}<span v-if="b.carry" class="owes">{{ t('includesCarry', {m: money(b.carry)}) }}</span></small>
+          </button>
+        </div>
+      </template>
+
+      <!-- settings -->
+      <form v-else class="surface settings" novalidate @submit.prevent="saveSettings">
+        <div class="grid2">
+          <label class="field"><span>{{ t('buildingName') }}</span><input class="input" v-model="sf.name"></label>
+          <label class="field"><span>{{ t('phone') }}</span><input class="input" type="tel" v-model="sf.phone"></label>
+        </div>
+        <label class="field"><span>{{ t('address') }}</span><input class="input" v-model="sf.address"></label>
+        <div class="grid2 grid3">
+          <label class="field"><span>{{ t('elecRate') }}</span><input class="input" type="number" min="0" step="0.01" v-model="sf.elecRate"></label>
+          <label class="field"><span>{{ t('waterRate') }}</span><input class="input" type="number" min="0" step="0.01" v-model="sf.waterRate"></label>
+          <label class="field"><span>{{ t('dueDay') }}</span><input class="input" type="number" min="1" max="28" v-model="sf.dueDay"></label>
+        </div>
+        <label class="field"><span>{{ t('bank') }}</span><input class="input" v-model="sf.bank"></label>
+        <label class="field"><span>{{ t('footNote') }}</span><textarea class="input" rows="2" v-model="sf.note" :placeholder="t('footNotePh')"></textarea></label>
+        <div>
+          <span class="sub"><b>{{ t('qrTitle') }}</b></span>
+          <div class="qr-row">
+            <div class="qr-thumb"><img v-if="sf.qr" :src="sf.qr" :alt="t('qrAlt')"><span v-else>{{ t('noQr') }}</span></div>
+            <span><input id="qr-file" class="file" type="file" accept="image/*" @change="pickQr"><label for="qr-file" class="btn ghost"><icon name="upload"></icon>{{ t('pickQr') }}</label></span>
+            <button v-if="sf.qr" type="button" class="btn ghost" @click="sf.qr = ''"><icon name="trash"></icon>{{ t('removeQr') }}</button>
+          </div>
+        </div>
+        <div class="row" style="justify-content:flex-end"><button class="btn primary">{{ t('saveSettings') }}</button></div>
+      </form>
+    </main>
+  </div>
+  <nav class="tabbar" :aria-label="t('menu')">
+    <button v-for="n in NAV" :key="n" type="button" :aria-current="tab === n ? 'page' : null" @click="go(n)"><icon :name="n"></icon>{{ t(n) }}</button>
+  </nav>
+
+  <!-- sheets -->
+  <div v-if="sheet" class="back-drop" @mousedown.self="close">
+    <div class="sheet" :class="{wide: sheet.type === 'paper' || sheet.type === 'draft'}" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <div class="sheet-head"><h2 id="sheet-title">{{ sheetTitle }}</h2><button type="button" class="icon-btn" :aria-label="t('close')" @click="close"><icon name="close"></icon></button></div>
+
+      <template v-if="sheet.type === 'room'">
+        <form id="sheet-form" class="sheet-body" novalidate @submit.prevent="saveRoom">
+          <div class="grid2">
+            <label class="field"><span>{{ t('roomNo') }}</span><input class="input" v-model.trim="sheet.f.no" :readonly="!!sheet.editing"></label>
+            <label class="field"><span>{{ t('status') }}</span><select class="input" v-model="sheet.f.occupied"><option :value="true">{{ t('occupied') }}</option><option :value="false">{{ t('vacant') }}</option></select></label>
+            <label class="field"><span>{{ t('tenantName') }}</span><input class="input" v-model="sheet.f.name"></label>
+            <label class="field"><span>{{ t('phone') }}</span><input class="input" type="tel" v-model="sheet.f.phone"></label>
+            <label class="field"><span>{{ t('rentMonth') }}</span><input class="input" type="number" min="0" v-model="sheet.f.rent"></label>
+            <label class="field"><span>{{ t('deposit') }}</span><input class="input" type="number" min="0" v-model="sheet.f.deposit"></label>
+            <label class="field"><span>{{ t('elecStart') }}</span><input class="input" type="number" min="0" v-model="sheet.f.elecStart"></label>
+            <label class="field"><span>{{ t('waterStart') }}</span><input class="input" type="number" min="0" v-model="sheet.f.waterStart"></label>
+            <label class="field"><span>{{ t('moveIn') }}</span><input class="input" type="date" v-model="sheet.f.moveIn"></label>
+          </div>
+          <p v-if="sheet.editing" class="hint">{{ t('editHint') }}</p>
+          <div>
+            <div class="row"><b>{{ t('fees') }}</b><span class="money">{{ money(feeSum(sheet.f.fees)) }} {{ t('baht') }}</span></div>
+            <p v-if="!sheet.f.fees.length" class="sub">{{ t('noFees') }}</p>
+            <div v-for="(f, i) in sheet.f.fees" :key="i" class="fee-row">
+              <input class="input" v-model="f.name" :placeholder="t('feePh')" :aria-label="t('feeName')">
+              <input class="input amt" type="number" min="0" v-model="f.amount" :aria-label="t('amount')">
+              <button type="button" class="icon-btn" :aria-label="t('removeLine')" @click="sheet.f.fees.splice(i, 1)"><icon name="trash"></icon></button>
+            </div>
+            <button type="button" class="btn ghost" style="margin-top:10px" @click="sheet.f.fees.push({name: '', amount: 0})"><icon name="plus"></icon>{{ t('addLine') }}</button>
+          </div>
+        </form>
+        <div class="sheet-foot"><button type="button" class="btn ghost" @click="close">{{ t('cancel') }}</button><button class="btn primary" form="sheet-form">{{ t('saveRoom') }}</button></div>
+      </template>
+
+      <template v-else-if="sheet.type === 'tenant'">
+        <form id="sheet-form" class="sheet-body" novalidate @submit.prevent="saveTenant">
+          <p v-if="sheet.room.occupied" class="sub">{{ t('currentTenant', {name: nm(sheet.room), n: sheet.room.seq, room: sheet.room.no}) }}</p>
+          <p v-if="openDebt(sheet.room.no, sheet.room.seq) && sheet.room.occupied" class="owes">{{ t('staysOwed', {m: money(openDebt(sheet.room.no, sheet.room.seq))}) }}</p>
+          <div class="grid2">
+            <label class="field"><span>{{ t('newTenant') }}</span><input class="input" v-model.trim="sheet.f.name" required></label>
+            <label class="field"><span>{{ t('phone') }}</span><input class="input" type="tel" v-model="sheet.f.phone"></label>
+            <label class="field"><span>{{ t('deposit') }}</span><input class="input" type="number" min="0" v-model="sheet.f.deposit"></label>
+            <label class="field"><span>{{ t('moveIn') }}</span><input class="input" type="date" v-model="sheet.f.moveIn"></label>
+          </div>
+          <p class="hint">{{ t('tenantNote') }}</p>
+        </form>
+        <div class="sheet-foot"><button type="button" class="btn ghost" @click="close">{{ t('cancel') }}</button><button class="btn primary" form="sheet-form">{{ t(sheet.room.occupied ? 'confirmChange' : 'confirmAdd') }}</button></div>
+      </template>
+
+      <template v-else-if="sheet.type === 'edit'">
+        <form id="sheet-form" class="sheet-body" novalidate @submit.prevent="saveEdit">
+          <p class="hint">{{ t('billEditHint') }}</p>
+          <div class="grid2">
+            <label class="field"><span>{{ t('elecNow') }}</span><input class="input" type="number" min="0" v-model="sheet.f.elec"></label>
+            <label class="field"><span>{{ t('waterNow') }}</span><input class="input" type="number" min="0" v-model="sheet.f.water"></label>
+          </div>
+        </form>
+        <div class="sheet-foot"><button type="button" class="btn ghost" @click="close">{{ t('cancel') }}</button><button class="btn primary" form="sheet-form">{{ t('saveEdit') }}</button></div>
+      </template>
+
+      <template v-else-if="sheet.type === 'export'">
+        <div class="sheet-body">
+          <p class="hint"><strong>{{ t('sample') }}</strong> {{ t('exportNote') }}</p>
+          <div><b>RentBill/{{ sheet.period }}/</b></div>
+          <ul class="files"><li v-for="f in sheet.files" :key="f"><icon name="bills"></icon>{{ f }}</li></ul>
+        </div>
+        <div class="sheet-foot"><button type="button" class="btn primary" @click="close">{{ t('done') }}</button></div>
+      </template>
+
+      <template v-else>
+        <div class="sheet-body paper-bg" tabindex="0" :aria-label="t('paperPreview')">
+          <paper v-for="(b, i) in sheetPapers" :key="i" :bill="b" :settings="settings" :receipt="sheet.receipt" :live="sheet.type === 'draft'"></paper>
+          <p v-if="lang === 'en'" class="gloss">{{ t('gloss') }}</p>
+        </div>
+        <div class="sheet-foot"><button type="button" class="btn ghost" @click="close">{{ t('close') }}</button>
+          <button v-if="sheet.type === 'paper'" type="button" class="btn primary" @click="print"><icon name="print"></icon>{{ t('print') }}</button></div>
+      </template>
+    </div>
+  </div>
+
+  <div class="toast-wrap" role="status" aria-live="polite"><div v-if="toast" class="toast">{{ toast }}</div></div>
+  <teleport to="body"><div class="print-root" :class="{on: printList.length}"><paper v-for="(b, i) in printList" :key="i" :bill="b" :settings="settings" :receipt="printReceipt"></paper></div></teleport>
+</div>
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/vue@3.4.38/dist/vue.global.prod.js"></script>
+<script src="./assets/demo.js"></script>
+<script>
+'use strict';
+
+/* ---------- words: [Thai, English] ---------- */
+const T = {
+  sub:['จัดการค่าเช่ารายเดือน','Manage monthly rent'], menu:['เมนูหลัก','Main menu'],
+  rooms:['ห้องพัก','Rooms'], meters:['จดมิเตอร์','Meters'], bills:['บิล','Bills'], settings:['ตั้งค่า','Settings'],
+  room:['ห้อง','Room'], tenant:['ผู้เช่า','Tenant'], status:['สถานะ','Status'], rentCol:['ค่าเช่า','Rent'], rent:['ค่าเช่า','Rent'], actions:['การจัดการ','Actions'],
+  occupied:['มีผู้เช่า','Occupied'], vacant:['ว่าง','Vacant'], tenancy:['สัญญาที่ {n}','tenancy {n}'],
+  searchPh:['ค้นหาเลขห้องหรือชื่อผู้เช่า','Search room no. or tenant'], addRoom:['เพิ่มห้อง','Add room'], noRoom:['ไม่พบห้องที่ค้นหา','No room found'],
+  edit:['แก้ไข','Edit'], changeTenant:['เปลี่ยนผู้เช่า','Change tenant'], addTenant:['เพิ่มผู้เช่า','Add tenant'],
+  formerOwes:['ผู้เช่าเดิมค้าง {m} ฿','Former tenant owes {m} ฿'],
+  period:['งวดประจำเดือน','Billing month'], periodShort:['งวด','Month'], createAll:['สร้างบิลทั้งเดือน','Create all bills'],
+  billedCount:['ออกบิลแล้ว {n}/{all} ห้อง','{n} of {all} rooms billed'],
+  meterHint1:['กรอกเลขมิเตอร์','Type the'], current:['ปัจจุบัน','current'], meterHint2:['ของแต่ละห้อง แล้วกด "สร้างบิลทั้งเดือน" ห้องที่เลขต่ำกว่าครั้งก่อนจะยังไม่ออกบิล','reading, then create all bills. A reading below the last one gets no bill.'],
+  noOccupied:['ไม่มีห้องที่มีผู้เช่าอยู่ในขณะนี้','No occupied room at the moment'],
+  elec:['ค่าไฟ','Electricity'], water:['ค่าน้ำ','Water'], prev:['เลขก่อนหน้า','Previous'], curr:['เลขปัจจุบัน','Current'], units:['หน่วยที่ใช้','Units'], unit:['หน่วย','units'], amount:['จำนวนเงิน','Amount'],
+  typeHere:['กรอก','Enter'], notEntered:['ยังไม่ได้กรอกเลขมิเตอร์','Reading not entered yet'],
+  tooLow:['เลขน้อยกว่าครั้งก่อน ตรวจสอบอีกครั้ง ยังออกบิลห้องนี้ไม่ได้','Lower than last time, check again. No bill for this room yet.'],
+  billPreview:['ตัวอย่างบิล','Bill preview'], liveNote:['เปลี่ยนตามตัวเลขที่พิมพ์','Updates as you type'], paperPreview:['ตัวอย่างใบพิมพ์','Paper preview'],
+  asInvoice:['ใบแจ้งหนี้','Invoice'], asReceipt:['ใบเสร็จรับเงิน','Receipt'],
+  gloss:['','The paper is in Thai, as tenants receive it: rent, electricity (ค่าไฟ), water (ค่าน้ำ), fixed fees, unpaid balance, total (ยอดรวมทั้งสิ้น) and due date.'],
+  billedAs:['ออกบิลแล้ว {id}','Billed {id}'], openBill:['เปิดบิล','Open bill'],
+  badPeriod:['กรุณาเลือกงวดให้ถูกต้อง','Choose a valid month'], noRooms:['ไม่มีห้องที่มีผู้เช่าอยู่','No occupied room'],
+  missing:['กรุณากรอกเลขมิเตอร์ให้ครบทุกห้อง (เหลืออีก {n} ห้อง)','Enter every reading first ({n} rooms left)'],
+  made:['สร้างบิลสำเร็จ {n} ห้อง','{n} bills created'], skipVacant:['ข้ามห้องว่าง {n} ห้อง','{n} vacant skipped'],
+  had:['มีบิลอยู่แล้ว {n} ห้อง','{n} already billed'], odd:['เลขมิเตอร์ผิดปกติ ไม่ออกบิลห้อง {r}','Odd reading, no bill for room {r}'],
+  allPeriods:['ทั้งหมด (ทุกงวด)','All months'], all:['ทั้งหมด','All'], unpaid:['ค้างชำระ','Unpaid'], paid:['จ่ายแล้ว','Paid'], carriedBadge:['ค้าง · ยกยอดแล้ว','Unpaid · carried'],
+  printMonth:['พิมพ์รวมทั้งเดือน','Print whole month'], toDrive:['แยกไฟล์ลง Drive','One PDF per room'],
+  pickMonth:['กรุณาเลือกงวดที่ต้องการก่อน (ตัวกรอง "งวด" ด้านบน)','Choose one month first (the "Month" filter above)'],
+  banner:['ตัวอย่าง: ไฟล์ PDF งวด {p} ({n} ห้อง) ในโฟลเดอร์ Drive','Sample: PDF files for {p} ({n} rooms) in the Drive folder'],
+  noBill:['ไม่พบบิลที่ตรงกับตัวกรอง','No bill matches the filter'], includesCarry:['รวมยอดค้างยกมา {m} ฿','Includes {m} ฿ carried over'],
+  backBills:['กลับไปที่รายการบิล','Back to bills'], billNo:['เลขที่','No.'], carry:['ยอดค้างยกมา','Unpaid balance carried'], carryFrom:['จากบิล {id}','From bill {id}'],
+  lateFee:['ค่าปรับชำระล่าช้า','Late fee'], total:['ยอดรวมทั้งสิ้น','Grand total'], dueDate:['ครบกำหนดชำระ','Due'], paidOn:['ชำระเมื่อ','Paid on'], baht:['บาท','baht'], save:['บันทึก','Save'],
+  markPaid:['บันทึกจ่ายแล้ว','Mark as paid'], printOne:['พิมพ์ใบนี้','Print this bill'], receipt:['ใบเสร็จ','Receipt'], print:['พิมพ์','Print'],
+  carriedRule:['ยอดนี้ยกไปรวมในบิล {id} แล้ว จึงแก้หรือรับชำระที่บิลนี้ไม่ได้ เมื่อบิลนั้นจ่ายแล้ว บิลนี้จะปิดตาม','This amount is now inside bill {id}, so this bill cannot be edited or paid. Paying {id} closes this one too.'],
+  openThat:['เปิด {id}','Open {id}'], settledBy:['ปิดยอดแล้ว โดยชำระรวมในบิล {id}','Settled as part of bill {id}'],
+  lateSaved:['บันทึกค่าปรับสำเร็จ','Late fee saved'], paidToast:['บันทึกการชำระเงินสำเร็จ','Payment recorded'], locked:['บิลนี้ชำระแล้ว แก้ไขไม่ได้','This bill is paid and cannot be edited'],
+  editBill:['แก้ไขบิล ห้อง {r}','Edit bill, room {r}'], billEditHint:['แก้ไขได้เฉพาะเลขมิเตอร์ปัจจุบัน ระบบจะคำนวณหน่วยและยอดรวมใหม่ให้อัตโนมัติ','Only the current readings can change. Units and total are recalculated at the current rates.'],
+  elecNow:['เลขมิเตอร์ไฟปัจจุบัน','Current electricity reading'], waterNow:['เลขมิเตอร์น้ำปัจจุบัน','Current water reading'], saveEdit:['บันทึกการแก้ไข','Save changes'],
+  edited:['แก้ไขบิลสำเร็จ','Bill updated'], lowEdit:['เลขมิเตอร์น้อยกว่าครั้งก่อน ตรวจสอบอีกครั้ง','Reading is lower than the previous one'],
+  newRoom:['เพิ่มห้องใหม่','New room'], editRoom:['แก้ไขห้อง {r}','Edit room {r}'], roomNo:['เลขห้อง','Room no.'], tenantName:['ชื่อผู้เช่า','Tenant name'], phone:['เบอร์โทร','Phone'],
+  rentMonth:['ค่าเช่า (บาท/เดือน)','Rent (baht per month)'], deposit:['เงินมัดจำ (บาท)','Deposit (baht)'], elecStart:['เลขมิเตอร์ไฟเริ่มต้น','Electricity starting reading'], waterStart:['เลขมิเตอร์น้ำเริ่มต้น','Water starting reading'], moveIn:['วันที่เข้าอยู่','Move-in date'],
+  editHint:['เลขห้องแก้ไขไม่ได้หลังสร้างแล้ว หากห้องว่างให้เปลี่ยนสถานะเป็น "ว่าง"','The room number is fixed once created. If the room is empty, set its status to vacant.'],
+  fees:['ค่าใช้จ่ายคงที่ (ต่อเดือน)','Fixed fees (monthly)'], noFees:['ยังไม่มีค่าใช้จ่ายคงที่ กด "เพิ่มรายการ" เพื่อเริ่มต้น','No fixed fees yet. Press "Add line" to start.'],
+  feePh:['ชื่อรายการ เช่น ค่าส่วนกลาง','Item, e.g. common fee'], feeName:['ชื่อรายการ','Item name'], addLine:['เพิ่มรายการ','Add line'], removeLine:['ลบรายการ','Remove line'],
+  cancel:['ยกเลิก','Cancel'], close:['ปิด','Close'], done:['เสร็จสิ้น','Done'], saveRoom:['บันทึกห้อง','Save room'], roomSaved:['บันทึกห้องสำเร็จ','Room saved'],
+  needRoomNo:['กรุณาระบุเลขห้อง','Enter a room number'], dupRoom:['มีห้องเลขนี้อยู่แล้ว กรุณาแก้ไขจากรายการแทน','That room already exists. Edit it from the list.'],
+  changeTitle:['เปลี่ยนผู้เช่า ห้อง {r}','Change tenant, room {r}'], addTitle:['เพิ่มผู้เช่า ห้อง {r}','Add tenant, room {r}'],
+  currentTenant:['ผู้เช่าปัจจุบัน: {name} · สัญญาที่ {n} · ห้อง {room}','Current tenant: {name} · tenancy {n} · room {room}'],
+  staysOwed:['ผู้เช่าปัจจุบันยังค้าง {m} ฿ ยอดนี้จะอยู่กับผู้เช่าเดิม','The current tenant still owes {m} ฿. It stays with them.'],
+  newTenant:['ชื่อผู้เช่าใหม่','New tenant name'], tenantNote:['เลขมิเตอร์ไฟ/น้ำจะเดินต่อเนื่องจากผู้เช่าเดิม (ไม่รีเซ็ต) และยอดค้างชำระของผู้เช่าเดิม (ถ้ามี) จะไม่ถูกยกมาให้ผู้เช่าใหม่','Meter readings continue from the old tenant (no reset). Any unpaid balance of the old tenant does not move to the new one.'],
+  confirmChange:['ยืนยันเปลี่ยนผู้เช่า','Confirm change'], confirmAdd:['ยืนยันเพิ่มผู้เช่า','Confirm new tenant'], needTenant:['กรุณาระบุชื่อผู้เช่าใหม่','Enter the new tenant name'], tenantSaved:['เปลี่ยนผู้เช่าสำเร็จ','Tenant changed'],
+  buildingName:['ชื่อหอพัก/อพาร์ตเมนท์','Building name'], address:['ที่อยู่','Address'], elecRate:['ค่าไฟ (บาท/หน่วย)','Electricity (baht/unit)'], waterRate:['ค่าน้ำ (บาท/หน่วย)','Water (baht/unit)'], dueDay:['วันครบกำหนดชำระ (1-28)','Payment due day (1-28)'],
+  bank:['เลขบัญชีธนาคาร','Bank account'], footNote:['หมายเหตุถึงผู้เช่า (แสดงท้ายบิล)','Note to tenants (printed on the bill)'], footNotePh:['เช่น ขอบคุณที่ชำระตรงเวลาค่ะ','e.g. Thank you for paying on time'],
+  qrTitle:['คิวอาร์โค้ดพร้อมเพย์ (PromptPay QR)','PromptPay QR code'], qrAlt:['ตัวอย่าง QR','QR preview'], noQr:['ยังไม่มี QR','No QR yet'], pickQr:['เลือกรูป QR','Choose QR image'], removeQr:['ลบรูป QR','Remove QR'],
+  qrBad:['ต้องเป็นไฟล์รูปภาพไม่เกิน 30KB','Use an image file of 30KB or less'],
+  saveSettings:['บันทึกการตั้งค่า','Save settings'], settingsSaved:['บันทึกการตั้งค่าสำเร็จ','Settings saved'],
+  badElec:['ค่าไฟต้องเป็นตัวเลขไม่ติดลบ','Electricity rate must be 0 or more'], badWater:['ค่าน้ำต้องเป็นตัวเลขไม่ติดลบ','Water rate must be 0 or more'], badDay:['วันครบกำหนดชำระต้องเป็นเลขจำนวนเต็ม 1-28','Due day must be a whole number from 1 to 28'],
+  exportTitle:['แยกไฟล์ลง Drive','One PDF per room'], sample:['ตัวอย่าง:','Sample:'], exportNote:['เดโมนี้ไม่ได้เขียนไฟล์จริง แอปจริงจะสร้างไฟล์ด้านล่างใน Google Drive และแทนที่ไฟล์เดิม','this demo writes no file. The real app creates the files below in Google Drive and replaces older ones.'],
+  exportedToast:['ส่งออก PDF สำเร็จ {n} ไฟล์ (ตัวอย่าง)','{n} PDF files exported (sample)'],
+};
+
+/* ---------- formats and dates ---------- */
+const round2 = (n) => Math.round((Number(n || 0) + Number.EPSILON) * 100) / 100;
+const money = (n) => round2(n).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const num = (n) => Number(n || 0).toLocaleString('en-US');
+const clamp0 = (v) => Math.max(0, Number(v) || 0);
+const pad = (n) => String(n).padStart(2, '0');
+const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const TODAY = iso(new Date());
+const NOW = TODAY.slice(0, 7);
+function addMonths(period, n) {
+  const [y, m] = period.split('-').map(Number);
+  return iso(new Date(y, m - 1 + n, 1)).slice(0, 7);
+}
+const dueFor = (period, day) => `${addMonths(period, 1)}-${pad(day)}`;
+const feeSum = (fees) => fees.reduce((sum, f) => sum + (Number(f.amount) || 0), 0);
+
+/* ---------- sample data ---------- */
+function sampleQr() {
+  let cells = '', seed = 7;
+  for (let y = 0; y < 21; y++) {
+    for (let x = 0; x < 21; x++) {
+      seed = (seed * 137 + 29) % 1009;
+      if (seed % 2) cells += `M${x + 2} ${y + 2}h1v1h-1z`;
+    }
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 25 25"><rect width="25" height="25" fill="white"/><path d="${cells}" fill="#9a9081"/><rect y="9" width="25" height="7" fill="white"/><text x="12.5" y="14" font-family="sans-serif" font-size="4.6" font-weight="700" text-anchor="middle" fill="#A63832">SAMPLE</text></svg>`;
+  return 'data:image/svg+xml,' + encodeURIComponent(svg);
+}
+const FEE = {common: ['ค่าส่วนกลาง', 'Common fee', 300], net: ['อินเทอร์เน็ต', 'Internet', 200], park: ['ที่จอดรถ', 'Parking', 500]};
+const fee = (key) => ({name: FEE[key][0], en: FEE[key][1], amount: FEE[key][2]});
+/* no, Thai name, English name, rent, fees, elec and water at end of last month,
+   units used [two months ago, last month], readings typed for this month */
+const ROWS = [
+  ['101', 'ธนพล', 'Thanapon', 4500, ['common', 'net'], 1240, 320, [[104, 7], [118, 8]], ['', '328']],
+  ['102', 'สุดารัตน์', 'Sudarat', 4000, ['common'], 610, 140, [[72, 5], [66, 6]], ['683', '146']],
+  ['103', '', '', 4200, [], 800, 200],
+  ['104', 'ปวีณา', 'Paweena', 5000, ['common', 'park'], 1995, 394, [[131, 9], [96, 7]], ['2104', '402']],
+  ['201', 'วีรภัทร', 'Weeraphat', 4300, ['common'], 874, 211, [[81, 6], [88, 6]], ['859', '217']],
+  ['202', 'อรทัย', 'Orathai', 4800, ['common', 'net'], 1532, 287, [[120, 8], [109, 7]], ['1650', '295']],
+  ['203', 'กิตติ', 'Kitti', 3800, ['common'], 455, 98, [[58, 4], [63, 5]], ['517', '103']],
+  ['204', 'พิมพ์ชนก', 'Pimchanok', 5200, ['common', 'park'], 2210, 505, [[143, 11], [137, 10]], ['2349', '516']],
+  ['301', 'นภัสสร', 'Napatsorn', 5500, ['common', 'net'], 968, 176, [[94, 6], [101, 7]], ['1066', '182']],
+  ['302', 'ชยพล', 'Chayapol', 6500, ['common', 'net', 'park'], 3120, 640, [[182, 13], [176, 12]], ['3301', '653']],
+  ['303', '', '', 4600, [], 705, 162],
+  ['304', 'มณีรัตน์', 'Maneerat', 4400, ['common'], 389, 87, [[69, 5], [74, 5]], ['461', '93']],
+];
+const SETTINGS = () => ({
+  name: 'บ้านสวน เรสซิเดนซ์ (ตัวอย่าง)', address: 'ที่อยู่ตัวอย่าง กรุงเทพมหานคร', phone: '02-000-0000',
+  elecRate: 8, waterRate: 20, dueDay: 5, bank: 'ธนาคารตัวอย่าง XXX-X-XXXXX-X', note: 'ขอบคุณที่ชำระตรงเวลาค่ะ', qr: sampleQr(),
+});
+
+function makeBill(input, rates) {
+  const elecUnits = Math.max(0, input.elecCurr - input.elecPrev);
+  const waterUnits = Math.max(0, input.waterCurr - input.waterPrev);
+  const elecAmount = round2(elecUnits * rates.elecRate);
+  const waterAmount = round2(waterUnits * rates.waterRate);
+  const total = round2(input.rent + elecAmount + waterAmount + feeSum(input.fees) + input.carry + input.late);
+  return {...input, elecUnits, waterUnits, elecAmount, waterAmount, total};
+}
+
+function seedData() {
+  const settings = SETTINGS();
+  const rooms = [], bills = [], drafts = {};
+  let seq = 0;
+  const nextId = () => 'INV-' + String(++seq).padStart(6, '0');
+  ROWS.forEach(([no, name, en, rent, feeKeys, elec, water, , typed]) => {
+    rooms.push({no, occupied: !!name, name, en, seq: no === '104' ? 2 : 1, phone: name ? '08X-XXX-XXXX' : '', rent, deposit: name ? rent * 2 : 0,
+      moveIn: name ? addMonths(NOW, -8) + '-01' : '', fees: feeKeys.map(fee), elecStart: elec, waterStart: water});
+    if (typed) drafts[no] = {elec: typed[0], water: typed[1]};
+  });
+  [0, 1].forEach((i) => ROWS.forEach(([no, , , , , elec, water, used]) => {
+    if (!used) return;
+    const room = rooms.find((r) => r.no === no);
+    const period = addMonths(NOW, i - 2);
+    const later = i === 0 ? used[1] : [0, 0];
+    const former = no === '104' && i === 0;
+    const unpaid = former || (no === '101' && i === 1);
+    const paidOn = addMonths(period, 1) + '-03';
+    bills.push(makeBill({
+      id: nextId(), room: no, period, seq: former ? 1 : room.seq, name: former ? 'เอกชัย' : room.name, en: former ? 'Ekkachai' : room.en,
+      rent: room.rent, fees: room.fees.map((f) => ({...f})),
+      elecPrev: elec - later[0] - used[i][0], elecCurr: elec - later[0], waterPrev: water - later[1] - used[i][1], waterCurr: water - later[1],
+      carry: 0, carryFrom: '', late: 0, due: dueFor(period, settings.dueDay),
+      status: unpaid ? 'unpaid' : 'paid', paidOn: unpaid ? '' : (paidOn > TODAY ? TODAY : paidOn), settledBy: '',
+    }, settings));
+  }));
+  return {settings, rooms, bills, drafts, seq};
+}
+
+/* ---------- app ---------- */
+const NAV = ['rooms', 'meters', 'bills', 'settings'];
+const ICONS = {
+  rooms: '<path d="M4 11.5 12 5l8 6.5"/><path d="M6 10v9h5v-6h2v6h5v-9"/>',
+  meters: '<circle cx="12" cy="13" r="7.5"/><path d="M12 13l3-3.2M12 4.7v1.4M6.3 7.6l1 1M17.7 7.6l-1 1"/>',
+  bills: '<path d="M7 2.6h10v18.8l-2.5-1.6L12 21.4l-2.5-1.6L7 21.4z"/><path d="M9.3 7.6h5.4M9.3 11.1h5.4M9.3 14.6h3.4"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 13.3a7.5 7.5 0 0 0 0-2.6l1.7-1.3-1.5-2.6-2 .6a7.4 7.4 0 0 0-2.3-1.3L15 3.5h-3l-.3 2.2a7.4 7.4 0 0 0-2.3 1.3l-2-.6-1.5 2.6 1.7 1.3a7.5 7.5 0 0 0 0 2.6l-1.7 1.3 1.5 2.6 2-.6c.68.58 1.46 1.03 2.3 1.3l.3 2.2h3l.3-2.2a7.4 7.4 0 0 0 2.3-1.3l2 .6 1.5-2.6z"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M19 19l-4-4"/>',
+  edit: '<path d="M4 20h4L18.5 9.5l-4-4L4 16z"/><path d="M14.5 6.5l3 3"/>', swap: '<path d="M6 7h12l-3.5-3.5M18 17H6l3.5 3.5"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>', back: '<path d="M15 19l-7-7 7-7"/>',
+  trash: '<path d="M5 7h14M9 7V4.6A1.6 1.6 0 0 1 10.6 3h2.8A1.6 1.6 0 0 1 15 4.6V7M7.5 7l.9 13h7.2l.9-13"/>',
+  upload: '<path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 15v3.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V15"/>',
+  print: '<path d="M6 9V4h12v5"/><rect x="5" y="9" width="14" height="7.5" rx="1.3"/><path d="M8 14.8h8V20H8z"/>',
+  drive: '<path d="M4 8A2 2 0 0 1 6 6h3.2l1.8 2h7A2 2 0 0 1 20 10v7.5A2 2 0 0 1 18 19.5H6A2 2 0 0 1 4 17.5z"/>',
+};
+/* v-html below only ever receives the constant markup in ICONS */
+const Icon = {props: ['name'], template: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" v-html="body"></svg>', computed: {body() { return ICONS[this.name]; }}};
+
+/* one meter line: state is blank, bad (lower than last time) or ok */
+function meter(kind, prev, raw, rate) {
+  const blank = raw === '' || raw == null;
+  const curr = Number(raw);
+  const state = blank ? 'blank' : curr < prev ? 'bad' : 'ok';
+  const units = state === 'ok' ? round2(curr - prev) : 0;
+  return {kind, label: kind === 'elec' ? 'ค่าไฟ' : 'ค่าน้ำ', prev, curr, state, units, rate, amount: round2(units * rate)};
+}
+/* lines of a stored bill; the unit rate comes from the bill itself, not from Settings */
+function billMeters(b) {
+  return ['elec', 'water'].map((kind) => {
+    const units = b[kind + 'Units'], amount = b[kind + 'Amount'];
+    return {kind, label: kind === 'elec' ? 'ค่าไฟ' : 'ค่าน้ำ', prev: b[kind + 'Prev'], curr: b[kind + 'Curr'], units, amount, rate: units ? round2(amount / units) : 0, state: 'ok'};
+  });
+}
+const Paper = {
+  template: '#tpl-paper',
+  props: {bill: Object, settings: Object, receipt: Boolean, live: Boolean},
+  computed: {meters() { return this.bill.meters || billMeters(this.bill); }},
+  methods: {money, num},
+};
+
+const media = (query) => window.matchMedia(query);
+const firstLang = (navigator.language || '').toLowerCase().startsWith('th') ? 'th' : 'en';
+let toastTimer = 0;
+let opener = null;
+
+const freshState = () => {
+  const data = seedData();
+  return {
+    ...data, sf: {...data.settings}, tab: 'meters', period: NOW, picked: '101', search: '', fPeriod: '', fStatus: 'all',
+    billId: null, lateInput: '', sheet: null, toast: '', exported: null, lowRooms: ['201'],
+  };
+};
+
+const app = Vue.createApp({
+  template: '#tpl-app',
+  data: () => ({...freshState(), lang: firstLang, wide: media('(min-width:1180px)').matches, NAV, NOW}),
+  computed: {
+    occupied() { return this.rooms.filter((r) => r.occupied); },
+    cards() {
+      const shown = this.rooms.filter((r) => r.occupied || this.billFor(r.no));
+      return shown.map((room) => {
+        const bill = this.billFor(room.no);
+        const meters = bill ? [] : this.liveMeters(room);
+        return {room, bill, meters, bad: meters.some((m) => m.state === 'bad'), blank: meters.some((m) => m.state === 'blank')};
+      });
+    },
+    billedCount() { return this.occupied.filter((r) => this.billFor(r.no)).length; },
+    previewBill() {
+      const card = this.cards.find((c) => c.room.no === this.picked) || this.cards[0];
+      if (!card) return null;
+      return card.bill || this.draftBill(card.room);
+    },
+    roomList() {
+      const q = this.search.trim().toLowerCase();
+      return this.rooms.filter((r) => !q || [r.no, r.name, r.en].join(' ').toLowerCase().includes(q));
+    },
+    periods() { return [...new Set(this.bills.map((b) => b.period))].sort().reverse(); },
+    billList() {
+      return this.bills
+        .filter((b) => (!this.fPeriod || b.period === this.fPeriod) && (this.fStatus === 'all' || b.status === this.fStatus))
+        .sort((a, b) => b.period.localeCompare(a.period) || a.room.localeCompare(b.room, undefined, {numeric: true}));
+    },
+    openBill() { return this.tab === 'bills' ? this.bills.find((b) => b.id === this.billId) : null; },
+    sheetPapers() {
+      const s = this.sheet;
+      if (!s) return [];
+      if (s.type === 'draft') return this.previewBill ? [this.previewBill] : [];
+      if (s.type !== 'paper') return [];
+      return s.ids.map((id) => this.bills.find((b) => b.id === id));
+    },
+    printList() {
+      if (this.sheet) return this.sheetPapers;
+      if (this.openBill) return [this.openBill];
+      return this.tab === 'meters' && this.previewBill ? [this.previewBill] : [];
+    },
+    printReceipt() {
+      if (this.sheet) return !!this.sheet.receipt;
+      return !!this.openBill && this.openBill.status === 'paid';
+    },
+    sheetTitle() {
+      const s = this.sheet;
+      if (s.type === 'room') return s.editing ? this.t('editRoom', {r: s.editing}) : this.t('newRoom');
+      if (s.type === 'tenant') return this.t(s.room.occupied ? 'changeTitle' : 'addTitle', {r: s.room.no});
+      if (s.type === 'edit') return this.t('editBill', {r: this.openBill.room});
+      if (s.type === 'export') return this.t('exportTitle');
+      if (s.type === 'draft') return this.t('billPreview');
+      return this.t(s.receipt ? 'asReceipt' : 'paperPreview');
+    },
+  },
+  watch: {
+    lang: {immediate: true, handler(v) { document.documentElement.lang = v; this.toast = ''; }},
+    billId() { this.lateInput = this.openBill ? String(this.openBill.late || '') : ''; },
+  },
+  methods: {
+    money, num, feeSum, addMonths, billMeters,
+    t(key, vars = {}) {
+      const text = T[key][this.lang === 'th' ? 0 : 1];
+      return text.replace(/\{(\w+)\}/g, (_, k) => vars[k]);
+    },
+    nm(x) { return (this.lang === 'en' && x.en) || x.name || '-'; },
+    feeName(f) { return (this.lang === 'en' && f.en) || f.name; },
+    say(text) {
+      clearTimeout(toastTimer);
+      this.toast = text;
+      toastTimer = setTimeout(() => { this.toast = ''; }, Math.max(2400, text.length * 55));
+    },
+    go(tab) {
+      this.tab = tab;
+      this.billId = null;
+      if (tab === 'settings') this.sf = {...this.settings};
+    },
+
+    /* ----- lookups ----- */
+    billFor(no) { return this.bills.find((b) => b.room === no && b.period === this.period); },
+    carriedInto(bill) { return this.bills.find((b) => b.carryFrom === bill.id); },
+    locked(bill) { return bill.status === 'paid' || !!this.carriedInto(bill); },
+    /* the one unpaid bill that can still be paid for this tenancy */
+    openBillFor(no, seq) {
+      return this.bills.filter((b) => b.room === no && b.seq === seq && b.status === 'unpaid' && !this.carriedInto(b))
+        .sort((a, b) => b.period.localeCompare(a.period))[0];
+    },
+    openDebt(no, seq) { const b = this.openBillFor(no, seq); return b ? b.total : 0; },
+    formerDebt(room) {
+      let sum = 0;
+      for (let seq = 1; seq < room.seq + (room.occupied ? 0 : 1); seq++) sum += this.openDebt(room.no, seq);
+      return round2(sum);
+    },
+    badge(b) {
+      if (b.status === 'paid') return {cls: 'ok', text: this.t('paid')};
+      if (this.carriedInto(b)) return {cls: 'moved', text: this.t('carriedBadge')};
+      return {cls: 'due', text: this.t('unpaid')};
+    },
+
+    /* ----- meters ----- */
+    draft(no) { return this.drafts[no] || {elec: '', water: ''}; },
+    prevReading(room, kind) {
+      const latest = this.bills.filter((b) => b.room === room.no && b.period < this.period).sort((a, b) => b.period.localeCompare(a.period))[0];
+      return latest ? latest[kind + 'Curr'] : room[kind + 'Start'];
+    },
+    liveMeters(room) {
+      return ['elec', 'water'].map((kind) => meter(kind, this.prevReading(room, kind), this.draft(room.no)[kind], this.settings[kind + 'Rate']));
+    },
+    billInput(room) {
+      const old = this.openBillFor(room.no, room.seq);
+      const carried = old && old.period < this.period ? old : null;
+      return {
+        id: '', room: room.no, period: this.period, seq: room.seq, name: room.name, en: room.en, rent: room.rent,
+        fees: room.fees.map((f) => ({...f})), carry: carried ? carried.total : 0, carryFrom: carried ? carried.id : '',
+        late: 0, due: dueFor(this.period, this.settings.dueDay), status: 'unpaid', paidOn: '', settledBy: '',
+      };
+    },
+    draftBill(room) {
+      const meters = this.liveMeters(room);
+      const input = this.billInput(room);
+      const complete = meters.every((m) => m.state === 'ok');
+      const total = round2(input.rent + feeSum(input.fees) + input.carry + meters[0].amount + meters[1].amount);
+      return {...input, meters, total: complete ? total : null};
+    },
+    typeReading(room, kind, value) {
+      this.drafts[room.no] = {...this.draft(room.no), [kind]: value};
+      const m = meter(kind, this.prevReading(room, kind), value, this.settings[kind + 'Rate']);
+      if (kind !== 'elec' || m.state !== 'ok') return;
+      if (room.no === '101') Demo.done('type');
+      if (this.lowRooms.includes(room.no)) Demo.done('fix');
+    },
+    setPeriod(value) {
+      if (!value || value < NOW) { this.say(this.t('badPeriod')); value = NOW; }
+      this.period = value;
+      this.drafts = {};
+    },
+    preview(no) {
+      this.picked = no;
+      if (this.wide) return;
+      const card = this.cards.find((c) => c.room.no === no);
+      if (card.bill) this.showBill(card.bill.id);
+      else this.open({type: 'draft'});
+    },
+    generate() {
+      if (!this.occupied.length) return this.say(this.t('noRooms'));
+      const todo = this.occupied.filter((r) => !this.billFor(r.no));
+      const missing = todo.filter((r) => this.liveMeters(r).some((m) => m.state === 'blank'));
+      if (missing.length) {
+        this.picked = missing[0].no;
+        const blank = this.liveMeters(missing[0]).find((m) => m.state === 'blank');
+        const input = document.getElementById(blank.kind + '-' + missing[0].no);
+        if (input) input.focus();
+        return this.say(this.t('missing', {n: missing.length}));
+      }
+      const low = todo.filter((r) => this.liveMeters(r).some((m) => m.state === 'bad'));
+      const ready = todo.filter((r) => !low.includes(r));
+      const had = this.occupied.length - todo.length;
+      const made = ready.map((r) => {
+        const d = this.draft(r.no);
+        const id = 'INV-' + String(++this.seq).padStart(6, '0');
+        return makeBill({...this.billInput(r), id, elecPrev: this.prevReading(r, 'elec'), elecCurr: Number(d.elec),
+          waterPrev: this.prevReading(r, 'water'), waterCurr: Number(d.water)}, this.settings);
+      });
+      this.bills.push(...made);
+      made.forEach((b) => delete this.drafts[b.room]);
+      const parts = [this.t('made', {n: made.length}), this.t('skipVacant', {n: this.rooms.length - this.occupied.length})];
+      if (had) parts.push(this.t('had', {n: had}));
+      if (low.length) parts.push(this.t('odd', {r: low.map((r) => r.no).join(', ')}));
+      this.say(parts.join(' · '));
+      if (made.length) Demo.done('create');
+    },
+
+    /* ----- bills ----- */
+    showBill(id) {
+      this.tab = 'bills';
+      this.billId = id;
+      const bill = this.bills.find((b) => b.id === id);
+      if (bill.carry > 0) Demo.done('carry');
+      this.$nextTick(() => document.querySelector('.back')?.focus({preventScroll: true}));
+    },
+    saveLate() {
+      const b = this.openBill;
+      if (this.locked(b)) return this.say(this.t('locked'));
+      const late = round2(clamp0(this.lateInput));
+      b.total = round2(b.total - b.late + late);
+      b.late = late;
+      this.say(this.t('lateSaved'));
+    },
+    markPaid() {
+      let bill = this.openBill;
+      const payer = bill.id;
+      while (bill && bill.status === 'unpaid') {
+        Object.assign(bill, {status: 'paid', paidOn: TODAY, settledBy: bill.id === payer ? '' : payer});
+        const from = bill.carryFrom;
+        bill = this.bills.find((b) => b.id === from);
+      }
+      this.say(this.t('paidToast'));
+      this.$nextTick(() => document.getElementById('btn-receipt')?.focus({preventScroll: true}));
+    },
+    openEdit(event) {
+      this.open({type: 'edit', f: {elec: this.openBill.elecCurr, water: this.openBill.waterCurr}}, event);
+    },
+    saveEdit() {
+      const b = this.openBill;
+      const elec = Number(this.sheet.f.elec), water = Number(this.sheet.f.water);
+      if (elec < b.elecPrev || water < b.waterPrev) return this.say(this.t('lowEdit'));
+      Object.assign(b, makeBill({...b, elecCurr: elec, waterCurr: water}, this.settings));
+      this.close();
+      this.say(this.t('edited'));
+    },
+    openPaper(ids, receipt, event) {
+      this.open({type: 'paper', ids, receipt}, event);
+      if (receipt && this.bills.find((b) => b.id === ids[0]).carry > 0) Demo.done('receipt');
+    },
+    monthBills() {
+      return this.bills.filter((b) => b.period === this.fPeriod).sort((a, b) => a.room.localeCompare(b.room));
+    },
+    printMonth(event) {
+      if (!this.fPeriod) return this.say(this.t('pickMonth'));
+      this.openPaper(this.monthBills().map((b) => b.id), false, event);
+    },
+    openExport(event) {
+      if (!this.fPeriod) return this.say(this.t('pickMonth'));
+      const files = this.monthBills().map((b) => `room-${b.room}.pdf`);
+      this.exported = {period: this.fPeriod, count: files.length};
+      this.open({type: 'export', period: this.fPeriod, files}, event);
+      this.say(this.t('exportedToast', {n: files.length}));
+    },
+    print() { window.print(); },
+
+    /* ----- rooms ----- */
+    openRoom(room, event) {
+      const blank = {no: '', occupied: false, name: '', en: '', phone: '', rent: 0, deposit: 0, elecStart: 0, waterStart: 0, moveIn: '', fees: []};
+      const f = room ? {...room, fees: room.fees.map((x) => ({...x, name: this.feeName(x), orig: x}))} : blank;
+      if (room) f.name = this.nm(room) === '-' ? '' : this.nm(room);
+      this.open({type: 'room', editing: room ? room.no : '', f}, event);
+    },
+    saveRoom() {
+      const {f, editing} = this.sheet;
+      if (!f.no) return this.say(this.t('needRoomNo'));
+      if (!editing && this.rooms.some((r) => r.no === f.no)) return this.say(this.t('dupRoom'));
+      const old = this.rooms.find((r) => r.no === editing);
+      const sameName = old && f.name === (this.nm(old) === '-' ? '' : this.nm(old));
+      const fees = f.fees.filter((x) => x.name.trim()).map((x) => {
+        const kept = x.orig && x.name === this.feeName(x.orig);
+        return {name: kept ? x.orig.name : x.name.trim(), en: kept ? x.orig.en : '', amount: clamp0(x.amount)};
+      });
+      const room = {
+        ...f, fees, seq: old ? old.seq : 1, name: sameName ? old.name : f.name.trim(), en: sameName ? old.en : '',
+        rent: clamp0(f.rent), deposit: clamp0(f.deposit), elecStart: clamp0(f.elecStart), waterStart: clamp0(f.waterStart),
+      };
+      this.rooms = [...this.rooms.filter((r) => r.no !== room.no), room].sort((a, b) => a.no.localeCompare(b.no, undefined, {numeric: true}));
+      this.close();
+      this.say(this.t('roomSaved'));
+    },
+    openTenant(room, event) {
+      this.open({type: 'tenant', room, f: {name: '', phone: '', deposit: room.rent * 2, moveIn: TODAY}}, event);
+    },
+    saveTenant() {
+      const {room, f} = this.sheet;
+      if (!f.name) return this.say(this.t('needTenant'));
+      const wasOccupied = room.occupied;
+      const next = {...room, name: f.name, en: '', phone: f.phone, deposit: clamp0(f.deposit), moveIn: f.moveIn, occupied: true, seq: room.seq + 1};
+      this.rooms = this.rooms.map((r) => (r.no === room.no ? next : r));
+      this.close();
+      this.say(this.t('tenantSaved'));
+      if (wasOccupied) Demo.done('tenant');
+    },
+
+    /* ----- settings ----- */
+    pickQr(event) {
+      const file = event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+      if (!file.type.startsWith('image/') || file.size > 30000) return this.say(this.t('qrBad'));
+      const reader = new FileReader();
+      reader.onload = () => { this.sf.qr = reader.result; };
+      reader.readAsDataURL(file);
+    },
+    saveSettings() {
+      const f = this.sf;
+      const isRate = (v) => v !== '' && Number(v) >= 0;
+      const day = Number(f.dueDay);
+      if (!isRate(f.elecRate)) return this.say(this.t('badElec'));
+      if (!isRate(f.waterRate)) return this.say(this.t('badWater'));
+      if (!Number.isInteger(day) || day < 1 || day > 28) return this.say(this.t('badDay'));
+      this.settings = {...f, elecRate: Number(f.elecRate), waterRate: Number(f.waterRate), dueDay: day};
+      this.say(this.t('settingsSaved'));
+    },
+
+    /* ----- dialogs ----- */
+    open(sheet, event) {
+      opener = (event && event.currentTarget) || document.activeElement;
+      this.toast = '';
+      this.sheet = sheet;
+      this.$nextTick(() => {
+        const box = document.querySelector('.sheet');
+        const first = box.querySelector('.sheet-body input:not([readonly]), .sheet-body select');
+        (first && sheet.type !== 'room' ? first : box.querySelector('.icon-btn')).focus();
+      });
+    },
+    close() {
+      this.sheet = null;
+      this.$nextTick(() => {
+        const back = opener && opener.isConnected ? opener : document.getElementById('title');
+        back.focus({preventScroll: true});
+      });
+    },
+    onKey(e) {
+      if (!this.sheet) return;
+      if (e.key === 'Escape') return this.close();
+      if (e.key !== 'Tab') return;
+      const all = [...document.querySelectorAll('.sheet button, .sheet input, .sheet select, .sheet [tabindex="0"]')];
+      const first = all[0], last = all[all.length - 1];
+      const outside = !all.includes(document.activeElement);
+      if (e.shiftKey && (document.activeElement === first || outside)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (document.activeElement === last || outside)) { e.preventDefault(); first.focus(); }
+    },
+
+    /* ----- guide ----- */
+    reset() {
+      clearTimeout(toastTimer);
+      opener = null;
+      Object.assign(this.$data, freshState());
+    },
+    goMeters() {
+      this.sheet = null;
+      this.go('meters');
+      if (this.period !== NOW) this.setPeriod(NOW);
+    },
+    carryBill() {
+      return this.bills.filter((b) => b.carry > 0).sort((a, b) => (a.room === '101' ? -1 : 0) - (b.room === '101' ? -1 : 0))[0];
+    },
+  },
+  mounted() {
+    window.addEventListener('keydown', this.onKey);
+    media('(min-width:1180px)').addEventListener('change', (e) => { this.wide = e.matches; });
+    const $ = (s) => document.querySelector(s);
+    Demo.init({
+      onReset: () => this.reset(),
+      steps: [
+        {id: 'type', text: 'Type 1352 as room 101\'s electricity reading', target: '#elec-101', show: () => { this.goMeters(); this.picked = '101'; }},
+        {id: 'fix', text: 'Fix room 201\'s low reading (try 958)', target: '#elec-201', show: () => { this.goMeters(); this.picked = '201'; }},
+        {id: 'create', text: 'Create this month\'s bills', target: '#btn-generate', show: () => this.goMeters()},
+        {id: 'carry', text: 'Open the bill that carries old debt',
+          target: () => { const b = this.carryBill(); return b ? $('.card-' + b.id) : $('#btn-generate'); },
+          show: () => { if (this.carryBill()) { this.sheet = null; this.fPeriod = ''; this.fStatus = 'all'; this.go('bills'); } else this.goMeters(); }},
+        {id: 'receipt', text: 'Mark it paid, then open the receipt',
+          target: () => $('#btn-paid') || $('#btn-receipt') || $('#btn-generate'),
+          show: () => { const b = this.carryBill(); this.sheet = null; if (b) this.showBill(b.id); else this.goMeters(); }},
+        {id: 'tenant', text: 'Change room 102\'s tenant. The debt stays', target: '.swap-102', show: () => { this.sheet = null; this.search = ''; this.go('rooms'); }},
+      ],
+    });
+  },
+});
+app.component('icon', Icon);
+app.component('paper', Paper);
+app.mount('#app');
+</script>
+</body>
+</html>

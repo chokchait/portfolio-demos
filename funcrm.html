@@ -1,1029 +1,1525 @@
 <!doctype html>
 <html lang="en">
 <head>
-<!-- ═══════════════════════ 1. HEAD / BRAND CONFIG ═══════════════════════ -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FunCRM · Interactive Demo</title>
-<meta name="description" content="Interactive single-file demo of FunCRM, a dual-persona B2B sales CRM (BD/AM app + Manager Command) for merchant acquisition across TH/TW/HK. Kanban pipeline, e-signature contract flow, lead map, and BD/SO leaderboards. Fictional data.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
+<title>B2B Sales Platform: lead to signed contract</title>
+<meta name="description" content="A working sample of a B2B sales CRM: a manager app on desktop and a sales rep app on the phone, reading the same records.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23FF5537'/%3E%3Cpath d='M8 9h16M11 16h10M14 23h4' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script src="https://cdn.tailwindcss.com"></script>
-<script>
-tailwind.config = {
-  theme: {
-    extend: {
-      colors: {
-        brand: {
-          50:'#fff7ed', 100:'#ffede4', 200:'#ffd6c6', 300:'#ffb49a',
-          400:'#ff8563', 500:'#ff5537', 600:'#e03e20', 700:'#bc2f16', 800:'#98200c'
-        }
-      },
-      fontFamily: { sans: ['Inter','ui-sans-serif','system-ui','sans-serif'] },
-      boxShadow: { card: '0 1px 2px 0 rgb(0 0 0 / 0.05)' }
-    }
-  }
-}
-</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="./assets/demo.css">
 <style>
-  [v-cloak]{display:none}
-  ::-webkit-scrollbar{height:8px;width:8px}
-  ::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:8px}
-  ::-webkit-scrollbar-track{background:transparent}
-  .kanban-col{scroll-snap-align:start}
-  .drag-ghost{opacity:.4}
-  .drag-chosen{box-shadow:0 8px 24px -6px rgb(255 85 55 / .35)}
-  @keyframes toast-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-  .toast-enter-active{animation:toast-in .18s ease-out}
-  .toast-leave-active{transition:opacity .25s ease}
-  .toast-leave-to{opacity:0}
-  @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
-  .view-enter-active{animation:rise .22s ease-out}
-  .map-grid{background-image:radial-gradient(circle,#cbd5e1 1.5px,transparent 1.5px);background-size:24px 24px}
-  .map-grid-stone{background-image:radial-gradient(circle,#d6d3d1 1.5px,transparent 1.5px);background-size:24px 24px}
+:root{
+  --brand:#FF5537;--brand-fill:#C9381A;--brand-hover:#A92E13;--brand-ink:#B5330F;--brand-50:#FFF7ED;--brand-100:#FFD9BF;
+  --bg:#FAFAF9;--card:#fff;--line:#E7E5E4;--line-soft:#F1EFED;--ink:#1C1917;--ink-2:#57534E;--ink-3:#6B645F;
+  --rep-ink:#0F172A;--rep-muted:#556274;--rep-line:#E2E8F0;--danger:#B91C1C;--ok:#047857;
+}
+*{box-sizing:border-box}
+html,body{margin:0;overflow-x:hidden}
+body{font:400 13.5px/1.45 Inter,system-ui,sans-serif;font-feature-settings:"cv11","ss01";color:var(--ink);background:var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed}
+h1,h2,h3,h4,p{margin:0}
+:focus-visible{outline:3px solid #1D4ED8;outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.ic{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* shell */
+.app{height:calc(100dvh - var(--dm-bar-h));display:flex;flex-direction:column;overflow:hidden}
+.panes{flex:1;min-height:0;display:flex}
+.manager{flex:1;min-width:0;display:flex}
+.side{width:232px;flex:none;background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow-y:auto}
+.logo{display:flex;align-items:center;gap:10px;padding:14px 14px 13px;border-bottom:1px solid var(--line-soft)}
+.mark{width:34px;height:34px;flex:none;border-radius:9px;background:var(--brand);display:grid;place-items:center;color:#fff}
+.mark .ic{stroke-width:2.4}
+.logo b{display:block;font-size:13.5px;line-height:1.25}.logo small{color:var(--ink-3);font-size:12px}
+.side h2{font-size:12px;font-weight:600;color:var(--ink-3);padding:16px 18px 6px}
+.nav{display:flex;align-items:center;gap:11px;margin:1px 10px;padding:0 10px;min-height:38px;border:0;border-radius:8px;background:none;color:var(--ink-2);font-weight:500;text-align:left}
+.nav:hover{background:var(--line-soft)}
+.nav[aria-current]{background:var(--brand-50);color:var(--brand-ink);font-weight:600}
+.nav .n{margin-left:auto;font-size:12px;font-weight:600;min-width:20px;text-align:center;border-radius:99px;background:var(--line-soft);padding:0 6px;color:var(--ink-2)}
+.user{margin-top:auto;display:flex;gap:10px;align-items:center;padding:12px 14px;border-top:1px solid var(--line-soft)}
+.user small{display:block;color:var(--ink-3);font-size:12px}
+.avatar{width:28px;height:28px;flex:none;border-radius:50%;background:#44403C;color:#fff;display:grid;place-items:center;font-size:12px;font-weight:600}
+.side.mini{width:58px}
+.side.mini .txt,.side.mini h2,.side.mini .n{display:none}
+.side.mini .nav{justify-content:center;padding:0}
+.side.mini .logo,.side.mini .user{justify-content:center;padding-inline:8px}
+.col{flex:1;min-width:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:12px;padding:10px 28px;border-bottom:1px solid var(--line-soft);background:var(--card)}
+.crumb{color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.crumb b{color:var(--ink);font-weight:500}
+.phonebtn{margin-left:auto}
+.main{flex:1;overflow:auto;container-type:inline-size;scroll-behavior:auto}
+.page{max-width:1200px;margin:0 auto;padding:18px 28px 40px;display:flex;flex-direction:column;gap:14px}
+.phead{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 16px}
+.phead h1{display:flex;align-items:center;gap:10px;font-size:25px;font-weight:600;letter-spacing:-.01em}
+.phead h1 .ic{width:25px;height:25px;color:var(--brand-fill)}
+.phead p{color:var(--ink-3);margin-top:2px}
+.phead .right{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center;color:var(--ink-2)}
+
+/* shared parts */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;min-width:0}
+.panel>header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:13px 18px;border-bottom:1px solid var(--line-soft)}
+.panel>header h2{font-size:15px;font-weight:600}
+.panel>header p{color:var(--ink-3);font-size:13px;width:100%;margin-top:-6px}
+.panel>header .right{margin-left:auto}
+.count{font-size:12px;font-weight:600;border-radius:99px;padding:1px 9px;background:var(--line-soft);color:var(--ink-2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:0 13px;border-radius:9px;border:1px solid var(--line);background:var(--card);font-weight:500;white-space:nowrap}
+.btn:hover:not(:disabled){border-color:#A8A29E;background:var(--bg)}
+.btn.primary{background:var(--brand-fill);border-color:var(--brand-fill);color:#fff;font-weight:600}
+.btn.primary:hover:not(:disabled){background:var(--brand-hover)}
+.btn.dark{background:var(--rep-ink);border-color:var(--rep-ink);color:#fff;font-weight:600}
+.btn.dark:hover:not(:disabled){background:#1E293B}
+.btn.danger{color:var(--danger);border-color:#FCA5A5}
+.btn.demo{border:1px dashed #57534E;color:#292524;background:#FAFAF9;font-weight:600}
+.btn:disabled{opacity:1;background:#F5F5F4;border-color:var(--line);color:#6B645F}
+.btn.full{width:100%}
+.btn.primary:disabled{background:#FBE9E3;border-color:#F3CFC3;color:#8A2A10}
+label.row{flex-wrap:nowrap}
+.panel>table:first-child th:first-child{border-top-left-radius:13px}.panel>table:first-child th:last-child{border-top-right-radius:13px}
+.link{border:0;background:none;color:var(--brand-ink);font-weight:600;min-height:32px;padding:0 4px}
+.link:hover{text-decoration:underline}
+input,select,textarea{border:1px solid #D6D3D1;border-radius:9px;background:var(--card);min-height:36px;padding:6px 10px;min-width:0;max-width:100%}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--brand);box-shadow:0 0 0 3px rgba(255,85,55,.28)}
+input[type=checkbox]{width:17px;height:17px;min-height:0;accent-color:var(--brand-fill);flex:none}
+label.f{display:flex;flex-direction:column;gap:4px;font-weight:500;min-width:0}
+label.f .req{color:var(--danger)}
+.err{color:var(--danger);font-size:12.5px;font-weight:500}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tab{border:0;background:none;min-height:34px;padding:0 13px;border-radius:9px;color:var(--ink-2);font-weight:600}
+.tab[aria-pressed=true]{background:var(--brand-fill);color:#fff}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{min-height:32px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink-2);font-size:13px}
+.chip[aria-pressed=true]{background:var(--brand-50);border-color:var(--brand-100);color:var(--brand-ink);font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:99px;padding:1px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.cold{background:#E0F2FE;color:#075985}.warm{background:#FEF3C7;color:#8A360C}.hot{background:#FFEDD5;color:#9A3412}
+.won,.ok{background:#D1FAE5;color:#065F46}.lost,.bad{background:#FEE2E2;color:#991B1B}.hold,.muted{background:#F3F4F6;color:#465060}
+.info{background:#DBEAFE;color:#1E40AF}.attn{background:#FEF3C7;color:#8A360C}
+.table{width:100%;border-collapse:collapse}
+.table th{text-align:left;font-size:12px;font-weight:600;color:var(--ink-3);background:var(--bg);padding:8px 14px;white-space:nowrap}
+.table td{padding:9px 14px;border-top:1px solid var(--line-soft);vertical-align:middle}
+.table td.tight,.table th.tight{width:1%;padding-right:0}
+.name{font-weight:600}.sub{color:var(--ink-3);font-size:12.5px}
+.rowbtn{border:0;background:none;padding:0;text-align:left;min-height:32px;font-weight:600}
+.rowbtn:hover{color:var(--brand-ink);text-decoration:underline}
+.empty{padding:26px 18px;text-align:center;color:var(--ink-3)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 18px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;text-align:left}
+button.kpi:hover{border-color:#A8A29E}
+.kpi span{display:flex;gap:7px;align-items:center;color:var(--ink-3)}
+.kpi b{display:block;font-size:27px;font-weight:600;line-height:1.3;font-variant-numeric:tabular-nums}
+.kpi small{color:var(--ink-3);font-size:12.5px}
+.kpis.six{grid-template-columns:repeat(6,minmax(0,1fr))}
+
+/* overview */
+.funnel{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;padding:14px 18px 4px}
+.stage{min-width:0;text-align:center}
+.stage h3{font-size:12.5px;font-weight:600;color:var(--ink-2);white-space:nowrap;margin-bottom:6px}
+.stage b{display:block;border-radius:8px;color:#fff;font-size:22px;font-weight:700;padding:17px 0;font-variant-numeric:tabular-nums}
+.stage small{display:block;margin-top:5px;color:var(--ink-3);font-size:12px;min-height:18px}
+.stage .up{color:var(--ok);font-weight:700}.stage .down{color:var(--danger);font-weight:700}
+.stage.changed b{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--ink)}
+.owners{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:6px 18px 16px}
+.owners span{border-top:3px solid;padding-top:6px;text-align:center;font-size:12.5px;color:var(--ink-3)}
+.split{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;align-items:start}
+.split .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+.split .table td{padding-block:8px}
+
+/* qualify, close */
+.tag{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:0 6px;font-size:12px;color:var(--ink-2);margin:0 4px 2px 0}
+.why{color:var(--danger);font-weight:600;font-size:12.5px}
+.stacked{display:flex;height:22px;border-radius:6px;overflow:hidden;background:var(--line-soft)}
+.stacked span{display:grid;place-items:center;color:#fff;font-size:12px;font-weight:600;min-width:0}
+.reprow{display:grid;grid-template-columns:110px minmax(0,1fr) 62px;gap:12px;align-items:center;padding:7px 18px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:8px 18px 14px;color:var(--ink-2);font-size:12.5px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.group{border-top:1px solid var(--line-soft)}
+.ghead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;width:100%;border:0;background:var(--bg);padding:8px 18px;min-height:38px;text-align:left}
+.mono{font:500 12.5px ui-monospace,"JetBrains Mono",monospace;background:#F5F5F4;border-radius:6px;padding:1px 7px}
+.inrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 18px}
+.inrow .right{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.prep{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;padding:16px 18px;border-top:2px solid var(--brand-100);background:#FFFCF9}
+.prep h4{font-size:13.5px;margin:0 0 8px;display:flex;gap:8px;align-items:center}
+.step{margin-bottom:14px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px}
+.gate{display:flex;gap:8px;align-items:flex-start;padding:4px 0}
+.gate .ic{margin-top:2px}
+.banner{border-radius:10px;padding:9px 12px;font-weight:600}
+.paper{background:#fff;border:1px solid var(--line);border-radius:4px;padding:22px 24px;box-shadow:0 8px 24px rgba(28,25,23,.08);font-size:12.5px;line-height:1.6;align-self:start;overflow-wrap:anywhere}
+.paper h4{justify-content:center;font-size:14px}
+.paper dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:3px 10px;margin:12px 0}
+.paper dt{color:var(--ink-3)}.paper dd{margin:0;font-weight:600}
+.fill{background:#FEF9C3;border-radius:3px;padding:0 3px}
+.sign{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:30px}
+.sign span{border-top:1px solid var(--ink-2);padding-top:4px}
+.actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.actions .first{margin-right:auto}
+
+/* branch detail (manager) */
+.dhead{padding:16px 18px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}
+.dhead h1{font-size:22px}.dhead .right{margin-left:auto;text-align:right}
+.kv{display:grid;grid-template-columns:130px minmax(0,1fr);gap:6px 12px;margin:0;padding:14px 18px}
+.kv dt{color:var(--ink-3)}.kv dd{margin:0;overflow-wrap:anywhere}
+.item{padding:11px 18px;border-top:1px solid var(--line-soft)}
+.item:first-of-type{border-top:0}
+
+/* rep phone */
+.dock{width:392px;flex:none;border-left:1px solid var(--line);background:#EFEDEA;display:flex;flex-direction:column;padding:0 12px 12px;min-height:0}
+.dockhead{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:600}
+.dockhead button{margin-left:auto}
+.phone{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;background:#fff;color:var(--rep-ink);overflow:hidden}
+.dock .phone{border:1px solid #CBD5E1;border-radius:22px}
+.screen{flex:1;overflow-y:auto;padding:16px 14px 24px;display:flex;flex-direction:column;gap:10px;container-type:inline-size}
+.screen>*{flex:none}
+.screen h1{font-size:21px;font-weight:700;letter-spacing:-.01em}
+.screen h2{font-size:15px;font-weight:600;color:var(--rep-muted);margin-top:4px}
+.phone .sub{color:var(--rep-muted)}
+.tabbar{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--rep-line)}
+.tabbar button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0;min-height:52px;color:var(--rep-muted);font-size:12px;font-weight:600}
+.tabbar button[aria-current]{color:var(--rep-ink);box-shadow:inset 0 2px 0 var(--rep-ink)}
+.tabbar .ic{width:20px;height:20px}
+.search{display:flex;gap:8px;align-items:center;border:1px solid var(--rep-line);border-radius:10px;padding:0 12px;min-height:46px;color:var(--rep-muted)}
+.search:focus-within{border-color:var(--brand);box-shadow:0 0 0 3px rgba(255,85,55,.28)}
+.search input{border:0;box-shadow:none;flex:1;padding:0;color:var(--rep-ink)}
+.seg{display:inline-flex;align-self:flex-start;background:#F1F5F9;border-radius:9px;padding:3px}
+.seg button{border:0;background:none;border-radius:7px;min-height:38px;padding:0 14px;color:var(--rep-muted);font-weight:600}
+.seg button[aria-pressed=true]{background:#fff;color:var(--rep-ink);box-shadow:0 1px 2px rgba(15,23,42,.14)}
+.goal{height:8px;border-radius:99px;background:#F1F5F9;overflow:hidden}.goal i{display:block;height:100%;background:var(--ok)}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stats>*{border:1px solid var(--rep-line);border-radius:12px;background:#fff;text-align:left;padding:10px 14px}
+.stats b{display:block;font-size:24px;line-height:1.3}.stats span{color:var(--rep-muted);display:flex;gap:6px;align-items:center}
+.stats.four{grid-template-columns:repeat(4,1fr);gap:6px}.stats.four>*{text-align:center;padding:6px 2px}.stats.four b{font-size:18px}.stats.four span{justify-content:center;font-size:12px}
+.card{display:flex;align-items:center;gap:10px;width:100%;border:1px solid var(--rep-line);border-radius:12px;background:#fff;padding:11px 12px;text-align:left;min-height:56px}
+button.card:hover{border-color:#94A3B8;background:#F8FAFC}
+.card .grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;align-items:flex-start}
+.card b{font-size:14.5px}
+.rpill{display:inline-flex;align-items:center;gap:5px;border-radius:99px;border:1px solid;padding:1px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.rpill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.r-cold{background:#EFF6FF;color:#1D4ED8;border-color:#BFDBFE}.r-warm{background:#FFFBEB;color:#92400E;border-color:#FDE68A}
+.r-hot,.r-bad{background:#FEF2F2;color:#B91C1C;border-color:#FECACA}.r-won{background:#ECFDF5;color:#047857;border-color:#A7F3D0}
+.r-lost,.r-hold{background:#F5F5F4;color:#57534E;border-color:#D6D3D1}
+.r-new{border-style:dashed;color:#556274;border-color:#CBD5E1}
+.pin{width:44px;height:44px;flex:none;border:0;background:none;display:grid;place-items:center;color:#64748B;margin:0 -8px 0 -8px}
+.pin[aria-pressed=true]{color:#B45309}.pin[aria-pressed=true] .ic{fill:#FACC15}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row.sel select{flex:1;min-width:104px;min-height:44px;padding-inline:6px}
+.box{border:1px solid var(--rep-line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.box h3{display:flex;align-items:center;gap:8px;font-size:14.5px}.box h3 .link{margin-left:auto}
+.phone .btn{min-height:44px}
+.phone input,.phone select{min-height:44px}
+.phone .chip{min-height:36px}
+.phone .link{min-height:44px}
+.phone .kv{padding:0;grid-template-columns:96px minmax(0,1fr)}
+.phone .table th,.phone .table td{padding:6px 6px;font-size:12.5px}
+.note{border-radius:10px;padding:9px 12px;background:#FFFBEB;color:#78350F;border:1px solid #FDE68A}
+.note.red{background:#FEF2F2;color:#991B1B;border-color:#FECACA}
+.note.dash{border-style:dashed}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px}
+.statusbtn{border:0;background:none;padding:0;min-height:44px;display:inline-flex;align-items:center;gap:2px}
+
+/* dialogs and toast */
+.veil{position:fixed;inset:var(--dm-bar-h) 0 0;z-index:800;background:rgba(28,25,23,.45);display:grid;place-items:center;padding:16px}
+.veil.in{position:absolute;inset:0;place-items:end stretch;padding:0}
+.dialog{background:#fff;color:var(--ink);border-radius:14px;width:min(460px,100%);max-height:100%;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:12px}
+.veil.in .dialog{border-radius:18px 18px 0 0;width:100%;max-height:92%}
+.dialog h2{font-size:17px}
+.dialog .foot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.choice{min-height:46px;border-radius:10px;border:1px solid transparent;font-weight:600}
+.choice[aria-current]{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--rep-ink)}
+.toasts{position:fixed;left:50%;top:calc(var(--dm-bar-h) + 60px);transform:translateX(-50%);z-index:950;width:max-content;max-width:min(420px,calc(100vw - 24px))}
+.toast{background:var(--rep-ink);color:#fff;border-radius:10px;padding:10px 16px;font-weight:500;box-shadow:0 10px 30px rgba(15,23,42,.3);animation:rise .2s ease-out}
+@keyframes rise{from{opacity:0;transform:translateY(-8px)}}
+.switch{display:none}
+
+/* narrow content: phone docked on a small screen, or a real phone */
+@container (max-width:900px){
+  .prep{grid-template-columns:minmax(0,1fr)}
+  .split,.two{grid-template-columns:minmax(0,1fr)}
+  .kpis.six{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@container (max-width:660px){
+  .page{padding:14px 12px 32px}
+  .phead .right{margin-left:0}
+  .funnel{grid-template-columns:minmax(0,1fr);gap:4px;padding:12px}
+  .stage{display:grid;grid-template-columns:90px minmax(0,1fr) 98px;gap:8px;align-items:center;text-align:left}
+  .stage h3{margin:0}.stage b{padding:4px 0;font-size:16px;text-align:center}.stage small{margin:0;white-space:nowrap}
+  .owners{display:none}
+  .kpis,.kpis.six,.split .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cards-sm thead{display:none}
+  .cards-sm,.cards-sm tbody,.cards-sm tr,.cards-sm td{display:block;width:auto}
+  .cards-sm tr{border-top:1px solid var(--line-soft);padding:8px 12px;position:relative}
+  .cards-sm td{border:0;padding:2px 0}
+  .cards-sm td.tight{position:absolute;left:12px;top:12px;width:auto}
+  .cards-sm tr:has(td.tight) td:not(.tight){padding-left:30px}
+  .cards-sm td[data-l]::before{content:attr(data-l) ": ";color:var(--ink-3)}
+  .grid2{grid-template-columns:minmax(0,1fr)}
+  .kv{grid-template-columns:110px minmax(0,1fr)}
+}
+@media (max-width:760px){
+  .switch{display:flex;justify-content:center;padding:6px;border-bottom:1px solid var(--line);background:#fff}
+  .switch .seg{align-self:center}
+  .switch .seg button{min-width:120px}
+  .manager{flex-direction:column}
+  .side,.side.mini{width:auto;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:4px}
+  .side .logo,.side h2,.side .user{display:none}
+  .side .nav,.side.mini .nav{flex:1 0 auto;justify-content:center;margin:0;padding:0 6px;min-height:44px}
+  .side .nav .ic,.side .n{display:none}
+  .side.mini .txt{display:inline}
+  .top{padding:6px 12px}.phonebtn{display:none}
+  .col{min-height:0}
+  .dock{width:100%;border:0;padding:0;background:#fff}
+  .dockhead{display:none}
+  .dock .phone{border:0;border-radius:0}
+  .btn{min-height:40px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/vue@3.4.38/dist/vue.global.prod.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
 </head>
-<body class="bg-slate-50 font-sans text-slate-900 antialiased">
-<div id="app" v-cloak class="flex min-h-screen">
+<body>
+<div id="app"></div>
 
-  <!-- ═══════════════════════ 2. LAYOUT SHELL ═══════════════════════ -->
-
-  <!-- Desktop sidebar -->
-  <aside class="hidden md:flex md:w-60 shrink-0 flex-col border-r border-slate-200 bg-white">
-    <div class="flex items-center gap-3 px-5 pt-6 pb-5">
-      <div class="grid h-9 w-9 place-items-center rounded-lg bg-brand-500 text-lg font-extrabold text-white">F</div>
-      <div>
-        <div class="text-[15px] font-bold leading-tight">FunCRM</div>
-        <div class="text-[11px] font-medium text-slate-500">Sales · demo</div>
+<script type="text/x-template" id="t-root">
+<div class="app" :key="U.epoch">
+  <div class="switch"><div class="seg" role="group" aria-label="Which app to show">
+    <button :aria-pressed="U.mode==='manager'" @click="U.mode='manager'">Manager</button>
+    <button :aria-pressed="U.mode==='rep'" @click="U.mode='rep'">Rep</button>
+  </div></div>
+  <div class="panes">
+    <div class="manager" v-show="!narrow||U.mode==='manager'">
+      <nav class="side" :class="{mini:U.phone&&!narrow}" aria-label="Manager menu">
+        <div class="logo"><span class="mark"><ic n="funnel"/></span><span class="txt"><b>{{PRODUCT}}</b><small>for Manager</small></span></div>
+        <template v-for="g in menu">
+          <h2>{{g.title}}</h2>
+          <button v-for="m in g.items" class="nav" :data-nav="m.id" :aria-current="U.screen===m.id?'page':null" :aria-label="m.label" :title="m.label" @click="go(m.id)">
+            <ic :n="m.icon"/><span class="txt">{{m.label}}</span><span class="n" v-if="m.n">{{m.n}}</span></button>
+        </template>
+        <div class="user"><span class="avatar">AR</span><span class="txt"><b>Alex R.</b><small>All markets · admin</small></span></div>
+      </nav>
+      <div class="col">
+        <div class="top">
+          <div class="crumb">Manager / <b>{{title}}</b></div>
+          <button class="btn dark phonebtn" data-g="phone" :aria-expanded="U.phone" @click="U.phone=!U.phone"><ic n="phone"/>{{U.phone?'Close rep phone':'Open rep phone'}}</button>
+        </div>
+        <main class="main" ref="main" tabindex="0"><component :is="'m-'+U.screen" :key="U.screen+U.branchId"/></main>
       </div>
     </div>
-    <nav class="mt-1 flex-1 space-y-1 px-3">
-      <button v-for="n in nav" :key="n.id" @click="view = n.id" :aria-current="view === n.id ? 'page' : null"
-        class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-[13.5px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
-        :class="view === n.id ? 'bg-brand-50 text-brand-700' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'">
-        <span v-html="n.icon" class="shrink-0" aria-hidden="true"></span>{{ n.label }}
-      </button>
-    </nav>
-    <div class="border-t border-slate-100 p-4">
-      <div class="flex items-center gap-3">
-        <div class="grid h-8 w-8 place-items-center rounded-full bg-violet-100 text-[11px] font-bold text-violet-700">{{ initials(profileName) }}</div>
-        <div class="min-w-0">
-          <div class="truncate text-[13px] font-semibold">{{ profileName }}</div>
-          <div class="text-[11px] text-slate-500">{{ profileRole }}</div>
-        </div>
+    <aside class="dock" aria-label="Sales rep app" v-if="narrow?U.mode==='rep':U.phone">
+      <div class="dockhead"><ic n="phone"/>Rep phone · {{rep(ME).name}}<button class="btn" @click="U.phone=false">Close</button></div>
+      <rep-app/>
+    </aside>
+  </div>
+  <m-dialogs/>
+  <div class="toasts" role="status" aria-live="polite"><div class="toast" v-if="U.toast" :key="U.toast">{{U.toast}}</div></div>
+</div>
+</script>
+
+<script type="text/x-template" id="t-overview">
+<div class="page">
+  <div class="phead"><div><h1><ic n="chart"/>Overview</h1><p>Full funnel · KPIs across markets</p></div>
+    <div class="right"><ic n="calendar"/>This month, {{monthRange}}</div></div>
+  <section class="panel" aria-labelledby="h-funnel">
+    <header><h2 id="h-funnel">Lead-to-Branch full funnel</h2><span class="right sub">Scraped to live: {{pct(f[7].n,f[0].n)}}</span></header>
+    <div class="funnel">
+      <div class="stage" v-for="(s,i) in f" :class="{changed:s.d}">
+        <h3>{{s.label}}</h3><b :style="{background:s.color}">{{s.n}}</b>
+        <small><span v-if="s.d" :class="s.d>0?'up':'down'">{{s.d>0?'+':''}}{{s.d}} just now</span><template v-else-if="i&&i<4">{{pct(s.n,f[0].n)}} of scraped</template></small>
       </div>
-      <a href="./index.html" class="mt-3 block rounded-lg border border-slate-200 px-3 py-1.5 text-center text-[12px] font-medium text-slate-500 transition-colors hover:border-brand-300 hover:text-brand-700">← Back to portfolio</a>
     </div>
-  </aside>
+    <div class="owners"><span style="border-color:#0369A1">Lead search, then qualify</span><span style="border-color:#C2410C">Rep works the deal</span><span style="border-color:#047857">Sales Ops: contract</span><span style="border-color:#166534">Sales Ops: onboard</span></div>
+  </section>
+  <div class="split">
+    <div class="kpis">
+      <div class="kpi" v-for="k in kpis"><span><ic :n="k.icon"/>{{k.label}}</span><b>{{k.value}}</b><small>{{k.note}}</small></div>
+    </div>
+    <section class="panel" aria-labelledby="h-cycle">
+      <header><h2 id="h-cycle">Days in each stage</h2><span class="pill attn right">Slowest: Hot (6d)</span></header>
+      <table class="table"><thead><tr><th>Stage</th><th>Median</th><th>p90</th></tr></thead>
+        <tbody><tr v-for="c in cycle"><td>{{c[0]}}</td><td>{{c[1]}}d</td><td>{{c[2]}}d</td></tr></tbody></table>
+    </section>
+  </div>
+</div>
+</script>
 
-  <!-- Main column -->
-  <div class="flex min-w-0 flex-1 flex-col">
-
-    <!-- Topbar -->
-    <header class="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur md:px-8">
-      <div class="flex min-w-0 items-center gap-3">
-        <div class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-500 text-base font-extrabold text-white md:hidden">F</div>
-        <div class="min-w-0">
-          <h1 class="truncate text-[15px] font-bold md:text-lg">{{ currentNav.label }}</h1>
-          <p class="hidden truncate text-[12px] text-slate-500 md:block">{{ currentNav.sub }}</p>
-        </div>
+<script type="text/x-template" id="t-qualify">
+<div class="page">
+  <div class="phead"><div><h1><ic n="shield"/>Qualify</h1><p>Lead inbox · check scraped leads and assign them to reps</p></div>
+    <div class="right"><label>Market <select v-model="market" @change="sel=[]"><option value="">All markets</option><option v-for="m in MARKETS" :value="m">{{m}}</option></select></label></div></div>
+  <section class="panel">
+    <div class="bar">
+      <div class="tabs" role="group" aria-label="Lead list">
+        <button class="tab" v-for="t in tabs" :aria-pressed="tab===t.id" @click="tab=t.id;sel=[]">{{t.label}} {{t.n}}</button></div>
+      <input type="search" v-model="q" aria-label="Search leads" placeholder="Search name, address, category" style="margin-left:auto;width:min(280px,100%)">
+    </div>
+  </section>
+  <template v-if="tab==='pending'">
+    <section class="panel" v-for="sec in sections">
+      <header><ic :n="sec.id==='ok'?'check':'alert'" :style="{color:sec.id==='ok'?'#047857':'#B45309'}"/><h2>{{sec.title}}</h2><span class="count">{{sec.rows.length}}</span><p>{{sec.note}}</p></header>
+      <div class="bar">
+        <span class="sub" style="min-width:74px">{{picked(sec).length?picked(sec).length+' selected':'Select rows'}}</span>
+        <select v-model="repId" :aria-label="'Rep for '+sec.title"><option value="">Pick a rep</option><option v-for="r in REPS" :value="r.id">{{r.name}} · {{r.market}} · {{load(r.id)}} open</option></select>
+        <button class="btn primary" :data-g="sec.id==='ok'?'assign-btn':null" :disabled="!repId||!picked(sec).length" @click="assign(picked(sec),repId)">{{sec.id==='ok'?'Qualify + Assign':'Qualify anyway'}}{{picked(sec).length?' ('+picked(sec).length+')':''}}</button>
+        <button class="btn" :disabled="!picked(sec).length" @click="assign(picked(sec),'')">Auto-Assign</button>
+        <button class="btn danger" :disabled="!picked(sec).length" @click="U.modal={type:'rejectLead',ids:picked(sec)};sel=[]">Reject</button>
       </div>
-      <div class="flex shrink-0 items-center gap-1.5">
-        <div class="flex items-center gap-0.5 rounded-full border border-slate-200 bg-slate-50 p-0.5" role="group" aria-label="Choose your app">
-          <button @click="setPersona('bd')" type="button"
-            class="inline-flex min-h-11 items-center justify-center rounded-full px-3.5 text-[11px] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
-            :class="persona === 'bd' ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-500 hover:text-slate-600'">BD app</button>
-          <button @click="setPersona('manager')" type="button"
-            class="inline-flex min-h-11 items-center justify-center rounded-full px-3.5 text-[11px] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
-            :class="persona === 'manager' ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-500 hover:text-slate-600'">Command</button>
-        </div>
-        <span class="hidden rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700 lg:block">Interactive demo · fictional data</span>
-        <a href="./index.html" aria-label="Back to portfolio" class="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-slate-200 text-[13px] font-semibold text-slate-500 hover:border-brand-300 hover:text-brand-700 md:hidden">←</a>
-      </div>
-    </header>
+      <table class="table cards-sm" v-if="sec.rows.length">
+        <thead><tr><th class="tight"><input type="checkbox" :aria-label="'Select all in '+sec.title" :checked="picked(sec).length===sec.rows.length" @change="toggleAll(sec,$event.target.checked)"></th><th>Business</th><th>Channels</th><th>Reviews</th><th>{{sec.id==='ok'?'Sales activity':'Why flagged'}}</th></tr></thead>
+        <tbody><tr v-for="l in sec.rows">
+          <td class="tight"><input type="checkbox" :value="l.id" v-model="sel" :aria-label="'Select '+l.name" :data-g="sec.id==='ok'?'pick':null"></td>
+          <td><div class="name">{{l.name}}</div><div class="sub">{{l.cat}} · {{l.address}}</div></td>
+          <td data-l="Channels"><span class="tag" v-for="c in l.channels">{{c}}</span><span class="why" v-if="!l.channels.length">None</span></td>
+          <td data-l="Reviews">{{l.reviews>=100?'High':l.reviews>=20?'Low':'N/A'}} <span class="sub">({{l.reviews}})</span></td>
+          <td><span class="why" v-if="l.flag">{{l.flag}}</span><span class="pill attn" v-else-if="l.reviews<5">Low review count</span><span class="pill ok" v-else>Clean</span></td>
+        </tr></tbody>
+      </table>
+      <div class="empty" v-else>{{q?'No leads match your search':'No pending leads. New leads from lead search appear here.'}}</div>
+    </section>
+  </template>
+  <section class="panel" v-else>
+    <table class="table cards-sm" v-if="done.length">
+      <thead><tr><th>Business</th><th>{{tab==='qualified'?'Assigned to':'Reason'}}</th><th>{{tab==='qualified'?'Branch stage':'Rejected'}}</th><th></th></tr></thead>
+      <tbody><tr v-for="l in done">
+        <td><div class="name">{{l.name}}</div><div class="sub">{{l.cat}} · {{l.address}}</div></td>
+        <td :data-l="tab==='qualified'?'Assigned to':'Reason'">{{tab==='qualified'?rep(branch(l.branchId).owner).name:l.reason}}</td>
+        <td><pill v-if="tab==='qualified'" :s="branch(l.branchId).status"/><template v-else>{{date(l.at)}}</template></td>
+        <td><button class="btn" v-if="tab==='qualified'" @click="openBranch(l.branchId)">Open branch</button><button class="btn" v-else @click="restore(l)">Restore</button></td>
+      </tr></tbody>
+    </table>
+    <div class="empty" v-else>{{tab==='qualified'?'Nothing qualified yet':'Nothing rejected'}}</div>
+  </section>
+</div>
+</script>
 
-    <!-- ═══════════════════════ 3. VIEWS ═══════════════════════ -->
-    <main class="flex-1 px-4 pb-24 pt-5 md:px-8 md:pb-10" :class="persona === 'manager' ? 'bg-stone-50' : ''">
+<script type="text/x-template" id="t-pipeline">
+<div class="page">
+  <div class="phead"><div><h1><ic n="branches"/>Pipeline</h1><p>Each rep's book, hot deals and stuck leads</p></div>
+    <div class="right"><label>Market <select v-model="market"><option value="">All markets</option><option v-for="m in MARKETS" :value="m">{{m}}</option></select></label></div></div>
+  <div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+    <div class="kpi"><span>Active in pipeline</span><b>{{list.filter(isOpen).length}}</b></div>
+    <div class="kpi"><span>Won</span><b>{{list.filter(b=>b.status==='Closed Won').length}}</b></div>
+    <div class="kpi"><span>Activities logged</span><b>{{list.reduce((n,b)=>n+b.activities.length,0)}}</b></div>
+    <button class="kpi" @click="$refs.stuck.scrollIntoView({block:'start'})"><span>Stuck leads</span><b>{{stuck.length}}</b></button>
+  </div>
+  <section class="panel">
+    <header><h2>Pipeline by stage, per rep</h2><p>All branches the rep owns, split by stage</p></header>
+    <div class="reprow" v-for="r in rows">
+      <span class="name">{{r.name}}</span>
+      <div class="stacked" role="img" :aria-label="r.name+': '+r.parts.map(p=>p.n+' '+p.label).join(', ')">
+        <span v-for="p in r.parts" :style="{width:p.n/max*100+'%',background:p.color}">{{p.n||''}}</span></div>
+      <span class="sub">{{r.total}} total</span>
+    </div>
+    <div class="legend"><span v-for="s in STACK"><i :style="{background:s[2]}"></i>{{s[1]}}</span></div>
+  </section>
+  <div class="two">
+    <section class="panel">
+      <header><h2>Hot pipeline</h2><span class="count">{{hot.length}}</span></header>
+      <table class="table"><thead><tr><th>Branch</th><th>Owner</th><th>Hot age</th></tr></thead>
+        <tbody><tr v-for="b in hot"><td><button class="rowbtn" @click="openBranch(b.id)">{{b.name}}</button></td><td>{{rep(b.owner).name}}</td><td>{{age(b.stageAt)}}d</td></tr></tbody></table>
+      <div class="empty" v-if="!hot.length">No hot leads</div>
+    </section>
+    <section class="panel" ref="stuck">
+      <header><h2>Stuck leads</h2><span class="count">{{stuck.length}}</span><p>No stage progress for more than 7 days</p></header>
+      <table class="table"><thead><tr><th>Branch</th><th>Owner</th><th>Stuck</th></tr></thead>
+        <tbody><tr v-for="b in stuck"><td><button class="rowbtn" @click="openBranch(b.id)">{{b.name}}</button><div><pill :s="b.status"/></div></td><td>{{rep(b.owner).name}}</td><td><span class="pill" :class="age(b.stageAt)>=15?'bad':'attn'">{{age(b.stageAt)}} days</span></td></tr></tbody></table>
+      <div class="empty" v-if="!stuck.length">No stuck leads. Pipeline is healthy.</div>
+    </section>
+  </div>
+</div>
+</script>
 
-      <div v-if="persona === 'manager'" class="mx-auto mb-4 max-w-6xl rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[12px] font-medium text-amber-700 md:hidden">
-        FunCRM Command is built for desktop: tables, the funnel, and the map scroll or stack on narrow screens.
-      </div>
-
-      <!-- ── Dashboard (BD) ── -->
-      <section v-if="view === 'dashboard'" class="view-enter-active mx-auto max-w-6xl space-y-5">
-
-        <!-- KPI cards -->
-        <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <div v-for="k in kpis" :key="k.label" class="rounded-xl border border-slate-200 bg-white p-4 shadow-card">
-            <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{{ k.label }}</div>
-            <div class="mt-1.5 flex items-baseline gap-2">
-              <span class="text-xl font-bold md:text-2xl">{{ k.value }}</span>
-              <span v-if="k.delta" class="text-[11px] font-bold" :class="k.up ? 'text-emerald-700' : 'text-rose-600'">{{ k.delta }}</span>
-            </div>
-            <div class="mt-0.5 text-[11px] text-slate-500">{{ k.sub }}</div>
-          </div>
-        </div>
-
-        <!-- Lifecycle strip -->
-        <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-card md:p-5">
-          <div class="mb-3 flex items-center justify-between">
-            <h2 class="text-[13px] font-bold">Merchant lifecycle</h2>
-            <span class="text-[11px] text-slate-500">TH · TW · HK</span>
-          </div>
-          <div class="flex items-stretch gap-1 overflow-x-auto pb-1 md:gap-2">
-            <template v-for="(s, i) in lifecycle" :key="s.label">
-              <div class="min-w-[86px] flex-1 rounded-lg border px-3 py-2.5"
-                :class="i === 2 ? 'border-brand-200 bg-brand-50' : 'border-slate-100 bg-slate-50'">
-                <div class="text-[10.5px] font-semibold uppercase tracking-wide" :class="i === 2 ? 'text-brand-700' : 'text-slate-500'">{{ s.label }}</div>
-                <div class="mt-0.5 text-lg font-bold" :class="i === 2 ? 'text-brand-700' : 'text-slate-700'">{{ s.count }}</div>
-              </div>
-              <div v-if="i < lifecycle.length - 1" class="grid shrink-0 place-items-center text-slate-300">›</div>
+<script type="text/x-template" id="t-close">
+<div class="page">
+  <div class="phead"><div><h1><ic n="sign"/>Close</h1><p>Claim drafts, check them and send them for signature</p></div></div>
+  <div class="kpis six"><div class="kpi" v-for="k in kpis"><span>{{k[0]}}</span><b>{{k[1]}}</b></div></div>
+  <section class="panel" aria-labelledby="h-inbox">
+    <header><h2 id="h-inbox">SO Inbox</h2><span class="count">{{drafts.length}}</span>
+      <div class="chips right" role="group" aria-label="Claim filter"><button class="chip" v-for="c in chips" :aria-pressed="U.claim===c[0]" @click="U.claim=c[0]">{{c[0]}} {{c[1]}}</button></div>
+      <p>Draft contracts waiting for Sales Ops, grouped by Tax ID</p></header>
+    <div class="group" v-for="g in groups">
+      <button class="ghead" :aria-expanded="!shut[g.tax]" @click="shut[g.tax]=!shut[g.tax]"><ic :n="shut[g.tax]?'right':'down'"/><b>{{g.legal||'Legal name not set yet'}}</b><span class="mono">Tax ID {{g.tax}}</span><span class="sub">{{g.market}} · {{g.list.length}} {{g.list.length>1?'contracts':'contract'}}</span></button>
+      <template v-if="!shut[g.tax]" v-for="c in g.list">
+        <div class="inrow">
+          <span class="pill info">{{c.service}}</span><b>{{covered(c)}}</b>
+          <span class="pill" :class="c.claim==='You'?'ok':c.claim?'attn':'muted'">{{c.claim?(c.claim==='You'?'You':'Claimed by '+c.claim):'Unclaimed'}}</span>
+          <span class="sub">by {{rep(c.by).name}} · {{ago(c.created)}}</span>
+          <div class="right">
+            <template v-if="c.claim&&c.claim!=='You'"><button class="btn" @click="c.claim='You'">Take over</button></template>
+            <template v-else>
+              <button class="btn" :class="{primary:U.prep!==c.id}" :data-prep="c.id" :aria-expanded="U.prep===c.id" @click="prepare(c)">{{U.prep===c.id?'Hide':'Prepare'}}</button>
+              <button class="btn" v-if="c.claim" @click="release(c)">Release</button>
             </template>
           </div>
         </div>
-
-        <div class="grid gap-4 lg:grid-cols-5">
-          <!-- Closed Won chart -->
-          <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-card md:p-5 lg:col-span-3">
-            <div class="mb-1 flex items-center justify-between">
-              <h2 class="text-[13px] font-bold">Closed Won (last 6 months)</h2>
-              <span class="text-[11px] font-semibold text-emerald-700">9 deals in Jul</span>
-            </div>
-            <bar-chart :items="wonByMonth" unit=" deals"></bar-chart>
-            <div class="mt-4 border-t border-slate-100 pt-3">
-              <div class="mb-1.5 flex items-center justify-between text-[11px] font-medium text-slate-500">
-                <span>Pipeline by market</span><span>{{ merchants.length }} merchants</span>
-              </div>
-              <div class="flex h-2.5 overflow-hidden rounded-full">
-                <div class="bg-brand-500" style="width:54%"></div>
-                <div class="bg-sky-400" style="width:28%"></div>
-                <div class="bg-violet-400" style="width:18%"></div>
-              </div>
-              <div class="mt-2 flex gap-4 text-[11px] font-medium text-slate-500">
-                <span class="flex items-center gap-1.5"><i class="h-2 w-2 rounded-full bg-brand-500"></i>TH 54%</span>
-                <span class="flex items-center gap-1.5"><i class="h-2 w-2 rounded-full bg-sky-400"></i>TW 28%</span>
-                <span class="flex items-center gap-1.5"><i class="h-2 w-2 rounded-full bg-violet-400"></i>HK 18%</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Activity feed -->
-          <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-card md:p-5 lg:col-span-2">
-            <h2 class="mb-3 text-[13px] font-bold">Recent activity</h2>
-            <ol class="space-y-3">
-              <li v-for="a in activity" :key="a.text" class="flex gap-3">
-                <div class="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full text-[10px] font-bold" :class="avatarClass(a.who)">{{ initials(a.who) }}</div>
-                <div class="min-w-0">
-                  <p class="text-[12.5px] leading-relaxed text-slate-600"><span class="font-semibold text-slate-800">{{ a.who }}</span> {{ a.text }}</p>
-                  <p class="text-[11px] text-slate-500">{{ a.when }}</p>
-                </div>
-              </li>
-            </ol>
-          </div>
-        </div>
-      </section>
-
-      <!-- ── Overview (Manager) ── -->
-      <section v-if="view === 'overview'" class="view-enter-active mx-auto max-w-6xl space-y-5">
-
-        <div class="rounded-xl border border-stone-200 bg-white p-4 shadow-card md:p-6">
-          <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <h2 class="text-[13px] font-bold text-stone-900">Merchant lifecycle funnel</h2>
-            <span class="text-[11px] text-stone-500">Quarter to date · all markets</span>
-          </div>
-          <funnel-chart :stages="funnel"></funnel-chart>
-          <p class="mt-4 border-t border-stone-100 pt-3 text-[11.5px] leading-relaxed text-stone-500">Acquire → Qualify is the widest drop this quarter. Worth checking whether Qualify criteria are too strict, or acquisition sourcing needs tightening.</p>
-        </div>
-
-        <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <div v-for="k in managerKpis" :key="k.label" class="rounded-xl border border-stone-200 bg-white p-4 shadow-card">
-            <div class="text-[11px] font-semibold uppercase tracking-wide text-stone-500">{{ k.label }}</div>
-            <div class="mt-1.5 text-xl font-bold text-stone-900 md:text-2xl">{{ k.value }}</div>
-            <div class="mt-0.5 text-[11px] text-stone-500">{{ k.sub }}</div>
-          </div>
-        </div>
-
-        <div class="rounded-xl border border-stone-200 bg-white p-4 shadow-card md:p-5">
-          <div class="mb-3 flex items-center justify-between">
-            <h2 class="text-[13px] font-bold text-stone-900">Open pipeline by stage</h2>
-            <span class="text-[11px] text-stone-500">{{ merchants.length }} branches company-wide</span>
-          </div>
-          <div class="space-y-2.5">
-            <div v-for="s in stages" :key="s" class="flex items-center gap-3">
-              <span class="w-24 shrink-0 text-[11.5px] font-semibold text-stone-500">{{ s }}</span>
-              <div class="h-2.5 flex-1 overflow-hidden rounded-full bg-stone-100">
-                <div class="h-full rounded-full transition-all duration-500" :class="stageDot[s]" :style="{ width: (byStageAll(s).length / maxStageCount * 100) + '%' }"></div>
-              </div>
-              <span class="w-8 shrink-0 text-right text-[12px] font-bold text-stone-700">{{ byStageAll(s).length }}</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ── Pipeline (Kanban — shared BD/Manager) ── -->
-      <section v-if="view === 'pipeline'" class="view-enter-active">
-        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <p class="text-[12px] leading-relaxed text-slate-500">Drag cards between stages: totals update live.</p>
-          <span class="hidden rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-500 sm:block">{{ boardOpenCount }} open deals · {{ thbShort(boardOpenValue) }}</span>
-        </div>
-        <div v-if="persona === 'manager'" class="mb-3 inline-flex rounded-lg border border-stone-200 bg-white p-1">
-          <button @click="setManagerScope('all')" type="button"
-            class="inline-flex min-h-11 items-center justify-center rounded-md px-4 text-[12px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
-            :class="managerScope === 'all' ? 'bg-brand-700 text-white shadow-sm' : 'text-stone-500 hover:text-stone-800'">All BDs</button>
-          <button @click="setManagerScope('mine')" type="button"
-            class="inline-flex min-h-11 items-center justify-center rounded-md px-4 text-[12px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
-            :class="managerScope === 'mine' ? 'bg-brand-700 text-white shadow-sm' : 'text-stone-500 hover:text-stone-800'">My Deals</button>
-        </div>
-        <div :key="boardKey" class="flex snap-x gap-3 overflow-x-auto pb-4">
-          <div v-for="stage in stages" :key="stage" class="kanban-col w-[240px] shrink-0 md:w-[248px]">
-            <div class="mb-2 flex items-center justify-between px-1">
-              <div class="flex items-center gap-2">
-                <span class="h-2 w-2 rounded-full" :class="stageDot[stage]"></span>
-                <span class="text-[12px] font-bold text-slate-700">{{ stage }}</span>
-                <span class="rounded-full bg-slate-200/70 px-1.5 text-[10.5px] font-bold text-slate-500">{{ byStage(stage).length }}</span>
-              </div>
-              <span class="text-[11px] font-semibold text-slate-500">{{ thbShort(stageValue(stage)) }}</span>
-            </div>
-            <div :data-stage="stage" class="min-h-[120px] space-y-2 rounded-xl bg-slate-100/70 p-2">
-              <div v-for="m in byStage(stage)" :key="m.id" :data-id="m.id" tabindex="0" role="button" :aria-label="'Open ' + m.name"
-                class="cursor-grab rounded-lg border border-slate-200 bg-white p-3 shadow-card transition-shadow hover:shadow-md hover:border-brand-200 active:cursor-grabbing focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
-                @click="openMerchant(m)" @keydown.enter.prevent="openMerchant(m)" @keydown.space.prevent="openMerchant(m)">
-                <div class="flex items-start justify-between gap-2">
-                  <div class="text-[13px] font-semibold leading-tight">{{ m.name }}</div>
-                  <span class="rounded px-1.5 py-0.5 text-[10px] font-bold" :class="marketChip[m.market]">{{ m.market }}</span>
-                </div>
-                <div class="mt-1 text-[11.5px] text-slate-500">{{ m.category }}</div>
-                <div class="mt-2.5 flex items-center justify-between">
-                  <span class="text-[12.5px] font-bold text-slate-700">{{ thb(m.value) }}</span>
-                  <div class="flex items-center gap-1.5">
-                    <span class="text-[10.5px] text-slate-500">{{ m.days }}d</span>
-                    <div class="grid h-6 w-6 place-items-center rounded-full text-[9px] font-bold" :class="avatarClass(m.owner)">{{ initials(m.owner) }}</div>
-                  </div>
-                </div>
-              </div>
-              <div v-if="byStage(stage).length === 0" class="rounded-lg border border-dashed border-slate-300 px-3 py-6 text-center text-[11.5px] text-slate-500">
-                {{ stage === 'Lost' ? 'No lost deals this month 🎉' : stage === 'On Hold' ? 'Nothing paused right now' : 'Drop a card here' }}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ── Map / Leads (shared BD/Manager) ── -->
-      <section v-if="view === 'map'" class="view-enter-active mx-auto max-w-6xl">
-        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <p class="text-[12px] leading-relaxed" :class="persona === 'manager' ? 'text-stone-500' : 'text-slate-500'">
-            {{ persona === 'bd' ? 'Your merchants, plotted by market. Tap a pin for details.' : 'Every lead company-wide, plotted by market. Tap a pin for details.' }}
-          </p>
-          <span class="hidden rounded-full px-2.5 py-1 text-[11px] font-semibold sm:block" :class="persona === 'manager' ? 'bg-stone-100 text-stone-500' : 'bg-slate-100 text-slate-500'">{{ mapPins.length }} pins</span>
-        </div>
-        <div v-if="persona === 'manager'" class="mb-3 flex flex-wrap gap-2">
-          <button v-for="mk in ['All','TH','TW','HK']" :key="mk" type="button" @click="mapMarketFilter = mk"
-            class="inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[12px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
-            :class="mapMarketFilter === mk ? 'bg-brand-700 text-white shadow-sm' : 'border border-stone-200 bg-white text-stone-500 hover:border-brand-300'">{{ mk }}</button>
-        </div>
-        <div class="relative h-[380px] overflow-hidden rounded-xl border" :class="persona === 'manager' ? 'border-stone-200 map-grid-stone' : 'border-slate-200 map-grid'">
-          <market-map :pins="mapPins" :stage-dot="stageDot" @pin-click="openMerchant"></market-map>
-        </div>
-        <div class="mt-3 flex flex-wrap gap-x-4 gap-y-1.5">
-          <span v-for="s in stages" :key="s" class="flex items-center gap-1.5 text-[11px] font-medium" :class="persona === 'manager' ? 'text-stone-500' : 'text-slate-500'">
-            <i class="h-2.5 w-2.5 rounded-full" :class="stageDot[s]"></i>{{ s }}
-          </span>
-        </div>
-      </section>
-
-      <!-- ── Contracts (BD) ── -->
-      <section v-if="view === 'contracts'" class="view-enter-active mx-auto max-w-4xl">
-        <div class="mb-4 flex items-center justify-between">
-          <p class="text-[12px] leading-relaxed text-slate-500">Contracts move Draft → Sent for Signature → Signed, mirroring the Zoho Sign automation.</p>
-          <span class="hidden rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-500 sm:block">{{ contracts.length }} contracts</span>
-        </div>
-        <div class="space-y-2.5">
-          <div v-for="c in contracts" :key="c.id" class="rounded-xl border border-slate-200 bg-white p-4 shadow-card">
-            <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <div class="min-w-0 flex-1 basis-48">
-                <div class="flex items-center gap-2">
-                  <span class="truncate text-[13.5px] font-semibold">{{ c.merchantName }}</span>
-                  <span class="rounded px-1.5 py-0.5 text-[10px] font-bold" :class="marketChip[c.market]">{{ c.market }}</span>
-                </div>
-                <div class="mt-0.5 text-[11.5px] text-slate-500">{{ thb(c.value) }}</div>
-              </div>
-              <span class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold" :class="contractStatusChip[c.status]">{{ c.status }}</span>
-              <span v-if="c.status === 'Signed'" class="flex items-center gap-1 text-[11px] font-semibold text-emerald-700">✓ signed {{ c.signedAt }}</span>
-              <span v-else-if="c.sentAt" class="text-[11px] text-slate-500">sent {{ c.sentAt }}</span>
-              <button v-if="c.status === 'Draft'" @click="sendForSignature(c)" type="button"
-                class="ml-auto rounded-lg bg-brand-700 px-3.5 py-1.5 text-[12px] font-semibold text-white shadow-sm transition-colors hover:bg-brand-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">Send for signature</button>
-              <span v-else-if="c.status === 'Sent for Signature'" class="ml-auto text-[11px] italic text-slate-500">Awaiting counter-signature…</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ── Merchants (BD) ── -->
-      <section v-if="view === 'merchants'" class="view-enter-active mx-auto max-w-6xl">
-        <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div class="relative w-full sm:max-w-xs">
-            <svg class="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4-4"/></svg>
-            <input v-model="q" type="search" placeholder="Search merchants, markets, categories…"
-              class="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-[13px] outline-none transition-colors placeholder:text-slate-500 focus:border-brand-400 focus:ring-2 focus:ring-brand-100">
-          </div>
-          <button @click="modal = { type: 'add' }"
-            class="rounded-lg bg-brand-700 px-4 py-2 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-brand-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">
-            + Add merchant
-          </button>
-        </div>
-
-        <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-card">
-          <div class="overflow-x-auto">
-            <table class="w-full min-w-[640px] text-left">
-              <thead>
-                <tr class="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                  <th class="px-4 py-3">Merchant</th><th class="px-4 py-3">Market</th><th class="px-4 py-3">Category</th>
-                  <th class="px-4 py-3">Stage</th><th class="px-4 py-3 text-right">Deal value</th><th class="px-4 py-3">Owner</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="m in filtered" :key="m.id" @click="openMerchant(m)" tabindex="0" role="button" :aria-label="'Open ' + m.name" @keydown.enter.prevent="openMerchant(m)"
-                  class="cursor-pointer border-b border-slate-50 text-[13px] transition-colors last:border-0 hover:bg-brand-50/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-500">
-                  <td class="px-4 py-3 font-semibold">{{ m.name }}</td>
-                  <td class="px-4 py-3"><span class="rounded px-1.5 py-0.5 text-[10px] font-bold" :class="marketChip[m.market]">{{ m.market }}</span></td>
-                  <td class="px-4 py-3 text-slate-500">{{ m.category }}</td>
-                  <td class="px-4 py-3"><span class="rounded-full px-2 py-0.5 text-[11px] font-semibold" :class="stageChip[m.stage]">{{ m.stage }}</span></td>
-                  <td class="px-4 py-3 text-right font-semibold">{{ thb(m.value) }}</td>
-                  <td class="px-4 py-3">
-                    <div class="flex items-center gap-2">
-                      <div class="grid h-6 w-6 place-items-center rounded-full text-[9px] font-bold" :class="avatarClass(m.owner)">{{ initials(m.owner) }}</div>
-                      <span class="text-[12px] text-slate-500">{{ m.owner }}</span>
-                    </div>
-                  </td>
-                </tr>
-                <tr v-if="filtered.length === 0">
-                  <td colspan="6" class="px-4 py-10 text-center text-[13px] text-slate-500">No merchants match "{{ q }}". Try another keyword.</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- ── Branches (Manager) ── -->
-      <section v-if="view === 'branches'" class="view-enter-active mx-auto max-w-6xl">
-        <div class="mb-4 flex items-center justify-between">
-          <p class="text-[12px] leading-relaxed text-stone-500">Every merchant branch across TH · TW · HK.</p>
-          <span class="rounded-full bg-stone-100 px-2.5 py-1 text-[11px] font-semibold text-stone-500">{{ merchants.length }} branches</span>
-        </div>
-        <div class="overflow-hidden rounded-xl border border-stone-200 bg-white shadow-card">
-          <div class="overflow-x-auto">
-            <table class="w-full min-w-[560px] text-left">
-              <thead>
-                <tr class="border-b border-stone-100 text-[11px] font-semibold uppercase tracking-wide text-stone-500">
-                  <th class="px-4 py-3">Branch</th><th class="px-4 py-3">Market</th><th class="px-4 py-3">Stage</th><th class="px-4 py-3">Owner (BD)</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="m in merchants" :key="m.id" @click="openMerchant(m)" tabindex="0" role="button" :aria-label="'Open ' + m.name" @keydown.enter.prevent="openMerchant(m)"
-                  class="cursor-pointer border-b border-stone-50 text-[13px] transition-colors last:border-0 hover:bg-brand-50/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-500">
-                  <td class="px-4 py-3 font-semibold text-stone-900">{{ m.name }}</td>
-                  <td class="px-4 py-3"><span class="rounded px-1.5 py-0.5 text-[10px] font-bold" :class="marketChip[m.market]">{{ m.market }}</span></td>
-                  <td class="px-4 py-3"><span class="rounded-full px-2 py-0.5 text-[11px] font-semibold" :class="stageChip[m.stage]">{{ m.stage }}</span></td>
-                  <td class="px-4 py-3">
-                    <div class="flex items-center gap-2">
-                      <div class="grid h-6 w-6 place-items-center rounded-full text-[9px] font-bold" :class="avatarClass(m.owner)">{{ initials(m.owner) }}</div>
-                      <span class="text-stone-500">{{ m.owner }}</span>
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- ── Performance (Manager) ── -->
-      <section v-if="view === 'performance'" class="view-enter-active mx-auto max-w-4xl space-y-4">
-        <div class="inline-flex rounded-lg border border-stone-200 bg-white p-1">
-          <button @click="perfTab = 'bd'" type="button"
-            class="inline-flex min-h-11 items-center justify-center rounded-md px-4 text-[12px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
-            :class="perfTab === 'bd' ? 'bg-brand-700 text-white shadow-sm' : 'text-stone-500 hover:text-stone-800'">BD Performance</button>
-          <button @click="perfTab = 'so'" type="button"
-            class="inline-flex min-h-11 items-center justify-center rounded-md px-4 text-[12px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
-            :class="perfTab === 'so' ? 'bg-brand-700 text-white shadow-sm' : 'text-stone-500 hover:text-stone-800'">SO Performance</button>
-        </div>
-        <p class="text-[12px] leading-relaxed text-stone-500">{{ perfTab === 'bd' ? 'Ranked by deals closed this quarter: pipeline value and win rate come from live merchant data.' : 'Ranked by branches taken live this quarter: setup speed and on-time rate.' }}</p>
-        <leaderboard-table v-if="perfTab === 'bd'" :rows="bdRows" :columns="bdColumns"></leaderboard-table>
-        <leaderboard-table v-else :rows="soRows" :columns="soColumns"></leaderboard-table>
-      </section>
-    </main>
-
-    <!-- Mobile bottom tab bar -->
-    <nav class="fixed inset-x-0 bottom-0 z-30 flex border-t border-slate-200 bg-white/95 backdrop-blur md:hidden">
-      <button v-for="n in nav" :key="n.id" @click="view = n.id" :aria-current="view === n.id ? 'page' : null"
-        class="flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[10px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-500"
-        :class="view === n.id ? 'text-brand-700' : 'text-slate-500'">
-        <span v-html="n.icon" aria-hidden="true"></span>{{ n.short }}
-      </button>
-    </nav>
-  </div>
-
-  <!-- ═══════════════════════ 4. MODALS + TOASTS ═══════════════════════ -->
-
-  <div v-if="modal" class="fixed inset-0 z-40 grid place-items-center bg-slate-900/40 p-4 backdrop-blur-[2px]" @click.self="modal = null">
-
-    <!-- Merchant detail -->
-    <div v-if="modal.type === 'merchant'" role="dialog" aria-modal="true" aria-labelledby="merchant-modal-title" class="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl md:p-6">
-      <div class="flex items-start justify-between gap-3">
-        <div>
-          <div class="flex items-center gap-2">
-            <h3 id="merchant-modal-title" class="text-[17px] font-bold">{{ modal.payload.name }}</h3>
-            <span class="rounded px-1.5 py-0.5 text-[10px] font-bold" :class="marketChip[modal.payload.market]">{{ modal.payload.market }}</span>
-          </div>
-          <p class="mt-0.5 text-[12.5px] text-slate-500">{{ modal.payload.category }} · owner {{ modal.payload.owner }}</p>
-        </div>
-        <button @click="modal = null" class="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500" aria-label="Close">✕</button>
-      </div>
-
-      <div class="mt-4 grid grid-cols-2 gap-3">
-        <div class="rounded-lg bg-slate-50 p-3">
-          <div class="text-[10.5px] font-semibold uppercase tracking-wide text-slate-500">Deal value</div>
-          <div class="mt-0.5 text-[15px] font-bold">{{ thb(modal.payload.value) }}</div>
-        </div>
-        <div class="rounded-lg bg-slate-50 p-3">
-          <div class="text-[10.5px] font-semibold uppercase tracking-wide text-slate-500">Stage</div>
-          <div class="mt-1"><span class="rounded-full px-2 py-0.5 text-[11px] font-semibold" :class="stageChip[modal.payload.stage]">{{ modal.payload.stage }}</span></div>
-        </div>
-      </div>
-
-      <div class="mt-4 rounded-lg border border-slate-100 p-3">
-        <div class="text-[10.5px] font-semibold uppercase tracking-wide text-slate-500">Contact</div>
-        <div class="mt-1.5 text-[13px] font-semibold">{{ modal.payload.contact }}</div>
-        <div class="text-[12px] text-slate-500">{{ modal.payload.phone }} · {{ modal.payload.email }}</div>
-      </div>
-
-      <div class="mt-4">
-        <div class="mb-2 text-[10.5px] font-semibold uppercase tracking-wide text-slate-500">Timeline</div>
-        <ol class="space-y-2 border-l-2 border-slate-100 pl-4">
-          <li v-for="t in modal.payload.timeline" :key="t.text" class="relative">
-            <span class="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-brand-400"></span>
-            <p class="text-[12.5px] leading-relaxed text-slate-600">{{ t.text }}</p>
-            <p class="text-[11px] text-slate-500">{{ t.when }}</p>
-          </li>
-        </ol>
-      </div>
-
-      <div class="mt-4">
-        <label class="mb-1.5 block text-[10.5px] font-semibold uppercase tracking-wide text-slate-500" for="note">Add note</label>
-        <textarea id="note" v-model="noteDraft" rows="2" placeholder="e.g. Owner wants revised commission tier before signing…"
-          class="w-full rounded-lg border border-slate-200 p-2.5 text-[13px] outline-none transition-colors placeholder:text-slate-500 focus:border-brand-400 focus:ring-2 focus:ring-brand-100"></textarea>
-        <div class="mt-2 flex justify-end gap-2">
-          <button @click="modal = null" class="rounded-lg px-3.5 py-2 text-[13px] font-semibold text-slate-500 transition-colors hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500">Close</button>
-          <button @click="saveNote" class="rounded-lg bg-brand-700 px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-brand-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">Save note</button>
-        </div>
-      </div>
+        <prep-panel v-if="U.prep===c.id" :c="c"/>
+      </template>
     </div>
+    <div class="empty" v-if="!groups.length">No draft contracts pending. When a rep starts a contract, the draft shows up here.</div>
+  </section>
+  <section class="panel" aria-labelledby="h-list">
+    <header><h2 id="h-list">Contracts</h2><span class="count">{{list.length}}</span>
+      <div class="right row"><input type="search" v-model="q" aria-label="Search branch or signer" placeholder="Search branch or signer"><select v-model="st" aria-label="Status"><option value="">All statuses</option><option v-for="s in CSTATUS">{{s}}</option></select></div></header>
+    <table class="table cards-sm">
+      <thead><tr><th>Branch</th><th>Signer</th><th>Status</th><th>Sent</th><th>Signed</th><th>Actions</th></tr></thead>
+      <tbody><tr v-for="c in list">
+        <td><div class="name">{{covered(c)}}</div><div class="sub">{{c.service}} · {{c.id}}</div></td>
+        <td data-l="Signer">{{c.signer}}</td>
+        <td><span class="pill" :class="cclass(c.status)">{{c.status}}</span> <span class="pill bad" v-if="stuck(c)">Stuck</span></td>
+        <td data-l="Sent">{{date(c.sent)}}</td><td data-l="Signed">{{date(c.signed)}}</td>
+        <td><div class="row"><button class="btn" @click="U.modal={type:'view',id:c.id}">View</button><button class="btn demo" v-if="c.status==='Sent'" data-g="sim" @click="sign(c)">Simulate signature (demo)</button></div></td>
+      </tr></tbody>
+    </table>
+    <div class="empty" v-if="!list.length">No contracts match</div>
+  </section>
+</div>
+</script>
 
-    <!-- Add merchant -->
-    <div v-if="modal.type === 'add'" role="dialog" aria-modal="true" aria-labelledby="add-modal-title" class="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl md:p-6">
-      <div class="flex items-start justify-between">
-        <h3 id="add-modal-title" class="text-[17px] font-bold">Add merchant</h3>
-        <button @click="modal = null" class="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500" aria-label="Close">✕</button>
-      </div>
-      <div class="mt-4 space-y-3">
-        <div>
-          <label class="mb-1 block text-[11px] font-semibold text-slate-500" for="f-name">Merchant name</label>
-          <input id="f-name" v-model="form.name" placeholder="e.g. Riverside Grill House"
-            class="w-full rounded-lg border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100">
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="mb-1 block text-[11px] font-semibold text-slate-500" for="f-market">Market</label>
-            <select id="f-market" v-model="form.market" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-brand-400">
-              <option>TH</option><option>TW</option><option>HK</option>
-            </select>
-          </div>
-          <div>
-            <label class="mb-1 block text-[11px] font-semibold text-slate-500" for="f-value">Deal value (THB)</label>
-            <input id="f-value" v-model.number="form.value" type="number" min="0" placeholder="45000"
-              class="w-full rounded-lg border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100">
-          </div>
-        </div>
-        <div>
-          <label class="mb-1 block text-[11px] font-semibold text-slate-500" for="f-cat">Category</label>
-          <select id="f-cat" v-model="form.category" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-[13px] outline-none focus:border-brand-400">
-            <option>Restaurant</option><option>Café</option><option>Spa & Wellness</option><option>Fitness</option><option>Salon</option><option>Hotel dining</option>
-          </select>
-        </div>
-        <p v-if="formError" class="text-[12px] font-medium text-rose-600">{{ formError }}</p>
-      </div>
-      <div class="mt-5 flex justify-end gap-2">
-        <button @click="modal = null" class="rounded-lg px-3.5 py-2 text-[13px] font-semibold text-slate-500 transition-colors hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500">Cancel</button>
-        <button @click="addMerchant" class="rounded-lg bg-brand-700 px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-brand-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">Add to Cold</button>
-      </div>
-    </div>
+<script type="text/x-template" id="t-prep">
+<div class="prep">
+  <div>
+    <div class="step"><h4>1. Contract type and template</h4><p>New contract · {{branch(c.branches[0]).market}} {{c.service}} template · English</p></div>
+    <div class="step"><h4>2. Contract details <span class="sub">submitted by the rep</span></h4>
+      <div class="grid2"><label class="f" v-for="f in fields">{{f[1]}}<input v-model.trim="c[f[0]]" :type="f[0]==='email'?'email':'text'"></label></div></div>
+    <div class="step"><h4>3. Deal terms</h4>
+      <div class="grid2"><label class="f">{{FEE[c.service]}}<input type="number" min="0" v-model.number="c.fee"></label><label class="f">Contract date<input type="date" v-model="c.date"></label></div></div>
+    <div class="step"><h4>4. Counter-signer</h4>
+      <label class="row"><input type="checkbox" v-model="c.counter">Country lead signs after the merchant</label>
+      <p class="sub" v-if="c.counter">Alex R. · alex.r@example.com · Country Lead</p></div>
+    <div class="step"><h4>5. Gate checklist</h4>
+      <div class="gate" v-for="g in gates(c)"><ic :n="g.ok?'check':'alert'" :style="{color:g.ok?'#047857':'#B91C1C'}"/><span><b>{{g.label}}</b><br><span :class="g.ok?'sub':'err'">{{g.text}}</span></span></div>
+      <div class="banner" :class="banner[0]" role="status">{{banner[1]}}</div></div>
   </div>
-
-  <!-- Toasts -->
-  <div class="pointer-events-none fixed bottom-20 right-4 z-50 flex flex-col items-end gap-2 md:bottom-6">
-    <transition-group name="toast">
-      <div v-for="t in toasts" :key="t.id"
-        class="toast-enter-active flex items-center gap-2 rounded-lg px-3.5 py-2.5 text-[12.5px] font-semibold text-white shadow-lg"
-        :class="t.kind === 'success' ? 'bg-slate-900' : 'bg-rose-600'">
-        <span v-if="t.kind === 'success'" class="text-emerald-400">✓</span><span v-else>!</span>{{ t.msg }}
-      </div>
-    </transition-group>
+  <div class="paper" aria-label="Document preview">
+    <h4>{{c.service}} partner agreement</h4>
+    <p>Dated <span class="fill">{{date(Date.parse(c.date))}}</span> between {{PRODUCT}} and <span class="fill">{{c.legal||'legal name'}}</span> (Tax ID <span class="fill">{{c.taxId}}</span>).</p>
+    <dl><dt>Branches</dt><dd>{{c.branches.map(i=>branch(i).name).join(', ')}} (Annexure A)</dd>
+      <dt>Address</dt><dd>{{c.address||'missing'}}</dd>
+      <dt>{{FEE[c.service]}}</dt><dd><span class="fill">{{money(c.fee)}}</span></dd>
+      <dt>Signer</dt><dd>{{c.signer}}, {{c.title}}<br>{{c.email}}</dd></dl>
+    <p>The partner lists the branches in Annexure A. Fees are invoiced monthly. Either side may end this agreement with 30 days' written notice.</p>
+    <div class="sign"><span>For the partner</span><span>{{c.counter?'Alex R., Country Lead':'For '+PRODUCT}}</span></div>
+  </div>
+  <div class="actions">
+    <button class="btn danger first" data-g="reject" @click="U.modal={type:'rejectContract',id:c.id}">Reject contract</button>
+    <button class="btn" @click="say('Draft saved')">Save draft</button>
+    <button class="btn primary" data-g="send" :disabled="!canSend(c)" @click="U.modal={type:'send',id:c.id}"><ic n="send"/>Send for signature</button>
   </div>
 </div>
+</script>
 
-<script>
-// ═══════════════════════ 5. DATA (all fictional) ═══════════════════════
-const OWNERS = ['Ploy T.', 'Ken W.', 'Mei L.', 'Arthit S.', 'Bank P.', 'June K.'];
-const CURRENT_BD = 'Ploy T.';       // signed-in BD persona
-const MANAGER_NAME = 'Nat R.';      // signed-in Manager persona (personally tracks 2 key accounts)
+<script type="text/x-template" id="t-live">
+<div class="page">
+  <div class="phead"><div><h1><ic n="store"/>Live</h1><p>Signed branches, created in company admin, then live</p></div></div>
+  <div class="kpis"><div class="kpi"><span>Ready to create</span><b>{{of('signed').length}}</b></div><div class="kpi"><span>Onboarding</span><b>{{of('onboarding').length}}</b></div><div class="kpi"><span>Live this month</span><b>{{of('live').length}}</b></div></div>
+  <section class="panel">
+    <header><h2>Sync queue</h2><p>Signed branches waiting to be created, and the ones being set up</p></header>
+    <table class="table cards-sm" v-if="queue.length">
+      <thead><tr><th>Branch</th><th>State</th><th>Signed</th><th>Owner</th><th>Action</th></tr></thead>
+      <tbody><tr v-for="b in queue">
+        <td><button class="rowbtn" @click="openBranch(b.id)">{{b.name}}</button><div class="sub">{{b.market}}</div></td>
+        <td><span class="pill" :class="b.onboarding==='signed'?'attn':'info'">{{b.onboarding==='signed'?'Ready to create':'Onboarding'}}</span></td>
+        <td data-l="Signed">{{ago(b.signedAt)}}</td><td data-l="Owner">{{rep(b.owner).name}}</td>
+        <td><button class="btn primary" v-if="b.onboarding==='signed'" @click="U.modal={type:'create',id:b.id}">Create in company admin</button>
+          <button class="btn demo" v-else @click="goLive(b)">Mark as live (demo)</button></td>
+      </tr></tbody>
+    </table>
+    <div class="empty" v-else>No branches in the queue yet</div>
+  </section>
+  <section class="panel">
+    <header><h2>Live this month</h2><span class="count">{{of('live').length}}</span></header>
+    <table class="table"><thead><tr><th>Branch</th><th>Market</th><th>Owner</th></tr></thead>
+      <tbody><tr v-for="b in of('live')"><td><button class="rowbtn" @click="openBranch(b.id)">{{b.name}}</button></td><td>{{b.market}}</td><td>{{rep(b.owner).name}}</td></tr></tbody></table>
+  </section>
+</div>
+</script>
 
-// deterministic "random" placement — same layout every load, no runtime randomness
-const MARKET_BOX = {
-  TH: { x: [12, 40], y: [50, 90] },
-  TW: { x: [58, 82], y: [10, 42] },
-  HK: { x: [76, 96], y: [46, 84] },
-};
-const seededPct = (seed, range) => {
-  const h = Math.abs(Math.sin(seed * 12.9898) * 43758.5453);
-  const frac = h - Math.floor(h);
-  return Math.round((range[0] + frac * (range[1] - range[0])) * 10) / 10;
-};
+<script type="text/x-template" id="t-branches">
+<div class="page">
+  <template v-if="!b">
+    <div class="phead"><div><h1><ic n="building"/>Branches</h1><p>Every branch, whoever owns it</p></div></div>
+    <section class="panel">
+      <div class="bar"><input type="search" v-model="q" aria-label="Search branches" placeholder="Search name or Tax ID" style="width:min(260px,100%)">
+        <select v-model="owner" aria-label="Owner"><option value="">All reps</option><option v-for="r in REPS" :value="r.id">{{r.name}}</option></select></div>
+      <div class="bar" style="padding-top:0"><div class="chips" role="group" aria-label="Sales status"><button class="chip" v-for="s in ['All',...STATUSES]" :aria-pressed="st===s" @click="st=s">{{s}}</button></div></div>
+      <table class="table cards-sm" v-if="list.length">
+        <thead><tr><th>Branch</th><th>Type</th><th>Sales status</th><th>Owner</th><th>Onboarding</th><th>Updated</th></tr></thead>
+        <tbody><tr v-for="x in list">
+          <td><button class="rowbtn" @click="openBranch(x.id)">{{x.name}}</button><div class="sub">{{x.market}}</div></td><td data-l="Type">{{x.cat}}</td>
+          <td><pill :s="x.status"/></td><td data-l="Owner">{{rep(x.owner).name}}</td><td data-l="Onboarding">{{ONBOARD[x.onboarding]}}</td><td data-l="Updated">{{ago(x.updated)}}</td>
+        </tr></tbody>
+      </table>
+      <div class="empty" v-else>No branches found</div>
+    </section>
+  </template>
+  <template v-else>
+    <div><button class="link" @click="U.branchId=''">Back to all branches</button></div>
+    <section class="panel">
+      <div class="dhead"><div><h1>{{b.name}}</h1><p class="sub">{{b.address}}</p>
+          <p class="row" style="margin-top:6px"><button class="statusbtn" :aria-label="'Sales status '+b.status+', change'" @click="U.modal={type:'status',id:b.id}"><pill :s="b.status"/><ic n="down"/></button>
+            <span class="pill muted">{{ONBOARD[b.onboarding]}}</span><span class="pill bad" v-if="b.blacklist">Blacklisted</span></p></div>
+        <div class="right sub">Owner (rep)<br><b style="color:var(--ink)">{{rep(b.owner).name}}</b></div></div>
+      <div class="bar" style="border-top:1px solid var(--line-soft)"><div class="tabs" role="group" aria-label="Branch sections"><button class="tab" v-for="t in ['Overview','Contacts','Sales Activity','Contracts']" :aria-pressed="tab===t" @click="tab=t">{{t}}</button></div></div>
+    </section>
+    <section class="panel">
+      <dl class="kv" v-if="tab==='Overview'">
+        <dt>Category</dt><dd>{{b.cat}}</dd><dt>Phone</dt><dd>{{b.phone}}</dd><dt>Legal name</dt><dd>{{b.legal||'Not set'}}</dd><dt>Tax ID</dt><dd>{{b.taxId||'Not set'}}</dd>
+        <dt>Services</dt><dd>{{b.services.join(', ')||'Not set'}}</dd><dt>Tier (Dining)</dt><dd>{{b.tier||'Not set'}}</dd><dt>Rating</dt><dd>{{b.rating}} from {{b.reviews}} reviews</dd><dt>Source</dt><dd>{{b.source}}</dd></dl>
+      <template v-if="tab==='Contacts'"><div class="item" v-for="p in b.contacts"><b>{{p.name}}</b> <span class="sub">{{p.title}}</span><div>{{p.phone}} · {{p.email}}</div></div><div class="empty" v-if="!b.contacts.length">No contacts yet</div></template>
+      <template v-if="tab==='Sales Activity'"><div class="item" v-for="a in b.activities"><b>{{a.method}}</b> <span class="sub">{{date(a.at)}} · {{a.person}}</span><div>{{a.text}}</div></div><div class="empty" v-if="!b.activities.length">No activity yet</div></template>
+      <template v-if="tab==='Contracts'"><div class="item row" v-for="c in contractsOf(b.id)"><span class="pill info">{{c.service}}</span><span class="pill" :class="cclass(c.status)">{{c.status}}</span><span>{{c.signer}}</span><button class="btn" style="margin-left:auto" @click="U.modal={type:'view',id:c.id}">View</button></div><div class="empty" v-if="!contractsOf(b.id).length">No contract on file</div></template>
+    </section>
+  </template>
+</div>
+</script>
 
-const MERCHANTS = [
-  { name:'Siam Bistro',           market:'TH', category:'Restaurant',     stage:'Hot',        value:64000,  days:4,  owner:'Ploy T.',  contact:'Khun Nok',      phone:'+66 81 555 0142', email:'nok@siambistro.example' },
-  { name:'Baan Suan Kitchen',     market:'TH', category:'Restaurant',     stage:'Warm',       value:38000,  days:9,  owner:'Ploy T.',  contact:'Khun Golf',     phone:'+66 89 555 0117', email:'golf@baansuan.example' },
-  { name:'Mango Alley Café',      market:'TH', category:'Café',           stage:'Cold',       value:12000,  days:2,  owner:'June K.',  contact:'Khun Fah',      phone:'+66 92 555 0163', email:'fah@mangoalley.example' },
-  { name:'Lagoon Spa',            market:'TH', category:'Spa & Wellness', stage:'Hot',        value:98000,  days:6,  owner:'Ploy T.',  contact:'Khun Praew',    phone:'+66 86 555 0128', email:'praew@lagoonspa.example' },
-  { name:'Emerald Wellness',      market:'TH', category:'Spa & Wellness', stage:'Closed Won', value:120000, days:1,  owner:'Bank P.',  contact:'Khun Beam',     phone:'+66 84 555 0195', email:'beam@emeraldwell.example' },
-  { name:'Sathorn Sky Bar',       market:'TH', category:'Restaurant',     stage:'Warm',       value:74000,  days:12, owner:'Bank P.',  contact:'Khun Ice',      phone:'+66 95 555 0171', email:'ice@sathornsky.example' },
-  { name:'Old Town Fit Studio',   market:'TH', category:'Fitness',        stage:'On Hold',    value:22000,  days:5,  owner:'Ploy T.',  contact:'Khun Tar',      phone:'+66 82 555 0136', email:'tar@oldtownfit.example' },
-  { name:'Riverside Teahouse',    market:'TH', category:'Café',           stage:'Lost',       value:15000,  days:21, owner:'Ploy T.',  contact:'Khun Ming',     phone:'+66 87 555 0109', email:'ming@riversidetea.example' },
-  { name:'Taipei Night Grill',    market:'TW', category:'Restaurant',     stage:'Hot',        value:82000,  days:3,  owner:'Nat R.',   contact:'Chen Wei-Ting', phone:'+886 912 555 044', email:'weiting@tpnightgrill.example' },
-  { name:"Da'an Coffee Lab",      market:'TW', category:'Café',           stage:'Warm',       value:26000,  days:8,  owner:'Mei L.',   contact:'Lin Yu-Hsuan',  phone:'+886 921 555 087', email:'yuhsuan@daancoffee.example' },
-  { name:'Lotus Teppan House',    market:'TW', category:'Restaurant',     stage:'Cold',       value:54000,  days:1,  owner:'Ken W.',   contact:'Huang Chia-Hao',phone:'+886 933 555 062', email:'chiahao@lotusteppan.example' },
-  { name:'Ximen Glow Salon',      market:'TW', category:'Salon',          stage:'On Hold',    value:19000,  days:15, owner:'Mei L.',   contact:'Wu Pei-Chi',    phone:'+886 955 555 023', email:'peichi@ximenglow.example' },
-  { name:'Beitou Hot Spring Spa', market:'TW', category:'Spa & Wellness', stage:'Closed Won', value:105000, days:2,  owner:'Ken W.',   contact:'Tsai Ming-Che', phone:'+886 977 555 051', email:'mingche@beitouspring.example' },
-  { name:'Jade Garden Dim Sum',   market:'HK', category:'Restaurant',     stage:'Hot',        value:88000,  days:5,  owner:'Ken W.',   contact:'Wong Ka-Ming',  phone:'+852 9155 5027',  email:'kaming@jadegarden.example' },
-  { name:'Victoria Peak Bistro',  market:'HK', category:'Restaurant',     stage:'Warm',       value:67000,  days:11, owner:'Nat R.',   contact:'Chan Siu-Fung', phone:'+852 9255 5083',  email:'siufung@vpeakbistro.example' },
-  { name:'Harbour Steam House',   market:'HK', category:'Restaurant',     stage:'Cold',       value:41000,  days:3,  owner:'Mei L.',   contact:'Lau Hoi-Yan',   phone:'+852 9355 5019',  email:'hoiyan@harboursteam.example' },
-  { name:'Mong Kok Barber Co.',   market:'HK', category:'Salon',          stage:'On Hold',    value:9000,   days:7,  owner:'June K.',  contact:'Ng Chun-Kit',   phone:'+852 9455 5066',  email:'chunkit@mkbarber.example' },
-  { name:'Kowloon Zen Spa',       market:'HK', category:'Spa & Wellness', stage:'Closed Won', value:76000,  days:1,  owner:'Ploy T.',  contact:'Cheung Wai-Yin',phone:'+852 9555 5091',  email:'waiyin@kowloonzen.example' },
-  { name:'Ari Morning Bakery',    market:'TH', category:'Café',           stage:'Cold',       value:8000,   days:4,  owner:'Ploy T.',  contact:'Khun Ploen',    phone:'+66 90 555 0154', email:'ploen@arimorning.example' },
-  { name:'Thonglor Craft Kitchen',market:'TH', category:'Restaurant',     stage:'Lost',       value:33000,  days:18, owner:'Bank P.',  contact:'Khun Krit',     phone:'+66 93 555 0180', email:'krit@thonglorcraft.example' },
-].map((m, i) => {
-  const box = MARKET_BOX[m.market];
-  return {
-    ...m, id: i + 1,
-    mapX: seededPct(i * 7 + 3, box.x),
-    mapY: seededPct(i * 13 + 5, box.y),
-    timeline: [
-      { text: 'Lead qualified from acquisition sweep', when: 'Jun 18' },
-      { text: 'Intro call: walked through commission tiers', when: 'Jun 25' },
-      { text: 'Sent rate card and onboarding checklist', when: 'Jul 2' },
-    ],
-  };
-});
+<script type="text/x-template" id="t-dialogs">
+<dlg v-if="m" :title="title" @close="U.modal=null" :key="m.type">
+  <template v-if="m.type==='rejectLead'">
+    <p>They move to Not Qualified. You can restore them later.</p>
+    <label class="f">Reason<select v-model="reason"><option value="">Pick a reason</option><option v-for="r in REASONS">{{r}}</option></select></label>
+    <label class="f" v-if="reason==='Other'">Note <input v-model.trim="note"></label>
+    <div class="foot"><button class="btn" @click="U.modal=null">Cancel</button><button class="btn primary" :disabled="!reason||(reason==='Other'&&!note)" @click="rejectLeads">Reject</button></div>
+  </template>
+  <template v-else-if="m.type==='rejectContract'">
+    <p>The branch moves back to Warm and the rep sees your reason.</p>
+    <label class="f">Why is this draft being rejected? <textarea rows="3" v-model="note" placeholder="Wrong signer, missing Tax ID, terms need rework"></textarea></label>
+    <p class="row" v-if="blockedText"><button class="chip" @click="note=blockedText">Use: {{blockedText}}</button></p>
+    <div class="foot"><button class="btn" @click="U.modal=null">Cancel</button><button class="btn primary" :disabled="!note.trim()" @click="rejectContract(contract(m.id),note.trim())">Reject contract</button></div>
+  </template>
+  <template v-else-if="m.type==='send'">
+    <p>{{contract(m.id).signer}} gets the {{contract(m.id).service}} agreement at {{contract(m.id).email}}.</p>
+    <div class="foot"><button class="btn" @click="U.modal=null">Cancel</button><button class="btn primary" @click="send(contract(m.id))">Send</button></div>
+  </template>
+  <template v-else-if="m.type==='create'">
+    <p>This creates the merchant and branch for <b>{{branch(m.id).name}}</b> in company admin. It can't be undone from here.</p>
+    <label class="f">Industry type *<select v-model="reason"><option value="">Pick one</option><option>Restaurant</option><option>Spa and wellness</option><option>Activity</option></select></label>
+    <div class="foot"><button class="btn" @click="U.modal=null">Cancel</button><button class="btn primary" :disabled="!reason" @click="createInAdmin(branch(m.id))">Create in company admin</button></div>
+  </template>
+  <template v-else-if="m.type==='view'">
+    <contract-detail :c="contract(m.id)"/>
+    <div class="foot"><button class="btn demo" v-if="contract(m.id).status==='Sent'" @click="sign(contract(m.id));U.modal=null">Simulate signature (demo)</button><button class="btn" @click="U.modal=null">Close</button></div>
+  </template>
+  <status-pick v-else-if="m.type==='status'" :id="m.id" @done="U.modal=null"/>
+</dlg>
+</script>
 
-// contracts reference merchants by name so value/market never drift out of sync
-const CONTRACT_SEED = [
-  { merchant: 'Siam Bistro',            status: 'Draft' },
-  { merchant: 'Lagoon Spa',             status: 'Sent for Signature', sentAt: 'Jul 6' },
-  { merchant: 'Emerald Wellness',       status: 'Signed', sentAt: 'Jun 30', signedAt: 'Jul 3' },
-  { merchant: 'Taipei Night Grill',     status: 'Draft' },
-  { merchant: 'Beitou Hot Spring Spa',  status: 'Signed', sentAt: 'Jun 24', signedAt: 'Jun 28' },
-  { merchant: 'Jade Garden Dim Sum',    status: 'Sent for Signature', sentAt: 'Jul 7' },
-  { merchant: 'Kowloon Zen Spa',        status: 'Signed', sentAt: 'Jun 27', signedAt: 'Jul 1' },
-  { merchant: 'Sathorn Sky Bar',        status: 'Draft' },
-  { merchant: 'Victoria Peak Bistro',   status: 'Draft' },
-  { merchant: "Da'an Coffee Lab",       status: 'Sent for Signature', sentAt: 'Jul 8' },
-  { merchant: 'Baan Suan Kitchen',      status: 'Draft' },
-];
-const CONTRACTS = CONTRACT_SEED.map((c, i) => {
-  const m = MERCHANTS.find(x => x.name === c.merchant);
-  return {
-    id: i + 1, merchantId: m.id, merchantName: m.name, market: m.market, value: m.value,
-    status: c.status, sentAt: c.sentAt || null, signedAt: c.signedAt || null,
-  };
-});
+<script type="text/x-template" id="t-detail">
+<div style="display:flex;flex-direction:column;gap:8px">
+  <p class="row"><span class="pill info">{{c.service}}</span><span class="pill" :class="cclass(c.status)">{{c.status}}</span><b>{{covered(c)}}</b></p>
+  <p class="sub">{{timeline}}</p>
+  <dl class="kv" style="padding:0"><dt>Signer</dt><dd>{{c.signer}}, {{c.title}}</dd><dt>Email</dt><dd>{{c.email}}</dd><dt>Address</dt><dd>{{c.address}}</dd><dt>Tax ID</dt><dd>{{c.taxId}}</dd>
+    <dt>{{FEE[c.service]}}</dt><dd>{{money(c.fee)}}</dd><dt>Created by</dt><dd>{{rep(c.by).name}}</dd><dt>Handled by</dt><dd>{{c.claim||'Not claimed yet'}}</dd></dl>
+  <div class="note red" v-if="c.status==='Rejected'"><b>Rejected by Sales Ops.</b> "{{c.reason}}"</div>
+</div>
+</script>
 
-// Manager Overview funnel — quarter-to-date, intentionally a true decreasing funnel
-const FUNNEL = [
-  { label: 'Acquire',  count: 480 },
-  { label: 'Qualify',  count: 210 },
-  { label: 'Pipeline', count: 96  },
-  { label: 'Close',    count: 34  },
-  { label: 'Live',     count: 24  },
-];
+<script type="text/x-template" id="t-status">
+<div style="display:flex;flex-direction:column;gap:10px">
+  <template v-if="!step">
+    <button v-for="s in options" class="choice" :class="SCLASS[s]" :aria-current="b.status===s?'true':null" @click="pick(s)">{{s}}{{b.status===s?' ✓':''}}</button>
+    <p class="note" v-if="b.status==='Hot'">Hot moves forward only: Closed Lost or On Hold. To pause a deal, use On Hold.</p>
+    <p class="sub"><b>Hot</b> and <b>Closed Won</b> are set by the contract flow (start a contract: Hot; signed: Closed Won). They can't be set here.</p>
+    <div class="foot"><button class="btn" @click="$emit('done')">Cancel</button></div>
+  </template>
+  <template v-else-if="step==='lost'">
+    <label class="f">Why was this lost? <textarea rows="3" v-model="why" placeholder="For example competitor or price"></textarea></label>
+    <div class="foot"><button class="btn" @click="step=''">Back</button><button class="btn dark" :disabled="why.trim().length<3" @click="apply('Closed Lost')">Mark Closed Lost</button></div>
+  </template>
+  <template v-else>
+    <p><b>Move to On Hold?</b> The deal is paused. The contract stays on file.</p>
+    <div class="foot"><button class="btn" @click="step=''">Back</button><button class="btn dark" @click="apply('On Hold')">Move to On Hold</button></div>
+  </template>
+</div>
+</script>
 
-// SO = Setup Officer team — onboards branches after Closed Won, tracked separately from BD
-const SO_ROWS_RAW = [
-  { name: 'Fon T.',  branchesLive: 18, avgSetupDays: 4.2, onTimeRate: 92 },
-  { name: 'Nan L.',  branchesLive: 15, avgSetupDays: 5.1, onTimeRate: 88 },
-  { name: 'Job S.',  branchesLive: 13, avgSetupDays: 3.8, onTimeRate: 95 },
-  { name: 'Ice P.',  branchesLive: 11, avgSetupDays: 6.0, onTimeRate: 80 },
-  { name: 'Boat K.', branchesLive: 9,  avgSetupDays: 5.6, onTimeRate: 84 },
-  { name: 'Gap W.',  branchesLive: 7,  avgSetupDays: 7.2, onTimeRate: 76 },
-];
+<script type="text/x-template" id="t-rep">
+<div class="phone">
+  <div class="screen" ref="screen">
+    <rep-branch v-if="R.branchId" :key="R.branchId"/>
 
-const DATA = {
-  stages: ['Cold', 'Warm', 'Hot', 'On Hold', 'Closed Won', 'Lost'],
-  lifecycle: [
-    { label: 'Acquire', count: 132 }, { label: 'Qualify', count: 58 },
-    { label: 'Pipeline', count: 24 }, { label: 'Close', count: 9 }, { label: 'Live', count: 210 },
-  ],
-  kpis: [
-    { label: 'New leads', value: '47', delta: '▲ 12%', up: true, sub: 'vs last week' },
-    { label: 'Pipeline value', value: '', delta: '', up: true, sub: 'open deals, computed live' },
-    { label: 'Won this month', value: '9', delta: '▲ 3', up: true, sub: 'July, all markets' },
-    { label: 'Win rate', value: '23%', delta: '▼ 2pt', up: false, sub: 'rolling 90 days' },
-  ],
-  wonByMonth: [
-    { label: 'Feb', value: 5 }, { label: 'Mar', value: 7 }, { label: 'Apr', value: 4 },
-    { label: 'May', value: 8 }, { label: 'Jun', value: 6 }, { label: 'Jul', value: 9 },
-  ],
-  activity: [
-    { who: 'Ploy T.',   text: 'moved Siam Bistro to Hot', when: '12m ago' },
-    { who: 'Ken W.',    text: 'sent contract to Jade Garden Dim Sum', when: '1h ago' },
-    { who: 'Mei L.',    text: 'logged a call with Taipei Night Grill', when: '3h ago' },
-    { who: 'Bank P.',   text: 'closed Emerald Wellness for ฿120,000', when: '5h ago' },
-    { who: 'June K.',   text: 'added Mango Alley Café from acquisition list', when: '1d ago' },
-    { who: 'Arthit S.', text: 'scheduled follow-up with Baan Suan Kitchen', when: '2d ago' },
-  ],
-};
+    <template v-else-if="R.tab==='home'">
+      <h1>{{PRODUCT}}</h1>
+      <div class="search"><ic n="search"/><input type="search" v-model="R.q" aria-label="Find a branch or add a new one" placeholder="Find a branch, or add a new one"></div>
+      <template v-if="!R.q.trim()">
+        <p class="sub">Searches your CRM and map listings.</p>
+        <div class="row"><span class="sub">Try</span><button class="chip" v-for="t in ['lemon','spa','noodle']" @click="R.q=t">{{t}}</button></div>
+        <h2>Performance</h2>
+        <p>Bangkok team Won goal this month: <b>{{teamWon}} of 20</b></p>
+        <div class="goal" role="img" :aria-label="teamWon+' of 20'"><i :style="{width:teamWon*5+'%'}"></i></div>
+        <div class="seg" role="group" aria-label="Period"><button :aria-pressed="R.days===7" @click="R.days=7">This Week</button><button :aria-pressed="R.days===30" @click="R.days=30">This Month</button></div>
+        <div class="stats">
+          <component :is="s.f?'button':'div'" v-for="s in stats" @click="s.f&&showList(s.f)"><span><ic :n="s.icon"/>{{s.label}}</span><b>{{s.n}}</b></component>
+        </div>
+        <h2>Recently updated</h2>
+        <button class="card" v-for="b in recent" @click="open(b)">
+          <span class="grow"><b>{{b.name}}</b><span class="sub">{{b.address}}</span><span class="row"><rpill :s="b.status"/><span class="rpill r-new">{{ONBOARD[b.onboarding]}}</span></span></span><ic n="right"/></button>
+      </template>
+      <template v-else>
+        <p><b>{{results.length}} result{{results.length===1?'':'s'}}</b></p>
+        <p class="sub"><span class="dot" style="background:#059669"></span>branch <span class="dot" style="background:#D97706;margin-left:8px"></span>lead, tap to convert <span class="dot" style="background:#64748B;margin-left:8px"></span>new, tap to add</p>
+        <button class="card" v-for="r in results" @click="choose(r)">
+          <span class="dot" :style="{background:r.color}"></span><span class="grow"><b>{{r.name}}</b><span class="sub">{{r.address}}</span></span><span class="sub" style="font-weight:600;white-space:nowrap">{{r.label}}</span></button>
+        <p class="note" v-if="!results.length">No matches in your CRM or on the map.</p>
+        <p class="sub">Matching uses the map place ID first, then the name.</p>
+      </template>
+    </template>
 
-// ═══════════════════════ 6. APP ═══════════════════════
-const { createApp, ref, computed, watch, onMounted, nextTick } = Vue;
-
-const ICONS = {
-  home:     '<svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 22V12h6v10"/></svg>',
-  board:    '<svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="5" height="18" rx="1"/><rect x="10" y="3" width="5" height="12" rx="1"/><rect x="17" y="3" width="5" height="8" rx="1"/></svg>',
-  list:     '<svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>',
-  map:      '<svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-7.58 7-13A7 7 0 0 0 5 9c0 5.42 7 13 7 13Z"/><circle cx="12" cy="9" r="2.5"/></svg>',
-  file:     '<svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h6"/></svg>',
-  building: '<svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 21v-4h6v4M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1"/></svg>',
-  trophy:   '<svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0Z"/><path d="M7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3"/></svg>',
-};
-
-const BD_NAV = [
-  { id: 'dashboard', label: 'Dashboard',   short: 'Dash',      sub: 'Sales summary across TH · TW · HK',           icon: ICONS.home },
-  { id: 'pipeline',  label: 'My Pipeline', short: 'Pipeline',  sub: 'Drag your deals across temperature stages',   icon: ICONS.board },
-  { id: 'map',       label: 'Map',         short: 'Map',       sub: 'Your merchants, plotted by market',           icon: ICONS.map },
-  { id: 'contracts', label: 'Contracts',   short: 'Contracts', sub: 'Track e-signature status',                   icon: ICONS.file },
-  { id: 'merchants', label: 'Merchants',   short: 'Merchants', sub: 'Every merchant in the funnel',                icon: ICONS.list },
-];
-const MANAGER_NAV = [
-  { id: 'overview',    label: 'Overview',    short: 'Overview',  sub: 'Acquire → Qualify → Pipeline → Close → Live', icon: ICONS.home },
-  { id: 'pipeline',    label: 'Pipeline',    short: 'Pipeline',  sub: 'Company-wide deals across all BDs',           icon: ICONS.board },
-  { id: 'map',         label: 'Leads / Map', short: 'Leads',     sub: 'Every lead company-wide, by market',          icon: ICONS.map },
-  { id: 'branches',    label: 'Branches',    short: 'Branches',  sub: 'Every merchant branch and its owner',         icon: ICONS.building },
-  { id: 'performance', label: 'Performance', short: 'Perf',      sub: 'BD and SO leaderboards',                      icon: ICONS.trophy },
-];
-
-const app = createApp({
-  setup() {
-    const persona = ref('bd'); // 'bd' | 'manager'
-    const nav = computed(() => persona.value === 'bd' ? BD_NAV : MANAGER_NAV);
-    const view = ref('dashboard');
-    const currentNav = computed(() => nav.value.find(n => n.id === view.value) || nav.value[0]);
-
-    const profileName = computed(() => persona.value === 'bd' ? CURRENT_BD : MANAGER_NAME);
-    const profileRole = computed(() => persona.value === 'bd' ? 'BD · Bangkok' : 'Sales Manager · Bangkok');
-
-    const merchants = ref(MERCHANTS);
-    const contracts = ref(CONTRACTS);
-    const stages = DATA.stages;
-    const funnel = FUNNEL;
-    const boardKey = ref(0);
-    const managerScope = ref('all'); // 'all' | 'mine'
-    const mapMarketFilter = ref('All');
-    const perfTab = ref('bd');
-    const q = ref('');
-    const modal = ref(null);
-    const noteDraft = ref('');
-    const form = ref({ name: '', market: 'TH', category: 'Restaurant', value: null });
-    const formError = ref('');
-    const toasts = ref([]);
-    let toastSeq = 0;
-
-    // ── formatters / helpers ──
-    const thb = n => new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB', maximumFractionDigits: 0 }).format(n);
-    const thbShort = n => n >= 1e6 ? '฿' + (n / 1e6).toFixed(1) + 'M' : '฿' + Math.round(n / 1e3) + 'k';
-    const initials = name => name.split(' ').map(w => w[0]).join('').replace('.', '').toUpperCase();
-    const AVATARS = ['bg-violet-100 text-violet-700', 'bg-sky-100 text-sky-700', 'bg-emerald-100 text-emerald-700', 'bg-amber-100 text-amber-700', 'bg-rose-100 text-rose-700', 'bg-indigo-100 text-indigo-700'];
-    const avatarClass = name => AVATARS[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % AVATARS.length];
-
-    const stageChip = {
-      'Cold': 'bg-slate-100 text-slate-600', 'Warm': 'bg-amber-100 text-amber-700', 'Hot': 'bg-brand-100 text-brand-700',
-      'On Hold': 'bg-indigo-100 text-indigo-600', 'Closed Won': 'bg-emerald-100 text-emerald-700', 'Lost': 'bg-rose-100 text-rose-700',
-    };
-    const stageDot = {
-      'Cold': 'bg-slate-400', 'Warm': 'bg-amber-400', 'Hot': 'bg-brand-500',
-      'On Hold': 'bg-indigo-400', 'Closed Won': 'bg-emerald-500', 'Lost': 'bg-rose-400',
-    };
-    const marketChip = { TH: 'bg-brand-50 text-brand-700', TW: 'bg-sky-50 text-sky-700', HK: 'bg-violet-50 text-violet-700' };
-    const contractStatusChip = {
-      'Draft': 'bg-slate-100 text-slate-600',
-      'Sent for Signature': 'bg-amber-100 text-amber-700',
-      'Signed': 'bg-emerald-100 text-emerald-700',
-    };
-
-    // ── persona / scope switching ──
-    const setPersona = p => {
-      persona.value = p;
-      view.value = nav.value[0].id;
-      boardKey.value++;
-    };
-    const setManagerScope = s => { managerScope.value = s; boardKey.value++; };
-
-    // ── kanban board source (scoped by persona / manager toggle) ──
-    const boardMerchants = computed(() => {
-      if (persona.value === 'bd') return merchants.value.filter(m => m.owner === CURRENT_BD);
-      if (managerScope.value === 'mine') return merchants.value.filter(m => m.owner === MANAGER_NAME);
-      return merchants.value;
-    });
-    const OPEN = ['Cold', 'Warm', 'Hot', 'On Hold'];
-    const byStage = stage => boardMerchants.value.filter(m => m.stage === stage);
-    const stageValue = stage => byStage(stage).reduce((s, m) => s + m.value, 0);
-    const boardOpenCount = computed(() => boardMerchants.value.filter(m => OPEN.includes(m.stage)).length);
-    const boardOpenValue = computed(() => boardMerchants.value.filter(m => OPEN.includes(m.stage)).reduce((s, m) => s + m.value, 0));
-
-    // ── company-wide (unscoped) derived stats — dashboard KPIs + manager overview ──
-    const byStageAll = stage => merchants.value.filter(m => m.stage === stage);
-    const maxStageCount = computed(() => Math.max(...stages.map(s => byStageAll(s).length), 1));
-    const openDeals = computed(() => merchants.value.filter(m => OPEN.includes(m.stage)).length);
-    const openValue = computed(() => merchants.value.filter(m => OPEN.includes(m.stage)).reduce((s, m) => s + m.value, 0));
-    const kpis = computed(() => DATA.kpis.map(k => k.label === 'Pipeline value' ? { ...k, value: thbShort(openValue.value) } : k));
-
-    const managerKpis = computed(() => {
-      const won = merchants.value.filter(m => m.stage === 'Closed Won');
-      const lost = merchants.value.filter(m => m.stage === 'Lost');
-      const wonVal = won.reduce((s, m) => s + m.value, 0);
-      const winRate = (won.length + lost.length) > 0 ? Math.round(won.length / (won.length + lost.length) * 100) : 0;
-      return [
-        { label: 'Open pipeline value', value: thbShort(openValue.value), sub: openDeals.value + ' open deals, all BDs' },
-        { label: 'Won this quarter', value: thbShort(wonVal), sub: won.length + ' deals closed' },
-        { label: 'Avg deal size', value: thbShort(Math.round((openValue.value + wonVal) / (merchants.value.length || 1))), sub: 'across all live + open deals' },
-        { label: 'Team win rate', value: winRate + '%', sub: 'won ÷ (won + lost)' },
-      ];
-    });
-
-    // ── merchants search (BD directory) ──
-    const filtered = computed(() => {
-      const s = q.value.trim().toLowerCase();
-      if (!s) return merchants.value;
-      return merchants.value.filter(m => [m.name, m.market, m.category, m.stage, m.owner].join(' ').toLowerCase().includes(s));
-    });
-
-    // ── map pins ──
-    const mapPins = computed(() => {
-      let list = persona.value === 'bd' ? merchants.value.filter(m => m.owner === CURRENT_BD) : merchants.value;
-      if (persona.value === 'manager' && mapMarketFilter.value !== 'All') list = list.filter(m => m.market === mapMarketFilter.value);
-      return list;
-    });
-
-    // ── leaderboards ──
-    const bdColumns = { primary: 'Deals closed', secondary: 'Pipeline value', tertiary: 'Win rate' };
-    const soColumns = { primary: 'Branches live', secondary: 'Avg setup time', tertiary: 'On-time rate' };
-    const bdRows = computed(() => OWNERS.map(name => {
-      const mine = merchants.value.filter(m => m.owner === name);
-      const won = mine.filter(m => m.stage === 'Closed Won').length;
-      const lost = mine.filter(m => m.stage === 'Lost').length;
-      const openVal = mine.filter(m => OPEN.includes(m.stage)).reduce((s, m) => s + m.value, 0);
-      const winRate = (won + lost) > 0 ? Math.round(won / (won + lost) * 100) : 0;
-      return {
-        name, avatarClass: avatarClass(name), initials: initials(name),
-        primary: won, primaryLabel: String(won),
-        secondaryLabel: thbShort(openVal), tertiaryLabel: winRate + '%',
-      };
-    }).sort((a, b) => b.primary - a.primary || a.name.localeCompare(b.name)));
-    const soRows = computed(() => SO_ROWS_RAW.map(r => ({
-      name: r.name, avatarClass: avatarClass(r.name), initials: initials(r.name),
-      primary: r.branchesLive, primaryLabel: String(r.branchesLive),
-      secondaryLabel: r.avgSetupDays + 'd', tertiaryLabel: r.onTimeRate + '%',
-    })).sort((a, b) => b.primary - a.primary));
-
-    // ── toast ──
-    const toast = (msg, kind = 'success') => {
-      const id = ++toastSeq;
-      toasts.value.push({ id, msg, kind });
-      setTimeout(() => { toasts.value = toasts.value.filter(t => t.id !== id); }, 2600);
-    };
-
-    // ── kanban (SortableJS × Vue: mutate state, then re-key) ──
-    let sortables = [];
-    const initBoard = () => {
-      sortables.forEach(s => s.destroy());
-      sortables = [];
-      document.querySelectorAll('[data-stage]').forEach(col => {
-        sortables.push(Sortable.create(col, {
-          group: 'pipeline', animation: 150, delay: 150, delayOnTouchOnly: true,
-          ghostClass: 'drag-ghost', chosenClass: 'drag-chosen',
-          onEnd(evt) {
-            const id = Number(evt.item.dataset.id);
-            const toStage = evt.to.dataset.stage;
-            moveCard(id, toStage);
-          },
-        }));
-      });
-    };
-    const moveCard = (id, toStage) => {
-      const m = merchants.value.find(x => x.id === id);
-      if (!m || m.stage === toStage) { boardKey.value++; return; }
-      m.stage = toStage;
-      toast(`${m.name} moved to ${toStage}`);
-      boardKey.value++; // rebuild board from state so Vue and Sortable never fight
-    };
-    watch([view, boardKey], ([v]) => { if (v === 'pipeline') nextTick(initBoard); });
-
-    // ── modals ──
-    const openMerchant = m => { noteDraft.value = ''; modal.value = { type: 'merchant', payload: m }; };
-    const saveNote = () => {
-      if (!noteDraft.value.trim()) { toast('Write a note first', 'error'); return; }
-      modal.value.payload.timeline.push({ text: noteDraft.value.trim(), when: 'Just now' });
-      noteDraft.value = '';
-      toast('Note saved to timeline');
-    };
-    const addMerchant = () => {
-      if (!form.value.name.trim()) { formError.value = 'Merchant name is required.'; return; }
-      if (!form.value.value || form.value.value <= 0) { formError.value = 'Deal value must be a positive number.'; return; }
-      const box = MARKET_BOX[form.value.market];
-      merchants.value.unshift({
-        id: Math.max(...merchants.value.map(m => m.id)) + 1,
-        name: form.value.name.trim(), market: form.value.market, category: form.value.category,
-        stage: 'Cold', value: form.value.value, days: 0, owner: CURRENT_BD,
-        contact: 'Not provided', phone: 'Not provided', email: 'Not provided',
-        mapX: seededPct(Date.now() % 97, box.x), mapY: seededPct(Date.now() % 89, box.y),
-        timeline: [{ text: 'Added manually from demo form', when: 'Just now' }],
-      });
-      toast(`${form.value.name.trim()} added to Cold`);
-      form.value = { name: '', market: 'TH', category: 'Restaurant', value: null };
-      formError.value = '';
-      modal.value = null;
-    };
-
-    // ── contracts: Draft → Sent for Signature → Signed (simulated Zoho Sign webhook) ──
-    const sendForSignature = c => {
-      c.status = 'Sent for Signature';
-      c.sentAt = 'just now';
-      toast(`Sent ${c.merchantName}'s contract for e-signature`);
-      setTimeout(() => {
-        if (c.status === 'Sent for Signature') {
-          c.status = 'Signed';
-          c.signedAt = 'just now';
-          toast(`🎉 ${c.merchantName} signed the contract!`);
-        }
-      }, 4500);
-    };
-
-    onMounted(() => {
-      window.addEventListener('keydown', e => { if (e.key === 'Escape') modal.value = null; });
-    });
-
-    return {
-      persona, nav, view, currentNav, profileName, profileRole, setPersona,
-      merchants, contracts, stages, funnel, boardKey, managerScope, setManagerScope, mapMarketFilter, perfTab,
-      q, modal, noteDraft, form, formError, toasts,
-      lifecycle: DATA.lifecycle, wonByMonth: DATA.wonByMonth, activity: DATA.activity, kpis, managerKpis,
-      thb, thbShort, initials, avatarClass, stageChip, stageDot, marketChip, contractStatusChip,
-      byStage, stageValue, byStageAll, maxStageCount, boardOpenCount, boardOpenValue, openDeals, openValue, filtered, mapPins,
-      bdColumns, soColumns, bdRows, soRows,
-      toast, moveCard, openMerchant, saveNote, addMerchant, sendForSignature,
-    };
-  },
-});
-
-// SVG bar chart (string template avoids in-DOM case pitfalls)
-app.component('bar-chart', {
-  props: { items: { type: Array, required: true }, unit: { type: String, default: '' } },
-  computed: {
-    max() { return Math.max(...this.items.map(i => i.value)) || 1; },
-  },
-  template: `
-    <div class="mt-3 flex h-36 items-end gap-2 md:gap-3">
-      <div v-for="i in items" :key="i.label" class="group flex flex-1 flex-col items-center gap-1.5">
-        <span class="text-[10.5px] font-bold text-slate-500 opacity-0 transition-opacity group-hover:opacity-100">{{ i.value }}{{ unit }}</span>
-        <div class="w-full rounded-t-md bg-brand-500 transition-colors group-hover:bg-brand-600"
-          :style="{ height: (i.value / max * 100) + 'px' }"></div>
-        <span class="text-[11px] font-medium text-slate-500">{{ i.label }}</span>
+    <template v-else-if="R.tab==='pipeline'">
+      <div><h1>My Pipeline</h1><p class="sub">Your branches, assigned and added</p></div>
+      <div class="stats four"><div v-for="s in strip"><b>{{s[1]}}</b><span>{{s[0]}}</span></div></div>
+      <div class="search"><ic n="search"/><input type="search" v-model="R.mine" aria-label="Search your branches" placeholder="Search your branches"></div>
+      <div class="row sel">
+        <select v-model="R.status" aria-label="Status"><option value="">All statuses</option><option v-for="s in STATUSES" :value="s">{{s==='Cold'?'New / Cold':s}}</option></select>
+        <select v-model="R.act" aria-label="Activity type"><option value="">Any activity</option><option v-for="m in METHODS">{{m}}</option></select>
+        <select v-model="R.sort" aria-label="Sort"><option value="recent">Recent</option><option value="activity">Last activity</option><option value="name">By name</option></select>
       </div>
-    </div>`,
-});
+      <div class="card" v-for="b in mine">
+        <button class="pin" :aria-pressed="b.pinned" :aria-label="'Pin '+b.name" @click="b.pinned=!b.pinned"><ic n="star"/></button>
+        <button class="rowbtn grow" :data-card="b.status" @click="open(b)"><b>{{b.name}}</b><span class="sub" style="display:block;font-weight:400">{{b.address}}</span><span class="sub" style="display:block" :style="{color:quiet(b)?'#92400E':null}">{{lastText(b)}}</span></button>
+        <rpill :s="b.status"/>
+      </div>
+      <p class="empty" v-if="!mine.length">No branches match</p>
+    </template>
 
-// Horizontal funnel with stage-to-stage conversion badges (Manager Overview)
-app.component('funnel-chart', {
-  props: { stages: { type: Array, required: true } },
+    <template v-else>
+      <div><h1>Contracts</h1><p class="sub">Contracts you started. Sales Ops handles signing.</p></div>
+      <div class="row sel">
+        <select v-model="R.cstatus" aria-label="Contract status"><option value="">All statuses</option><option v-for="s in CSTATUS">{{s}}</option></select>
+        <select v-model="R.csort" aria-label="Sort contracts"><option value="new">Sort: Newest</option><option value="old">Oldest</option></select>
+      </div>
+      <button class="card" v-for="c in myContracts" @click="R.sheet={type:'contract',id:c.id}">
+        <span class="grow"><b>{{covered(c)}}</b><span class="sub">{{c.service}} · {{c.signer}}</span><span class="sub">Updated {{date(c.closed||c.signed||c.sent||c.created)}}</span></span>
+        <span class="pill" :class="cclass(c.status)">{{c.status}}</span></button>
+      <p class="empty" v-if="!myContracts.length">No {{R.cstatus.toLowerCase()}} contracts</p>
+    </template>
+  </div>
+
+  <nav class="tabbar" aria-label="Rep menu">
+    <button v-for="t in [['home','Home'],['pipeline','Pipeline'],['contracts','Contracts']]" :aria-current="R.tab===t[0]?'page':null" @click="tab(t[0])"><ic :n="t[0]==='pipeline'?'branches':t[0]==='contracts'?'sign':'home'"/>{{t[1]}}</button>
+  </nav>
+
+  <dlg v-if="R.sheet" inphone :title="sheetTitle" @close="R.sheet=null" :key="R.sheet.type">
+    <status-pick v-if="R.sheet.type==='status'" :id="R.sheet.id" @done="R.sheet=null"/>
+    <start-form v-else-if="R.sheet.type==='start'" :id="R.sheet.id"/>
+    <new-branch v-else-if="R.sheet.type==='new'" :place="R.sheet.place"/>
+    <template v-else-if="R.sheet.type==='dup'">
+      <p><b>{{branch(R.sheet.id).name}}</b> matches this map place.</p>
+      <p class="row">Stage <rpill :s="branch(R.sheet.id).status"/> Owner: {{rep(branch(R.sheet.id).owner).name}}</p>
+      <div class="foot"><button class="btn" @click="R.sheet=null">Cancel</button><button class="btn dark" @click="open(branch(R.sheet.id))">Open</button></div>
+    </template>
+    <template v-else>
+      <contract-detail :c="sc"/>
+      <p class="sub">Send, sign and cancel after sending are handled by Sales Ops. This view is read only.</p>
+      <label class="f" v-if="cancelling">Reason (optional) <input v-model="why"></label>
+      <div class="foot">
+        <template v-if="cancelling"><button class="btn" @click="cancelling=false">Keep draft</button><button class="btn danger" @click="cancel(sc,why)">Cancel this draft</button></template>
+        <template v-else>
+          <button class="btn danger" v-if="sc.status==='Draft'" @click="cancelling=true">Cancel contract</button>
+          <button class="btn dark" v-if="sc.status==='Rejected'||sc.status==='Cancelled'" @click="R.sheet={type:'start',id:sc.branches[0],from:sc.id}">{{sc.status==='Rejected'?'Re-submit (prefilled)':'Re-apply (prefilled)'}}</button>
+          <button class="btn" @click="open(branch(sc.branches[0]))">View branch</button>
+          <button class="btn" @click="R.sheet=null">Close</button>
+        </template>
+      </div>
+    </template>
+  </dlg>
+</div>
+</script>
+
+<script type="text/x-template" id="t-repbranch">
+<div style="display:contents">
+  <div><button class="link" @click="R.branchId=''"><ic n="left"/> Back</button></div>
+  <div><h1>{{b.name}}</h1><p class="sub">{{b.address}}</p>
+    <p class="row"><button class="statusbtn" v-if="mine" data-g="status" :aria-label="'Sales status '+b.status+', change'" @click="R.sheet={type:'status',id:b.id}"><rpill :s="b.status"/><ic n="down"/></button><rpill v-else :s="b.status"/><span class="rpill r-new">{{ONBOARD[b.onboarding]}}</span></p></div>
+  <p class="note" v-if="!mine">You're viewing {{rep(b.owner).name}}'s branch. You can still log Sales Activity.</p>
+  <div class="note red" v-if="rejected"><b>Sales Ops rejected the {{rejected.service}} contract.</b> "{{rejected.reason}}"
+    <p style="margin-top:8px"><button class="btn" v-if="mine" @click="R.sheet={type:'start',id:b.id,from:rejected.id}">Re-submit contract</button></p></div>
+  <template v-if="mine&&b.status==='Warm'&&!rejected">
+    <button class="btn primary full" data-g="create" v-if="ready" @click="start">Create Contract</button>
+    <p class="note dash" v-else>Set this branch's <b>Tier and Services</b> in Basic Info to start a contract.</p>
+  </template>
+
+  <div class="box"><h3>Basic Info <button class="link" v-if="mine&&!edit" @click="startEdit">Edit</button></h3>
+    <dl class="kv" v-if="!edit"><dt>Phone</dt><dd>{{b.phone}}</dd><dt>Category</dt><dd>{{b.cat}}</dd><dt>Tax ID</dt><dd>{{b.taxId||'Not set'}}</dd><dt>Legal name</dt><dd>{{b.legal||'Not set'}}</dd><dt>Services</dt><dd>{{b.services.join(', ')||'Not set'}}</dd><dt>Tier (Dining)</dt><dd>{{b.tier||'Not set'}}</dd></dl>
+    <form v-else @submit.prevent="save" style="display:flex;flex-direction:column;gap:10px">
+      <label class="f">Phone <input v-model.trim="edit.phone" inputmode="tel"></label>
+      <label class="f">Tax ID (optional) <input v-model.trim="edit.taxId"></label>
+      <label class="f">Legal name <input v-model.trim="edit.legal"></label>
+      <div><b>Services</b> <span class="sub">required before starting a contract</span><div class="chips"><button type="button" class="chip" v-for="s in SERVICES" :aria-pressed="edit.services.includes(s)" @click="flip(edit.services,s)">{{s}}</button></div></div>
+      <label class="f" v-if="edit.services.includes('Dining')">Tier (Dining) <select v-model="edit.tier"><option value="">Pick a tier</option><option v-for="t in TIERS">{{t}}</option></select></label>
+      <div class="row"><button type="button" class="btn" @click="edit=null">Cancel</button><button class="btn dark">Save</button></div>
+    </form></div>
+
+  <div class="box"><h3>Service info</h3>
+    <table class="table" v-if="b.services.length"><thead><tr><th>Service</th><th>Brand status</th><th>Rep</th></tr></thead><tbody><tr v-for="s in b.services"><td>{{s}}</td><td>{{brandStatus(s)}}</td><td>{{rep(b.owner).name}}</td></tr></tbody></table>
+    <p class="sub" v-else>No services set</p></div>
+
+  <div class="box"><h3>Branch details</h3>
+    <dl class="kv"><dt>Rating</dt><dd>{{b.rating}} from {{b.reviews}} reviews</dd><dt>Came from</dt><dd>{{b.source}}</dd><dt>Created</dt><dd>{{date(b.created)}}</dd></dl>
+    <p class="sub" v-for="c in contractsOf(b.id)">{{c.service}} contract: {{c.status}}, {{date(c.closed||c.signed||c.sent||c.created)}}</p></div>
+
+  <div class="box"><h3>Contacts <button class="link" v-if="mine&&!person" @click="person={name:'',title:'',phone:'',email:''}">Add Contact</button></h3>
+    <div v-for="p in b.contacts"><b>{{p.name}}</b> <span class="sub">{{p.title}}</span><div class="sub">{{p.phone}} · {{p.email}}</div></div>
+    <p class="sub" v-if="!b.contacts.length">No contacts yet</p>
+    <form v-if="person" @submit.prevent="addPerson" style="display:flex;flex-direction:column;gap:8px">
+      <label class="f">Name * <input v-model.trim="person.name" required></label><label class="f">Title <input v-model.trim="person.title"></label>
+      <label class="f">Phone <input v-model.trim="person.phone"></label><label class="f">Email <input type="email" v-model.trim="person.email"></label>
+      <div class="row"><button type="button" class="btn" @click="person=null">Cancel</button><button class="btn dark">Save contact</button></div></form></div>
+
+  <div class="box"><h3>Sales Activity <button class="link" v-if="!act" @click="addActivity">Add Activity</button></h3>
+    <form v-if="act" @submit.prevent="saveActivity" style="display:flex;flex-direction:column;gap:8px">
+      <label class="f">Contact method <select v-model="act.method"><option v-for="m in METHODS">{{m}}</option></select></label>
+      <label class="f">Contact person <input v-model.trim="act.person"></label>
+      <label class="f">Activity (min 10 characters) * <textarea rows="3" maxlength="2000" v-model="act.text"></textarea></label>
+      <div class="row"><button type="button" class="btn" @click="act=null">Cancel</button><button class="btn dark" :disabled="act.text.trim().length<10">Save</button></div></form>
+    <div v-for="a in b.activities"><b>{{a.method}}</b> <span class="sub">{{date(a.at)}} · {{a.person}}</span><div>{{a.text}}</div></div>
+    <p class="sub" v-if="!b.activities.length">No activity yet</p></div>
+
+  <div class="box" v-if="latest||(mine&&b.status==='Warm'&&ready)"><h3>Contract</h3>
+    <template v-if="latest"><p class="row"><span class="pill" :class="cclass(latest.status)">{{latest.status}}</span>{{latest.service}} · {{latest.signer}}</p>
+      <button class="btn" @click="R.sheet={type:'contract',id:latest.id}">View / Manage</button></template>
+    <template v-else><p>No contract on file yet. Starting a contract marks this branch <b>Hot</b> and hands it to Sales Ops to prepare.</p><button class="btn dark" @click="start">Start contract</button></template></div>
+</div>
+</script>
+
+<script type="text/x-template" id="t-start">
+<form @submit.prevent="submit" novalidate style="display:flex;flex-direction:column;gap:11px">
+  <p class="sub">The branch is marked Hot and one draft contract per service is added to Contracts.</p>
+  <div><b>Service(s)</b><div class="chips" style="margin-top:4px"><button type="button" class="chip" v-for="s in SERVICES" :aria-pressed="f.services.includes(s)" @click="flip(f.services,s)">{{s}}</button></div><p class="err" v-if="errors.services">{{errors.services}}</p></div>
+  <label class="f" v-if="f.services.includes('Dining')">Tier (Dining) *<select v-model="f.tier"><option value="">Pick a tier</option><option v-for="t in TIERS">{{t}}</option></select><span class="err" v-if="errors.tier">{{errors.tier}}</span></label>
+  <label class="row" v-for="o in siblings"><input type="checkbox" :value="o.id" v-model="f.also"><span>Also cover {{o.name}} (same Tax ID)</span></label>
+  <label class="f" v-if="b.contacts.length">Signer <select @change="signerFrom($event.target.value)"><option v-for="(p,i) in b.contacts" :value="i">{{p.name}}</option><option value="">New signer</option></select></label>
+  <label class="f" v-for="x in FIELDS">{{x[1]}} *<input v-model.trim="f[x[0]]" :type="x[0]==='email'?'email':'text'" :aria-invalid="!!errors[x[0]]"><span class="err" v-if="errors[x[0]]">{{errors[x[0]]}}</span></label>
+  <label class="f" v-for="s in f.services">{{s}}: {{FEE[s]}}<input type="number" min="0" v-model.number="f.fees[s]"></label>
+  <label class="f">Contract date <input type="date" v-model="f.date"></label>
+  <p class="sub">Sales Ops checks outstanding balance and blacklist before sending.</p>
+  <p class="err" role="alert" v-if="Object.keys(errors).length">Fill in the fields marked above.</p>
+  <div class="foot"><button type="button" class="btn" @click="R.sheet=null">Cancel</button><button class="btn primary" data-g="submit">{{f.services.length>1?'Create '+f.services.length+' contracts':'Create Contract'}}</button></div>
+</form>
+</script>
+
+<script type="text/x-template" id="t-new">
+<form @submit.prevent="create" style="display:flex;flex-direction:column;gap:11px">
+  <label class="f">Name * <input v-model.trim="f.name" required></label>
+  <label class="f">Address * <input v-model.trim="f.address" required></label>
+  <label class="f">Phone <input v-model.trim="f.phone" inputmode="tel"></label>
+  <div class="foot"><button type="button" class="btn" @click="R.sheet=null">Cancel</button><button class="btn dark" :disabled="!f.name||!f.address">Create Branch</button></div>
+</form>
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/vue@3.4.38/dist/vue.global.prod.js"></script>
+<script src="./assets/demo.js"></script>
+<script>
+'use strict';
+const PRODUCT = 'B2B Sales Platform';
+const { createApp, reactive, h } = Vue;
+const DAY = 864e5;
+const ME = 'mint';
+const MARKETS = ['Bangkok', 'Taipei', 'Hong Kong'];
+const REPS = [
+  { id: 'mint', name: 'Mint K.', market: 'Bangkok' }, { id: 'arthit', name: 'Arthit P.', market: 'Bangkok' },
+  { id: 'weiting', name: 'Wei-Ting L.', market: 'Taipei' }, { id: 'karen', name: 'Karen H.', market: 'Hong Kong' }];
+const STATUSES = ['Cold', 'Warm', 'Hot', 'Closed Won', 'Closed Lost', 'On Hold'];
+const SCLASS = { Cold: 'cold', Warm: 'warm', Hot: 'hot', 'Closed Won': 'won', 'Closed Lost': 'lost', 'On Hold': 'hold' };
+const CSTATUS = ['Draft', 'Sent', 'Completed', 'Rejected', 'Cancelled'];
+const SERVICES = ['Dining', 'Experiences', 'Software'];
+const TIERS = ['Premium', 'Mid-range', 'Budget'];
+const METHODS = ['Phone Call', 'LINE/WhatsApp', 'Email', 'In-Person Visit', 'Online Meeting'];
+const FEE = { Dining: 'Fee per seated guest (THB)', Experiences: 'Commission (%)', Software: 'Monthly licence (THB)' };
+const DEFAULT_FEE = { Dining: 45, Experiences: 15, Software: 1200 };
+const ONBOARD = { '': 'Not live yet', contract_sent: 'Contract sent', signed: 'Signed', onboarding: 'Onboarding', live: 'Live' };
+const REASONS = ['Low quality (few reviews, no channels)', 'Permanently or temporarily closed', 'Duplicate venue', 'Out of target category', 'Wrong area or market', 'Other'];
+const FIELDS = [['signer', 'Signer name'], ['title', 'Signer title'], ['email', 'Signer email'], ['address', 'Registered address'], ['taxId', 'Tax ID'], ['legal', 'Legal name']];
+/* Older records that are not listed one by one. Funnel = base + the records below. */
+const BASE = { scraped: 186, qualified: 98, warm: 49, hot: 27, sent: 17, won: 11, onboarding: 7, live: 5 };
+const TEAM_WON_BASE = 11;
+const STAGES = [['scraped', 'Scraped', '#57534E'], ['qualified', 'Qualified', '#0369A1'], ['warm', 'Warm', '#92400E'], ['hot', 'Hot', '#C2410C'],
+  ['sent', 'Contract sent', '#0F766E'], ['won', 'Won', '#047857'], ['onboarding', 'Onboarding', '#166534'], ['live', 'Live', '#14532D']];
+const STACK = [['Cold', 'Cold', '#0369A1'], ['Warm', 'Warm', '#92400E'], ['Hot', 'Hot', '#C2410C'], ['Closed Won', 'Won', '#047857'], ['Closed Lost', 'Lost or on hold', '#57534E']];
+/* Map listings that the rep search can find. "dup" points at a branch that is already saved. */
+const PLACES = [
+  { name: 'Lemon Leaf Canteen', address: '18 Sukhumvit Soi 31, Bangkok' },
+  { name: 'Baan Lemongrass Thai Kitchen', address: '24 Ari Soi 4, Bangkok', dup: 'b1' },
+  { name: 'Stone Spring Spa', address: '7 Sathorn Soi 10, Bangkok' },
+  { name: 'Uncle Bo Noodle Bar', address: '112 Charoen Krung Road, Bangkok' }];
+
+const ago = n => Date.now() - n * DAY;
+const iso = t => new Date(t).toISOString().slice(0, 10);
+
+function makeBranches() {
+  /* id, name, category, address, market, owner, status, days in stage, services, tier, taxId, onboarding */
+  const rows = [
+    ['b1', 'Baan Lemongrass Ari', 'Restaurant', '24 Ari Soi 4, Bangkok', 0, 'mint', 'Warm', 3, ['Dining'], 'Mid-range', '0000000000101', ''],
+    ['b2', 'Baan Lemongrass Thonglor', 'Restaurant', '9 Thonglor Soi 13, Bangkok', 0, 'mint', 'Warm', 5, ['Dining'], 'Mid-range', '0000000000101', ''],
+    ['b3', 'Copper Wok House', 'Restaurant', '41 Silom Road, Bangkok', 0, 'mint', 'Hot', 6, ['Dining'], 'Mid-range', '0000000000102', ''],
+    ['b4', 'Moonboat Cooking Class', 'Activity', '3 Tha Tien Lane, Bangkok', 0, 'mint', 'Warm', 9, ['Experiences'], '', '0000000000103', ''],
+    ['b5', 'Paper Kite Cafe', 'Cafe', '66 Phra Athit Road, Bangkok', 0, 'mint', 'Cold', 11, [], '', '', ''],
+    ['b6', 'Mango Porch Dessert', 'Cafe', '5 Lat Phrao Soi 8, Bangkok', 0, 'mint', 'Cold', 2, [], '', '', ''],
+    ['b7', 'Saffron Table', 'Restaurant', '88 Langsuan Road, Bangkok', 0, 'mint', 'Closed Won', 4, ['Dining'], 'Premium', '0000000000104', 'signed'],
+    ['b8', 'Charcoal Alley Grill', 'Restaurant', '27 Ekkamai Soi 5, Bangkok', 0, 'mint', 'Closed Lost', 14, ['Dining'], 'Budget', '', ''],
+    ['b9', 'Klong Side Kayak Tours', 'Activity', '12 Thonburi Pier Road, Bangkok', 0, 'mint', 'On Hold', 19, ['Experiences'], '', '', ''],
+    ['b10', 'Riverlight Spa', 'Spa', '150 Charoen Nakhon Road, Bangkok', 0, 'arthit', 'Hot', 12, ['Experiences'], '', '0000000000105', 'contract_sent'],
+    ['b11', 'Lotus Step Massage', 'Spa', '33 Surawong Road, Bangkok', 0, 'arthit', 'Cold', 16, [], '', '', ''],
+    ['b12', 'Teakwood Omakase', 'Restaurant', '2 Ruamrudee Lane, Bangkok', 0, 'arthit', 'Closed Won', 5, ['Dining', 'Software'], 'Premium', '0000000000106', 'signed'],
+    ['b13', 'Tamarind Yard', 'Restaurant', '71 Yaowarat Road, Bangkok', 0, 'arthit', 'Warm', 8, ['Dining'], '', '', ''],
+    ['b14', 'Jade Lantern Noodles', 'Restaurant', '14 Yongkang Street, Taipei', 1, 'weiting', 'Hot', 4, ['Dining'], 'Budget', '00000107', ''],
+    ['b15', 'Bamboo Steam House', 'Restaurant', '52 Fuxing South Road, Taipei', 1, 'weiting', 'Closed Won', 21, ['Dining'], 'Mid-range', '00000108', 'live'],
+    ['b16', 'Tea Ridge Tasting Room', 'Activity', '8 Dihua Street, Taipei', 1, 'weiting', 'Warm', 2, ['Experiences'], '', '', ''],
+    ['b17', 'Cloud Terrace Spa', 'Spa', '201 Xinyi Road, Taipei', 1, 'weiting', 'Cold', 6, [], '', '', ''],
+    ['b18', 'Harbour Steam Dim Sum', 'Restaurant', '19 Wellington Street, Hong Kong', 2, 'karen', 'Hot', 3, ['Dining'], 'Mid-range', '00000109', 'contract_sent'],
+    ['b19', 'Neon Fern Bar', 'Bar', '6 Peel Street, Hong Kong', 2, 'karen', 'Closed Won', 9, ['Dining'], 'Mid-range', '00000110', 'onboarding'],
+    ['b20', 'Victoria Walk Tours', 'Activity', '4 Des Voeux Road, Hong Kong', 2, 'karen', 'Warm', 17, ['Experiences'], '', '', ''],
+    ['b21', 'Golden Pepper Kitchen', 'Restaurant', '30 Hollywood Road, Hong Kong', 2, 'karen', 'Cold', 4, [], '', '', ''],
+    ['b22', 'Quiet Tide Wellness', 'Spa', '11 Star Street, Hong Kong', 2, 'karen', 'Cold', 23, [], '', '', '']];
+  const LEGAL = { b1: 'Baan Lemongrass Co., Ltd.', b2: 'Baan Lemongrass Co., Ltd.', b3: 'Copper Wok Group Co., Ltd.', b4: 'Moonboat Kitchen Co., Ltd.', b7: 'Saffron Table Co., Ltd.', b10: 'Riverlight Wellness Co., Ltd.', b12: 'Teakwood Dining Co., Ltd.', b14: 'Jade Lantern Foods Ltd.', b15: 'Bamboo Steam Ltd.', b18: 'Harbour Steam Limited', b19: 'Neon Fern Limited' };
+  const PEOPLE = { b1: ['Ploy S.', 'Owner'], b2: ['Ploy S.', 'Owner'], b3: ['Somchai T.', 'Director'], b4: ['Dao R.', 'Founder'], b7: ['Anan V.', 'General manager'], b10: ['Kanya M.', 'Director'], b12: ['Ken O.', 'Owner'], b14: ['Chen Y.', 'Owner'], b15: ['Lin H.', 'Director'], b18: ['Ho W.', 'Manager'], b19: ['Lau T.', 'Owner'] };
+  const TALK = ['Met the owner, walked through fees and the booking calendar.', 'Sent the price sheet. Asked to call back next week.', 'Short call, interested in weekday traffic.'];
+  return rows.map(([id, name, cat, address, m, owner, status, days, services, tier, taxId, onboarding], i) => {
+    const p = PEOPLE[id];
+    const quiet = status === 'Cold';
+    const email = p && p[0].split(' ')[0].toLowerCase() + '@example.com';
+    return {
+      id, name, cat, address, market: MARKETS[m], owner, status, services, tier, taxId, onboarding,
+      legal: LEGAL[id] || '', phone: `0${2 + m} 000 ${String(1100 + i * 37)}`, pinned: id === 'b1',
+      stageAt: ago(days), updated: ago(days * 0.6 + i / 40), created: ago(days + (i % 4 ? 40 : 5)), signedAt: status === 'Closed Won' ? ago(days) : 0,
+      contacts: p ? [{ name: p[0], title: p[1], phone: '08 0000 ' + (2000 + i), email }] : [],
+      activities: quiet ? [] : [{ at: ago(Math.max(1, days - 2)), method: METHODS[i % 5], person: p ? p[0] : 'Front desk', text: TALK[i % 3] }],
+      rating: (4 + (i % 9) / 10).toFixed(1), reviews: 40 + i * 23, balance: id === 'b3' ? 18400 : 0, blacklist: '',
+      source: i % 4 ? 'Lead search, ' + MARKETS[m] + ' dining batch' : 'Added by rep'
+    };
+  });
+}
+
+function makeLeads() {
+  /* name, category, address, market, channels, reviews, flag */
+  const rows = [
+    ['Basil and Brick', 'Restaurant', '15 Ari Soi 1, Bangkok', 0, ['Email', 'Phone'], 212],
+    ['Sunbird Rooftop', 'Bar', '40 Sukhumvit Soi 11, Bangkok', 0, ['WhatsApp', 'Phone'], 164],
+    ['Rice Paper Garden', 'Restaurant', '8 Sathorn Soi 1, Bangkok', 0, ['Phone'], 96],
+    ['Orchid Room Massage', 'Spa', '23 Silom Soi 6, Bangkok', 0, ['Phone', 'Email'], 131],
+    ['Old Ferry Coffee', 'Cafe', '2 Maharat Road, Bangkok', 0, ['Phone'], 3],
+    ['Yuzu Counter', 'Restaurant', '77 Zhongshan North Road, Taipei', 1, ['Email'], 118],
+    ['Paddle and Pour Tours', 'Activity', '5 Tamsui Riverside, Taipei', 1, ['Email', 'Phone'], 57],
+    ['Smoke Yard BBQ', 'Restaurant', '60 Lockhart Road, Hong Kong', 2, ['WhatsApp'], 143],
+    ['Little Sesame Bakery', 'Cafe', '12 Tai Hang Road, Hong Kong', 2, ['Phone'], 88],
+    ['Saffron Table', 'Restaurant', '88 Langsuan Road, Bangkok', 0, ['Phone'], 340, 'Already Closed Won'],
+    ['Pop-up Pier Stall', 'Restaurant', 'Pier 3, Bangkok', 0, [], 12, 'No channel'],
+    ['Midnight Velvet Lounge', 'Bar', '9 Patpong Lane, Bangkok', 0, ['Phone'], 45, 'Restricted category'],
+    ['Test Kitchen (temporary)', 'Restaurant', '1 Nathan Road, Hong Kong', 2, ['Email'], 7, 'Suspicious name']];
+  const leads = rows.map(([name, cat, address, m, channels, reviews, flag], i) =>
+    ({ id: 'l' + i, name, cat, address, market: MARKETS[m], channels, reviews, flag: flag || '', status: 'pending', reason: '', at: 0, branchId: '' }));
+  const old = (id, name, address, reason) => ({ id, name, cat: 'Restaurant', address, market: 'Bangkok', channels: [], reviews: 2, flag: '', status: 'rejected', reason, at: ago(3), branchId: '' });
+  return leads.concat(old('l20', 'Corner Noodle Cart', 'Soi 22 market, Bangkok', REASONS[0]), old('l21', 'Lucky Dragon Hall', '90 Ratchada Road, Bangkok', REASONS[1]));
+}
+
+function makeContracts(branches) {
+  /* id, branch, service, status, claim, days since created, sent, signed */
+  const rows = [
+    ['C-1042', 'b3', 'Dining', 'Draft', '', 2], ['C-1041', 'b14', 'Dining', 'Draft', 'Nok S.', 4],
+    ['C-1038', 'b10', 'Experiences', 'Sent', 'You', 11, 9], ['C-1040', 'b18', 'Dining', 'Sent', 'Nok S.', 3, 2],
+    ['C-1036', 'b7', 'Dining', 'Completed', 'You', 12, 8, 4], ['C-1035', 'b12', 'Dining', 'Completed', 'Nok S.', 13, 9, 5],
+    ['C-1031', 'b19', 'Dining', 'Completed', 'You', 16, 12, 9], ['C-1027', 'b15', 'Dining', 'Completed', 'Nok S.', 28, 25, 21]];
+  return rows.map(([id, bid, service, status, claim, created, sent, signed]) => {
+    const b = branches.find(x => x.id === bid);
+    const p = b.contacts[0];
+    return { id, branches: [bid], service, status, claim, by: b.owner, signer: p.name, title: p.title, email: p.email, address: b.address, taxId: b.taxId, legal: b.legal,
+      fee: DEFAULT_FEE[service], date: iso(ago(created)), counter: true, reason: '', created: ago(created), sent: sent ? ago(sent) : 0, signed: signed ? ago(signed) : 0, closed: 0 };
+  });
+}
+
+function freshData() {
+  const branches = makeBranches();
+  return { branches, leads: makeLeads(), contracts: makeContracts(branches), seq: 1043, qualified: 0 };
+}
+const narrowQuery = matchMedia('(max-width: 760px)');
+function freshUI(epoch) {
+  return { epoch, mode: 'rep', phone: false, screen: 'overview', branchId: '', modal: null, prep: '', claim: 'All', toast: '' };
+}
+function freshRep() {
+  return { tab: 'home', branchId: '', q: '', mine: '', status: '', act: '', sort: 'recent', days: 30, cstatus: '', csort: 'new', sheet: null };
+}
+const S = reactive(freshData());
+const U = reactive(freshUI(0));
+const R = reactive(freshRep());
+const view = reactive({ narrow: narrowQuery.matches });
+narrowQuery.addEventListener('change', e => { view.narrow = e.matches; });
+let toastTimer = 0;
+
+/* ---------- reads ---------- */
+const rep = id => REPS.find(r => r.id === id) || { name: 'Unassigned' };
+const branch = id => S.branches.find(b => b.id === id);
+const contract = id => S.contracts.find(c => c.id === id);
+const contractsOf = id => S.contracts.filter(c => c.branches.includes(id)).slice().sort((a, b) => b.created - a.created);
+const covered = c => branch(c.branches[0]).name + (c.branches.length > 1 ? ` +${c.branches.length - 1} more` : '');
+const isOpen = b => ['Cold', 'Warm', 'Hot'].includes(b.status);
+const siblingsOf = b => S.branches.filter(o => o !== b && b.taxId && o.taxId === b.taxId && o.owner === ME && o.status !== 'Closed Won');
+const load = id => S.branches.filter(b => b.owner === id && isOpen(b)).length;
+const age = t => Math.floor((Date.now() - t) / DAY);
+const date = t => t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '-';
+const agoText = t => { const n = age(t); return n < 1 ? 'today' : n === 1 ? 'yesterday' : n + ' days ago'; };
+const money = v => v === '' || v == null ? 'missing' : Number(v).toLocaleString('en-US');
+const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '0%';
+const cclass = s => ({ Draft: 'muted', Sent: 'info', Completed: 'ok', Rejected: 'bad', Cancelled: 'muted' })[s];
+const lastActivity = b => Math.max(0, ...b.activities.map(a => a.at));
+
+function stageRank(b) {
+  if (b.onboarding === 'live') return 7;
+  if (b.onboarding === 'onboarding') return 6;
+  if (b.status === 'Closed Won') return 5;
+  if (b.status === 'Hot') return b.onboarding === 'contract_sent' ? 4 : 3;
+  return b.status === 'Warm' ? 2 : 1;
+}
+function funnelCounts() {
+  return STAGES.map(([key], i) => BASE[key] + (i === 0 ? S.leads.length : S.branches.filter(b => stageRank(b) >= i).length));
+}
+const START_FUNNEL = funnelCounts();
+function gates(c) {
+  const list = c.branches.map(branch);
+  const due = list.reduce((n, b) => n + b.balance, 0);
+  const black = list.find(b => b.blacklist);
+  return [
+    { label: 'Outstanding balance', ok: !due, text: due ? `THB ${money(due)} due. Contract blocked until cleared.` : 'No outstanding balance' },
+    { label: 'Merchant blacklist', ok: !black, text: black ? 'Blacklisted: ' + black.blacklist : 'Clear' }];
+}
+const missing = c => FIELDS.filter(([k]) => !c[k]).length + (c.fee === '' ? 1 : 0) + (c.date ? 0 : 1);
+const canSend = c => c.status === 'Draft' && !missing(c) && gates(c).every(g => g.ok);
+
+/* ---------- writes ---------- */
+function say(text) {
+  clearTimeout(toastTimer);
+  U.toast = text;
+  toastTimer = setTimeout(() => { U.toast = ''; }, 3600);
+}
+function touch(b, status) {
+  if (status && b.status !== status) { b.status = status; b.stageAt = Date.now(); }
+  b.updated = Date.now();
+}
+function newBranch(data, owner) {
+  const b = Object.assign({ id: 'b' + (100 + S.branches.length), cat: 'Restaurant', market: 'Bangkok', services: [], tier: '', taxId: '', legal: '', phone: '',
+    onboarding: '', pinned: false, stageAt: Date.now(), updated: Date.now(), created: Date.now(), signedAt: 0, contacts: [], activities: [],
+    rating: '4.3', reviews: 0, balance: 0, blacklist: '', source: 'Added by rep' }, data, { owner, status: 'Cold' });
+  S.branches.push(b);
+  return b;
+}
+function qualifyLead(lead, owner) {
+  const b = newBranch({ name: lead.name, cat: lead.cat, address: lead.address, market: lead.market, reviews: lead.reviews,
+    source: 'Lead search, ' + lead.market + ' dining batch', phone: '02 000 0000' }, owner);
+  Object.assign(lead, { status: 'qualified', branchId: b.id });
+  S.qualified += 1;
+}
+function assignLeads(ids, owner) {
+  const names = new Set();
+  ids.forEach(id => {
+    const lead = S.leads.find(l => l.id === id);
+    const pick = owner || REPS.filter(r => r.market === lead.market).sort((a, b) => load(a.id) - load(b.id))[0].id;
+    qualifyLead(lead, pick);
+    names.add(rep(pick).name);
+  });
+  say(`Qualified ${ids.length} → ${[...names].join(', ')} · ${ids.length} added to the rep pipeline as Cold`);
+  if (S.qualified >= 2) Demo.done('assign');
+}
+function releaseHot(c) {
+  c.branches.map(branch).forEach(b => {
+    const held = S.contracts.some(o => o !== c && o.branches.includes(b.id) && ['Draft', 'Sent'].includes(o.status));
+    if (b.status === 'Hot' && !held) { touch(b, 'Warm'); b.onboarding = ''; }
+  });
+}
+function rejectContract(c, reason) {
+  Object.assign(c, { status: 'Rejected', reason, closed: Date.now() });
+  releaseHot(c);
+  U.modal = null;
+  U.prep = '';
+  say('Contract rejected. The branch moves back to Warm so the rep can rework it.');
+  Demo.done('reject');
+}
+function cancelContract(c, reason) {
+  Object.assign(c, { status: 'Cancelled', reason, closed: Date.now() });
+  releaseHot(c);
+  R.sheet = null;
+  say('Contract cancelled');
+}
+function sendContract(c) {
+  Object.assign(c, { status: 'Sent', sent: Date.now() });
+  c.branches.map(branch).forEach(b => { if (!b.onboarding) b.onboarding = 'contract_sent'; touch(b); });
+  U.modal = null;
+  U.prep = '';
+  say('Contract sent for signature');
+  Demo.done('send');
+}
+function signContract(c) {
+  Object.assign(c, { status: 'Completed', signed: Date.now() });
+  c.branches.map(branch).forEach(b => {
+    touch(b, 'Closed Won');
+    if (!['onboarding', 'live'].includes(b.onboarding)) b.onboarding = 'signed';
+    b.signedAt = Date.now();
+  });
+  say(`Signed. ${covered(c)} is now Closed Won.`);
+  Demo.done('sign');
+}
+function submitContracts(b, form) {
+  const ids = [b.id, ...form.also];
+  const made = [];
+  form.services.forEach(service => {
+    const existing = contractsOf(b.id).find(c => c.service === service && ['Draft', 'Sent', 'Completed'].includes(c.status));
+    if (existing && existing.status !== 'Draft') return;
+    const data = { branches: ids, service, signer: form.signer, title: form.title, email: form.email, address: form.address, taxId: form.taxId, legal: form.legal, fee: form.fees[service], date: form.date };
+    if (existing) Object.assign(existing, data);
+    else S.contracts.unshift(Object.assign({ id: 'C-' + S.seq++, status: 'Draft', claim: '', by: ME, counter: true, reason: '', created: Date.now(), sent: 0, signed: 0, closed: 0 }, data));
+    made.push(service);
+  });
+  if (!made.length) return say('Nothing to create. That service is already out for signature.');
+  ids.map(branch).forEach(x => {
+    x.services = [...new Set([...x.services, ...made])];
+    Object.assign(x, { tier: form.tier || x.tier, taxId: form.taxId, legal: form.legal });
+    if (x.status !== 'Closed Won') touch(x, 'Hot');
+  });
+  say(`Contract created. Draft for ${made.join(' and ')}. Branch marked Hot.`);
+  Demo.done('contract');
+}
+
+/* ---------- guide ---------- */
+function openRep(tab) {
+  U.phone = true;
+  U.mode = 'rep';
+  Object.assign(R, { tab, branchId: '', q: '', sheet: null });
+}
+function goManager(screen) {
+  Object.assign(U, { mode: 'manager', screen, branchId: '', modal: null });
+}
+function openRepBranch(b) {
+  Object.assign(R, { branchId: b.id, sheet: null });
+  if (b.status === 'Warm') Demo.done('warm');
+}
+const find = sel => [...document.querySelectorAll(sel)].find(el => el.getClientRects().length) || null;
+const warmTarget = () => S.branches.find(b => b.owner === ME && b.status === 'Warm' && b.tier && b.taxId) || S.branches.find(b => b.owner === ME && b.status === 'Warm');
+const myDraft = () => S.contracts.find(c => c.status === 'Draft' && canSend(c));
+const blockedDraft = () => S.contracts.find(c => c.status === 'Draft' && !gates(c).every(g => g.ok));
+function prepareFor(c) {
+  goManager('close');
+  U.claim = 'All';
+  if (c) { c.claim = 'You'; U.prep = c.id; }
+}
+const STEPS = [
+  { id: 'assign', text: 'Assign 2 leads to Mint K. in Qualify', show: () => goManager('qualify'),
+    target: () => {
+      const short = S.qualified + document.querySelectorAll('[data-g="pick"]:checked').length < 2;
+      return (short && find('[data-g="pick"]:not(:checked)')) || find('[data-g="assign-btn"]:not(:disabled)') || find('select[aria-label^="Rep for"]');
+    } },
+  { id: 'warm', text: 'Open the rep phone and pick a Warm branch', show: () => { openRep('pipeline'); R.status = 'Warm'; }, target: '[data-card="Warm"]' },
+  { id: 'contract', text: 'Start its contract. The branch turns Hot',
+    show: () => {
+      if (R.sheet && R.sheet.type === 'start') { U.phone = true; U.mode = 'rep'; return; }
+      const b = warmTarget(); openRep('pipeline'); if (b) openRepBranch(b);
+    }, target: () => find('[data-g="submit"]') || find('[data-g="create"]') },
+  { id: 'send', text: 'In Close, prepare it and send for signature', show: () => prepareFor(myDraft()), target: '[data-g="send"]' },
+  { id: 'sign', text: 'Simulate the signature to reach Closed Won', show: () => goManager('close'), target: '[data-g="sim"]' },
+  { id: 'reject', text: 'Reject the draft blocked by unpaid balance', show: () => prepareFor(blockedDraft()), target: '[data-g="reject"]' },
+  { id: 'funnel', text: 'See how the funnel changed in Overview', show: () => { U.mode = 'manager'; }, target: '[data-nav="overview"]' }];
+function resetDemo() {
+  clearTimeout(toastTimer);
+  Object.assign(S, freshData());
+  Object.assign(R, freshRep());
+  Object.assign(U, freshUI(U.epoch + 1));
+}
+
+/* ---------- components ---------- */
+const ICONS = {
+  funnel: 'M4 6h16M7 12h10M10 18h4', chart: 'M4 4v16h16M8 16v-4M12 16V8M16 16v-6', shield: 'M12 3l8 3v5c0 5-3.500 8.500-8 10-4.500-1.500-8-5-8-10V6zM8.500 12l2.500 2.500 4.500-5',
+  branches: 'M6 4v11M6 20a2.500 2.500 0 100-5 2.500 2.500 0 000 5zM18 9a2.500 2.500 0 100-5 2.500 2.500 0 000 5zM18 9c0 5-6 4-9.500 7', sign: 'M13 3H6v18h12v-6M13 3l3 3M20 8l-8 8H9v-3l8-8z',
+  store: 'M4 10v10h16V10M3 9l2-5h14l2 5c0 3-4.500 3-4.500 0 0 3-4.500 3-4.500 0 0 3-4.500 3-4.500 0C7.500 12 3 12 3 9zM10 20v-5h4v5', building: 'M5 21V4h9v17M14 9h5v12M3 21h18M8 8h3M8 12h3M8 16h3',
+  phone: 'M7 3h10v18H7zM11 18h2', check: 'M20 6L9 17l-5-5', alert: 'M12 4l9 16H3zM12 10v4M12 17v.5', search: 'M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4',
+  right: 'M9 6l6 6-6 6', left: 'M15 6l-6 6 6 6', down: 'M6 9l6 6 6-6', home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', calendar: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
+  star: 'M12 4l2.400 5 5.600.700-4 3.800 1 5.500-5-2.700-5 2.700 1-5.500-4-3.800 5.600-.700z', send: 'M21 3L10 14M21 3l-7 18-4-7-7-4z', plus: 'M12 5v14M5 12h14',
+  note: 'M6 3h9l4 4v14H6zM9 12h7M9 16h7', trophy: 'M8 4h8v5a4 4 0 01-8 0zM8 6H5c0 3 1.500 4 3 4M16 6h3c0 3-1.500 4-3 4M12 13v4M8 20h8', flame: 'M12 3c1 4 6 5 6 11a6 6 0 01-12 0c0-3 2-4 2-6 2 1 3 2 3 3 1-2 1-5 1-8z',
+  users: 'M9 11a3.500 3.500 0 100-7 3.500 3.500 0 000 7zM3 20c0-4 3-6 6-6s6 2 6 6M16 5a3 3 0 010 6M18 14c2 1 3 3 3 6' };
+const Ic = { props: ['n'], render() { return h('svg', { class: 'ic', viewBox: '0 0 24 24', 'aria-hidden': 'true' }, [h('path', { d: ICONS[this.n] })]); } };
+const Pill = { props: ['s'], render() { return h('span', { class: 'pill ' + SCLASS[this.s] }, this.s); } };
+const RPill = { props: ['s'], render() { return h('span', { class: 'rpill r-' + SCLASS[this.s] }, this.s); } };
+
+const Dlg = {
+  props: { title: String, inphone: Boolean }, emits: ['close'],
+  data: () => ({ uid: 'dlg' + Math.random().toString(36).slice(2, 7) }),
+  template: `<div class="veil" :class="{in:inphone}" @mousedown.self="$emit('close')" @keydown="key">
+    <div class="dialog" role="dialog" aria-modal="true" :aria-labelledby="uid" ref="box" tabindex="-1"><h2 :id="uid">{{title}}</h2><slot/></div></div>`,
+  mounted() { this.back = document.activeElement; (this.items()[0] || this.$refs.box).focus(); },
+  unmounted() { if (this.back && this.back.isConnected) this.back.focus(); },
+  methods: {
+    items() { return [...this.$refs.box.querySelectorAll('button:not(:disabled),input,select,textarea')]; },
+    key(e) {
+      if (e.key === 'Escape') return this.$emit('close');
+      if (e.key !== 'Tab') return;
+      const list = this.items();
+      const edge = e.shiftKey ? list[0] : list[list.length - 1];
+      if (document.activeElement === edge) { e.preventDefault(); (e.shiftKey ? list[list.length - 1] : list[0]).focus(); }
+    }
+  }
+};
+
+const Overview = {
+  template: '#t-overview',
+  data: () => ({ cycle: [['Qualified', 2, 5], ['Warm', 4, 11], ['Hot', 6, 14], ['Contract sent', 3, 8], ['Onboarding', 5, 9]] }),
   computed: {
-    max() { return this.stages[0] ? this.stages[0].count : 1; },
+    f() { return funnelCounts().map((n, i) => ({ label: STAGES[i][1], color: STAGES[i][2], n, d: n - START_FUNNEL[i] })); },
+    monthRange() { const now = new Date(); return '1 to ' + date(now.getTime()); },
+    kpis() {
+      const f = this.f;
+      return [
+        { icon: 'users', label: 'Total in pipeline', value: S.branches.filter(isOpen).length, note: 'Open branches: Cold, Warm, Hot' },
+        { icon: 'shield', label: 'Awaiting assignment', value: S.leads.filter(l => l.status === 'pending').length, note: 'Leads in the inbox' },
+        { icon: 'flame', label: 'Hot (active)', value: S.branches.filter(b => b.status === 'Hot').length, note: 'Contract in progress' },
+        { icon: 'trophy', label: 'Won (this period)', value: f[5].n, note: 'Signed contracts' },
+        { icon: 'store', label: 'Live branches', value: f[7].n, note: 'Taking bookings' },
+        { icon: 'chart', label: 'Qualified to Won', value: pct(f[5].n, f[1].n), note: f[5].n + ' of ' + f[1].n }];
+    }
+  }
+};
+
+const Qualify = {
+  template: '#t-qualify',
+  data: () => ({ tab: 'pending', q: '', market: '', sel: [], repId: ME }),
+  computed: {
+    scope() {
+      const q = this.q.trim().toLowerCase();
+      return S.leads.filter(l => (!this.market || l.market === this.market) && (!q || (l.name + l.address + l.cat).toLowerCase().includes(q)));
+    },
+    tabs() { return [['pending', 'Pending'], ['qualified', 'Qualified'], ['rejected', 'Not Qualified']].map(([id, label]) => ({ id, label, n: this.scope.filter(l => l.status === id).length })); },
+    done() { return this.scope.filter(l => l.status === this.tab); },
+    sections() {
+      const pending = this.scope.filter(l => l.status === 'pending');
+      return [
+        { id: 'ok', title: 'Recommended to qualify', note: 'Passes all rules, no Closed Won match. You can still reject any.', rows: pending.filter(l => !l.flag) },
+        { id: 'flag', title: 'Flagged by rules', note: 'Failed a rule or matches a Closed Won branch. You can still qualify and assign.', rows: pending.filter(l => l.flag) }];
+    }
   },
   methods: {
-    pct(c) { return Math.max(Math.round(c / this.max * 100), 12); },
-    conv(i) {
-      const a = this.stages[i].count, b = this.stages[i + 1].count;
-      return a > 0 ? Math.round(b / a * 100) : 0;
+    picked(sec) { return sec.rows.filter(l => this.sel.includes(l.id)).map(l => l.id); },
+    toggleAll(sec, on) { const ids = sec.rows.map(l => l.id); this.sel = this.sel.filter(i => !ids.includes(i)).concat(on ? ids : []); },
+    assign(ids, owner) { assignLeads(ids, owner); this.sel = []; },
+    restore(l) { Object.assign(l, { status: 'pending', reason: '' }); say(l.name + ' restored to Pending'); }
+  }
+};
+
+const Pipeline = {
+  template: '#t-pipeline',
+  data: () => ({ market: '' }),
+  computed: {
+    list() { return S.branches.filter(b => !this.market || b.market === this.market); },
+    rows() {
+      return REPS.filter(r => !this.market || r.market === this.market).map(r => {
+        const mine = this.list.filter(b => b.owner === r.id);
+        const parts = STACK.map(([status, label, color]) => ({ label, color, n: mine.filter(b => b.status === status || (status === 'Closed Lost' && b.status === 'On Hold')).length }));
+        return { name: r.name, parts, total: mine.length };
+      });
     },
+    max() { return Math.max(1, ...this.rows.map(r => r.total)); },
+    hot() { return this.list.filter(b => b.status === 'Hot').sort((a, b) => a.stageAt - b.stageAt); },
+    stuck() { return this.list.filter(b => isOpen(b) && age(b.stageAt) > 7).sort((a, b) => a.stageAt - b.stageAt); }
+  }
+};
+
+const PrepPanel = {
+  template: '#t-prep', props: ['c'],
+  computed: {
+    fields: () => FIELDS,
+    banner() {
+      const blocks = gates(this.c).filter(g => !g.ok).length;
+      if (blocks) return ['bad', `${blocks} hard block: contract cannot be sent`];
+      const n = missing(this.c);
+      return n ? ['attn', `${n} required field(s) missing`] : ['ok', 'All gates clear. Ready to send.'];
+    }
+  }
+};
+
+const Close = {
+  template: '#t-close',
+  data: () => ({ shut: {}, q: '', st: '' }),
+  computed: {
+    drafts() { return S.contracts.filter(c => c.status === 'Draft'); },
+    chips() { return [['All', this.drafts.length], ['Mine', this.drafts.filter(c => c.claim === 'You').length], ['Unclaimed', this.drafts.filter(c => !c.claim).length]]; },
+    groups() {
+      const shown = this.drafts.filter(c => U.claim === 'All' || (U.claim === 'Mine' ? c.claim === 'You' : !c.claim));
+      const map = {};
+      shown.forEach(c => { (map[c.taxId] = map[c.taxId] || { tax: c.taxId, legal: c.legal, market: branch(c.branches[0]).market, list: [] }).list.push(c); });
+      return Object.values(map);
+    },
+    list() {
+      const q = this.q.trim().toLowerCase();
+      return S.contracts.filter(c => (!this.st || c.status === this.st) && (!q || (covered(c) + c.signer + c.id).toLowerCase().includes(q)))
+        .slice().sort((a, b) => (b.status === 'Sent') - (a.status === 'Sent') || b.created - a.created);
+    },
+    kpis() {
+      const sent = S.contracts.filter(c => c.status === 'Sent');
+      return [['Unclaimed', this.drafts.filter(c => !c.claim).length], ['Awaiting signature', sent.length], ['Stuck over 7 days', sent.filter(this.stuck).length],
+        ['Signed this month', funnelCounts()[5]], ['Onboarding', S.branches.filter(b => b.onboarding === 'onboarding').length], ['Live this month', S.branches.filter(b => b.onboarding === 'live').length]];
+    }
   },
-  template: `
-    <div>
-      <template v-for="(s, i) in stages" :key="s.label">
-        <div class="flex items-center gap-3">
-          <div class="w-20 shrink-0 text-[11.5px] font-semibold text-stone-500">{{ s.label }}</div>
-          <div class="h-9 flex-1 overflow-hidden rounded-lg bg-stone-100">
-            <div class="flex h-full items-center rounded-lg bg-gradient-to-r from-brand-500 to-brand-400 pl-3 text-[12px] font-bold text-white transition-all duration-700"
-              :style="{ width: pct(s.count) + '%' }">{{ s.count }}</div>
-          </div>
-        </div>
-        <div v-if="i < stages.length - 1" class="my-1.5 flex items-center gap-3 pl-20">
-          <div class="flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
-            <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
-            {{ conv(i) }}% converted to {{ stages[i + 1].label }}
-          </div>
-        </div>
-      </template>
-    </div>`,
-});
+  methods: {
+    stuck: c => c.status === 'Sent' && age(c.sent) > 7,
+    prepare(c) { if (U.prep === c.id) { U.prep = ''; return; } c.claim = 'You'; U.prep = c.id; },
+    release(c) { c.claim = ''; if (U.prep === c.id) U.prep = ''; },
+    sign: signContract
+  }
+};
 
-// Stylized offline-friendly map — pins placed by fixed percentage coordinates, no tile server
-app.component('market-map', {
-  props: { pins: { type: Array, required: true }, stageDot: { type: Object, required: true } },
-  emits: ['pin-click'],
-  template: `
-    <div class="relative h-full w-full">
-      <button v-for="p in pins" :key="p.id" type="button" @click="$emit('pin-click', p)"
-        class="absolute grid h-4 w-4 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full ring-2 ring-white shadow-md transition-transform hover:z-10 hover:scale-125 focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 sm:h-5 sm:w-5"
-        :class="stageDot[p.stage]"
-        :style="{ left: p.mapX + '%', top: p.mapY + '%' }"
-        :title="p.name + ' · ' + p.market + ' · ' + p.stage">
-        <span class="sr-only">{{ p.name }}</span>
-      </button>
-      <p v-if="pins.length === 0" class="absolute inset-0 grid place-items-center px-4 text-center text-[12px] text-slate-500">No pins match this filter. Try another market.</p>
-    </div>`,
-});
+const Live = {
+  template: '#t-live',
+  computed: { queue() { return S.branches.filter(b => ['signed', 'onboarding'].includes(b.onboarding)); } },
+  methods: {
+    of: state => S.branches.filter(b => b.onboarding === state),
+    goLive(b) { b.onboarding = 'live'; touch(b); say(b.name + ' is live'); }
+  }
+};
 
-// Podium + ranked table leaderboard (Manager Performance) — rows arrive pre-formatted
-app.component('leaderboard-table', {
-  props: {
-    rows: { type: Array, required: true },
-    columns: { type: Object, required: true },
+const Branches = {
+  template: '#t-branches',
+  data: () => ({ q: '', st: 'All', owner: '', tab: 'Overview' }),
+  computed: {
+    b() { return U.branchId ? branch(U.branchId) : null; },
+    list() {
+      const q = this.q.trim().toLowerCase();
+      return S.branches.filter(b => (this.st === 'All' || b.status === this.st) && (!this.owner || b.owner === this.owner) && (!q || (b.name + b.taxId).toLowerCase().includes(q)))
+        .slice().sort((a, b) => b.updated - a.updated);
+    }
+  }
+};
+
+const MDialogs = {
+  template: '#t-dialogs',
+  data: () => ({ reason: '', note: '' }),
+  computed: {
+    m() { return U.modal; },
+    title() { return { rejectLead: 'Reject leads', rejectContract: 'Reject contract', send: 'Send this contract?', create: 'Create in company admin', view: 'Contract', status: 'Sales Status' }[this.m.type]; },
+    blockedText() {
+      const due = gates(contract(this.m.id)).find(g => !g.ok);
+      return due ? 'Unpaid balance on this branch. Please collect it, then re-submit.' : '';
+    }
+  },
+  watch: { m() { this.reason = ''; this.note = ''; } },
+  methods: {
+    rejectLeads() {
+      const reason = this.reason === 'Other' ? this.note : this.reason;
+      this.m.ids.forEach(id => Object.assign(S.leads.find(l => l.id === id), { status: 'rejected', reason, at: Date.now() }));
+      say(`Rejected ${this.m.ids.length} lead(s)`);
+      U.modal = null;
+    },
+    rejectContract, send: sendContract, sign: signContract,
+    createInAdmin(b) { b.onboarding = 'onboarding'; touch(b); U.modal = null; say('Created in company admin'); }
+  }
+};
+
+const ContractDetail = {
+  template: '#t-detail', props: ['c'],
+  computed: {
+    timeline() {
+      const c = this.c;
+      return [['Draft created', c.created], ['Sent', c.sent], ['Completed', c.signed], [c.status === 'Rejected' ? 'Rejected' : 'Cancelled', c.closed]]
+        .filter(x => x[1]).map(x => x[0] + ' ' + date(x[1])).join(' → ');
+    }
+  }
+};
+
+const StatusPick = {
+  template: '#t-status', props: ['id'], emits: ['done'],
+  data: () => ({ step: '', why: '' }),
+  computed: {
+    b() { return branch(this.id); },
+    options() {
+      if (this.b.status === 'Hot') return ['Hot', 'Closed Lost', 'On Hold'];
+      const free = ['Cold', 'Warm', 'Closed Lost', 'On Hold'];
+      return free.includes(this.b.status) ? free : [this.b.status, ...free];
+    }
+  },
+  methods: {
+    pick(s) {
+      if (s === this.b.status) return this.$emit('done');
+      if (s === 'Closed Lost') { this.step = 'lost'; return; }
+      if (s === 'On Hold' && this.b.status === 'Hot') { this.step = 'hold'; return; }
+      this.apply(s);
+    },
+    apply(s) {
+      touch(this.b, s);
+      if (s === 'Closed Lost') this.b.activities.unshift({ at: Date.now(), method: 'Note', person: rep(this.b.owner).name, text: 'Closed Lost: ' + this.why.trim() });
+      say('Status set to ' + s);
+      this.$emit('done');
+    }
+  }
+};
+
+const RepBranch = {
+  template: '#t-repbranch',
+  data: () => ({ edit: null, person: null, act: null }),
+  computed: {
+    b() { return branch(R.branchId); },
+    mine() { return this.b.owner === ME; },
+    ready() { return this.b.services.length > 0 && (!this.b.services.includes('Dining') || !!this.b.tier); },
+    latest() { return contractsOf(this.b.id)[0]; },
+    rejected() { return this.latest && this.latest.status === 'Rejected' ? this.latest : null; }
+  },
+  methods: {
+    start() { R.sheet = { type: 'start', id: this.b.id }; },
+    startEdit() { this.edit = { phone: this.b.phone, taxId: this.b.taxId, legal: this.b.legal, tier: this.b.tier, services: [...this.b.services] }; },
+    flip(list, s) { list.includes(s) ? list.splice(list.indexOf(s), 1) : list.push(s); },
+    save() { Object.assign(this.b, this.edit); touch(this.b); this.edit = null; say('Branch updated'); },
+    addPerson() { this.b.contacts.push({ ...this.person }); this.person = null; say('Contact added'); },
+    addActivity() { this.act = { method: METHODS[0], person: this.b.contacts[0] ? this.b.contacts[0].name : '', text: '' }; },
+    saveActivity() { this.b.activities.unshift({ ...this.act, at: Date.now() }); touch(this.b); this.act = null; say('Activity saved'); },
+    brandStatus(s) {
+      const c = contractsOf(this.b.id).find(x => x.service === s);
+      return c ? (c.status === 'Completed' ? 'Signed' : 'Contract ' + c.status.toLowerCase()) : 'New';
+    }
+  }
+};
+
+const StartForm = {
+  template: '#t-start', props: ['id'],
+  data() {
+    const b = branch(this.id);
+    const from = R.sheet.from && contract(R.sheet.from);
+    const p = b.contacts[0] || {};
+    const services = from ? [from.service] : b.services.length ? [...b.services] : ['Dining'];
+    return {
+      errors: {},
+      f: { services, tier: b.tier, also: siblingsOf(b).map(o => o.id), fees: { ...DEFAULT_FEE, ...(from ? { [from.service]: from.fee } : {}) }, date: iso(Date.now()),
+        signer: from ? from.signer : p.name || '', title: from ? from.title : p.title || '', email: from ? from.email : p.email || '',
+        address: from ? from.address : b.address, taxId: from ? from.taxId : b.taxId, legal: from ? from.legal : b.legal }
+    };
   },
   computed: {
-    top3() { return this.rows.slice(0, 3); },
-    rest() { return this.rows.slice(3); },
-    podium() {
-      const t = this.top3;
-      return [t[1], t[0], t[2]].filter(Boolean).map(r => ({ ...r, place: t.indexOf(r) + 1 }));
-    },
-    maxPrimary() { return Math.max(...this.rows.map(r => r.primary), 1); },
+    b() { return branch(this.id); },
+    siblings() { return siblingsOf(this.b); }
   },
-  template: `
-    <div class="space-y-4">
-      <div class="rounded-2xl border border-stone-200 bg-white p-4 pt-7 shadow-card md:p-6 md:pt-8">
-        <div class="grid grid-cols-3 items-end gap-2 md:gap-4">
-          <div v-for="p in podium" :key="p.name" class="flex min-w-0 flex-col items-center gap-1.5">
-            <div v-if="p.place === 1" class="text-xl">🥇</div>
-            <div class="grid place-items-center rounded-full font-bold"
-              :class="[p.avatarClass, p.place === 1 ? 'h-14 w-14 text-[14px] ring-2 ring-brand-400 shadow-lg' : 'h-11 w-11 text-[12px] ring-2 ring-stone-200']">
-              {{ p.initials }}
-            </div>
-            <div class="max-w-full truncate text-[12.5px] font-semibold text-stone-900">{{ p.name }}</div>
-            <div class="text-[15px] font-bold leading-none text-brand-700">{{ p.primaryLabel }}</div>
-            <div class="text-[10.5px] text-stone-500">{{ p.secondaryLabel }} · {{ p.tertiaryLabel }}</div>
-            <div class="w-full rounded-t-lg text-center"
-              :class="p.place === 1 ? 'h-16 bg-gradient-to-b from-brand-100 to-transparent' : p.place === 2 ? 'h-11 bg-gradient-to-b from-stone-100 to-transparent' : 'h-8 bg-gradient-to-b from-amber-100/70 to-transparent'">
-              <span class="text-lg font-bold text-stone-500">{{ p.place }}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-card">
-        <div class="hidden items-center gap-3 border-b border-stone-100 px-4 py-2.5 text-[10.5px] font-semibold uppercase tracking-wide text-stone-500 sm:flex">
-          <span class="w-6">#</span><span class="flex-1">Name</span>
-          <span class="w-24 text-right">{{ columns.primary }}</span>
-          <span class="w-28 text-right">{{ columns.secondary }}</span>
-          <span class="w-20 text-right">{{ columns.tertiary }}</span>
-        </div>
-        <div v-for="(r, i) in rest" :key="r.name" class="flex items-center gap-3 border-b border-stone-50 px-4 py-3 transition-colors last:border-0 hover:bg-stone-50">
-          <span class="w-6 text-[13px] font-bold text-stone-500">{{ i + 4 }}</span>
-          <div class="grid h-7 w-7 shrink-0 place-items-center rounded-full text-[9.5px] font-bold" :class="r.avatarClass">{{ r.initials }}</div>
-          <div class="min-w-0 flex-1">
-            <div class="text-[13px] font-semibold text-stone-900">{{ r.name }}</div>
-            <div class="mt-1 h-1.5 w-full max-w-[200px] overflow-hidden rounded-full bg-stone-100">
-              <div class="h-full rounded-full bg-brand-400" :style="{ width: (r.primary / maxPrimary * 100) + '%' }"></div>
-            </div>
-          </div>
-          <span class="hidden w-24 text-right text-[12px] font-bold text-stone-700 sm:block">{{ r.primaryLabel }}</span>
-          <span class="w-28 text-right text-[11.5px] text-stone-500">{{ r.secondaryLabel }}</span>
-          <span class="w-20 text-right text-[11.5px] font-semibold text-stone-500">{{ r.tertiaryLabel }}</span>
-        </div>
-      </div>
-    </div>`,
-});
+  methods: {
+    flip(list, s) { list.includes(s) ? list.splice(list.indexOf(s), 1) : list.push(s); },
+    signerFrom(i) {
+      const p = i === '' ? {} : this.b.contacts[i];
+      Object.assign(this.f, { signer: p.name || '', title: p.title || '', email: p.email || '' });
+    },
+    validate() {
+      const e = {};
+      FIELDS.forEach(([k, label]) => { if (!this.f[k]) e[k] = label + ' is required'; });
+      if (this.f.email && !/^\S+@\S+\.\S+$/.test(this.f.email)) e.email = 'Enter a valid email';
+      if (!this.f.services.length) e.services = 'Pick at least one service';
+      if (this.f.services.includes('Dining') && !this.f.tier) e.tier = 'Dining needs a tier';
+      return e;
+    },
+    submit() {
+      this.errors = this.validate();
+      if (Object.keys(this.errors).length) return;
+      submitContracts(this.b, this.f);
+      R.sheet = null;
+    }
+  }
+};
 
+const NewBranch = {
+  template: '#t-new', props: ['place'],
+  data() { return { f: { name: this.place.name, address: this.place.address, phone: '' } }; },
+  methods: {
+    create() { const b = newBranch({ ...this.f }, ME); say('Branch created!'); openRepBranch(b); }
+  }
+};
+
+const RepAppView = {
+  template: '#t-rep',
+  data: () => ({ cancelling: false, why: '' }),
+  computed: {
+    all() { return S.branches.filter(b => b.owner === ME); },
+    teamWon() { return TEAM_WON_BASE + S.branches.filter(b => b.market === 'Bangkok' && b.status === 'Closed Won').length; },
+    stats() {
+      const since = ago(R.days);
+      return [
+        { icon: 'plus', label: 'New', n: this.all.filter(b => b.created >= since).length, f: 'Cold' },
+        { icon: 'note', label: 'Sales Activity', n: this.all.reduce((n, b) => n + b.activities.filter(a => a.at >= since).length, 0) },
+        { icon: 'trophy', label: 'Won', n: this.all.filter(b => b.status === 'Closed Won' && b.signedAt >= since).length, f: 'Closed Won' },
+        { icon: 'flame', label: 'Hot now', n: this.all.filter(b => b.status === 'Hot').length, f: 'Hot' }];
+    },
+    recent() { return this.all.slice().sort((a, b) => b.updated - a.updated).slice(0, 5); },
+    strip() { return [['Total', this.all.length], ...[['New', 'Cold'], ['Warm', 'Warm'], ['Hot', 'Hot']].map(([l, s]) => [l, this.all.filter(b => b.status === s).length])]; },
+    mine() {
+      const q = R.mine.trim().toLowerCase();
+      const order = { name: (a, b) => a.name.localeCompare(b.name), activity: (a, b) => lastActivity(b) - lastActivity(a), recent: (a, b) => b.updated - a.updated }[R.sort];
+      return this.all.filter(b => (!R.status || b.status === R.status) && (!R.act || b.activities.some(a => a.method === R.act)) && (!q || b.name.toLowerCase().includes(q)))
+        .sort((a, b) => b.pinned - a.pinned || order(a, b));
+    },
+    results() {
+      const q = R.q.trim().toLowerCase();
+      const hit = x => (x.name + ' ' + (x.cat || '') + ' ' + x.address).toLowerCase().includes(q);
+      const saved = S.branches.filter(b => b.market === 'Bangkok' && hit(b)).map(b => ({ key: 'b', id: b.id, name: b.name, address: b.address, color: '#059669', label: 'In DB' }));
+      const leads = S.leads.filter(l => l.market === 'Bangkok' && l.status === 'pending' && !l.flag && hit(l)).map(l => ({ key: 'l', id: l.id, name: l.name, address: l.address, color: '#D97706', label: 'Lead → convert' }));
+      const places = PLACES.filter(p => hit(p) && !S.branches.some(b => b.name === p.name)).map(p => ({ key: 'p', place: p, name: p.name, address: p.address, color: '#64748B', label: '+ Add new' }));
+      return [...saved, ...leads, ...places];
+    },
+    myContracts() {
+      return S.contracts.filter(c => c.by === ME && (!R.cstatus || c.status === R.cstatus)).sort((a, b) => R.csort === 'new' ? b.created - a.created : a.created - b.created);
+    },
+    sc() { return contract(R.sheet.id); },
+    sheetTitle() { return { status: 'Sales Status', start: 'Start Contract', new: 'New branch', dup: 'Already in the system', contract: 'Contract' }[R.sheet.type]; }
+  },
+  watch: {
+    'R.sheet'() { this.cancelling = false; this.why = ''; },
+    'R.branchId'() { this.top(); },
+    'R.tab'() { this.top(); }
+  },
+  methods: {
+    top() { this.$nextTick(() => { if (this.$refs.screen) this.$refs.screen.scrollTop = 0; }); },
+    tab(id) { Object.assign(R, { tab: id, branchId: '', sheet: null }); },
+    showList(status) { Object.assign(R, { tab: 'pipeline', status, mine: '', act: '' }); },
+    open(b) { openRepBranch(b); },
+    cancel: cancelContract,
+    quiet: b => !b.activities.length || age(lastActivity(b)) > 30,
+    lastText(b) { return b.activities.length ? (age(lastActivity(b)) < 1 ? 'Active today' : 'Last activity ' + age(lastActivity(b)) + 'd ago') : 'No activity yet'; },
+    choose(r) {
+      if (r.key === 'b') return openRepBranch(branch(r.id));
+      if (r.key === 'l') {
+        const lead = S.leads.find(l => l.id === r.id);
+        qualifyLead(lead, ME);
+        say('Lead converted. It is in your pipeline as Cold.');
+        return openRepBranch(branch(lead.branchId));
+      }
+      R.sheet = r.place.dup ? { type: 'dup', id: r.place.dup } : { type: 'new', place: r.place };
+    }
+  }
+};
+
+const MENU = [
+  { title: 'Workspace', items: [['overview', 'Overview', 'chart'], ['qualify', 'Qualify', 'shield'], ['pipeline', 'Pipeline', 'branches'], ['close', 'Close', 'sign'], ['live', 'Live', 'store']] },
+  { title: 'Directory', items: [['branches', 'Branches', 'building']] }];
+
+const Root = {
+  template: '#t-root',
+  computed: {
+    narrow: () => view.narrow,
+    title() { return MENU.flatMap(g => g.items).find(i => i[0] === U.screen)[1]; },
+    menu() {
+      const n = { qualify: S.leads.filter(l => l.status === 'pending').length, close: S.contracts.filter(c => c.status === 'Draft').length, live: S.branches.filter(b => b.onboarding === 'signed').length };
+      return MENU.map(g => ({ title: g.title, items: g.items.map(([id, label, icon]) => ({ id, label, icon, n: n[id] || 0 })) }));
+    }
+  },
+  watch: {
+    'U.screen'() { this.toTop(); }, 'U.branchId'() { this.toTop(); }
+  },
+  methods: {
+    go(id) {
+      Object.assign(U, { screen: id, branchId: '' });
+      if (id === 'overview' && Demo.isDone('sign')) Demo.done('funnel');
+    },
+    toTop() { this.$nextTick(() => { if (this.$refs.main) this.$refs.main.scrollTop = 0; }); }
+  }
+};
+
+const app = createApp(Root);
+Object.assign(app.config.globalProperties, {
+  PRODUCT, ME, MARKETS, REPS, STATUSES, SCLASS, CSTATUS, SERVICES, TIERS, METHODS, FEE, ONBOARD, REASONS, FIELDS, STACK, S, U, R,
+  rep, branch, contract, contractsOf, covered, isOpen, load, age, date, ago: agoText, money, pct, cclass, gates, canSend, say,
+  openBranch: id => Object.assign(U, { screen: 'branches', branchId: id, modal: null })
+});
+const parts = { ic: Ic, pill: Pill, rpill: RPill, dlg: Dlg, 'm-overview': Overview, 'm-qualify': Qualify, 'm-pipeline': Pipeline, 'm-close': Close, 'm-live': Live,
+  'm-branches': Branches, 'm-dialogs': MDialogs, 'prep-panel': PrepPanel, 'contract-detail': ContractDetail, 'status-pick': StatusPick,
+  'rep-app': RepAppView, 'rep-branch': RepBranch, 'start-form': StartForm, 'new-branch': NewBranch };
+Object.entries(parts).forEach(([name, part]) => app.component(name, part));
 app.mount('#app');
+Demo.init({ steps: STEPS, onReset: resetDemo });
 </script>
 </body>
 </html>

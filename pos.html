@@ -1,0 +1,1286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rolls POS demo: staff till, customer screen and owner's phone</title>
+<meta name="description" content="Working sample of a two-screen point of sale for a snack shop. Tap the till, watch the customer screen follow, sell without internet and see the owner's phone catch up.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23294823'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23f2e7d6' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23c4a76b'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./assets/demo.css">
+<script src="./assets/demo.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/vue@3.4.38/dist/vue.global.prod.js"></script>
+<style>
+:root {
+  --paper: #f6f7f1; --cream: #f2e7d6; --ink: #1b3017; --ground: #294823; --green: #33572b;
+  --rule: #a7b59b; --warn: #8a5a12; --alert: #9c3d1c; --gold: #c4a76b; --muted: #4d5f47;
+  --grab: #157a40; --lineman: #a85408; --counter: #e9e4da;
+  --tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' fill='%23f2e7d6' fill-opacity='.04'%3E%3Ccircle cx='48' cy='36' r='10'/%3E%3Ccircle cx='48' cy='60' r='10'/%3E%3Ccircle cx='36' cy='48' r='10'/%3E%3Ccircle cx='60' cy='48' r='10'/%3E%3C/svg%3E");
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; overflow-x: hidden; }
+body { font-family: Prompt, 'Leelawadee UI', Tahoma, sans-serif; color: var(--ink); background: var(--counter); font-variant-numeric: tabular-nums; }
+[v-cloak] { display: none; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; padding: 0; }
+button:disabled { cursor: not-allowed; }
+h1, h2, h3, p, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+img { display: block; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------- page frame: quiet control row + counter with the screens ---------- */
+.app { height: calc(100dvh - var(--dm-bar-h)); display: flex; flex-direction: column; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 8px 16px; font-size: 13.5px; background: #f7f5f0; border-bottom: 1px solid #d5cfc0; }
+.seg { display: flex; border: 1px solid #8d9785; border-radius: 9px; overflow: hidden; background: #fff; }
+.seg button { min-height: 34px; padding: 0 12px; font-weight: 500; }
+.seg button + button { border-left: 1px solid #8d9785; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.seg button:focus-visible { outline-offset: -4px; }
+.net { display: flex; align-items: center; gap: 10px; min-height: 34px; font-weight: 600; }
+.track { width: 44px; height: 24px; border-radius: 999px; background: var(--green); position: relative; flex: none; }
+.track::after { content: ''; position: absolute; top: 3px; left: 23px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: left .16s; }
+.net[aria-checked="false"] .track { background: var(--alert); }
+.net[aria-checked="false"] .track::after { left: 3px; }
+.netnote { color: var(--muted); }
+.netnote.off { color: var(--alert); font-weight: 600; }
+.spacer { flex: 1; }
+.stage { flex: 1; min-height: 0; overflow: auto; display: flex; flex-wrap: wrap; align-content: center; align-items: flex-end; justify-content: center; gap: 0 16px; padding: 12px 8px; }
+.unit { display: flex; flex-direction: column; align-items: center; }
+.caption { font-size: 13.5px; color: var(--muted); padding: 0 0 6px; }
+.neck { width: 26px; background: #3b3f38; }
+.countertop { flex-basis: 100%; height: 16px; background: #cbbd9f; border-top: 3px solid #a89674; }
+.bezel { background: #191b18; border-radius: 16px; padding: 10px; }
+.screen { position: relative; overflow: clip; border-radius: 6px; }
+.scaled { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.foot { width: 120px; height: 12px; background: #2c2f2a; border-radius: 0 0 10px 10px; }
+
+/* ---------- staff till (design size 940 x 760) ---------- */
+.till { width: 940px; height: 760px; display: flex; flex-direction: column; background: var(--ground) var(--tile); color: var(--cream); font-size: 16px; line-height: 1.35; }
+.thead { display: flex; align-items: center; gap: 8px; padding: 14px 16px 12px; border-bottom: 1px solid #4a6b40; }
+.tabs { display: flex; gap: 2px; background: var(--green); border-radius: 12px; padding: 3px; }
+.tool { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 13px; border-radius: 10px; font-weight: 600; white-space: nowrap; }
+.tool.out { border: 1px solid #66835c; }
+.tool[aria-current="page"], .tool.on { background: var(--cream); color: var(--ink); }
+.tool[aria-disabled="true"], .tool:disabled { opacity: .5; }
+.tool.icon { width: 44px; padding: 0; }
+.shopname { margin-left: auto; font-weight: 500; }
+.ico { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.tbody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 14px; padding: 14px 16px 16px; }
+.cat { min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 12px; padding: 3px; margin: -3px; }
+.cathead { display: flex; align-items: center; gap: 8px; }
+.cathead h2 { font-size: 20px; }
+.cathead p { font-size: 15px; margin-right: auto; }
+.cathead h2 + p { margin-left: 2px; }
+.cats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.cats button { min-height: 48px; border: 1px solid #66835c; border-radius: 12px; font-weight: 600; font-size: 17px; }
+.cats button[aria-pressed="true"] { background: var(--cream); color: var(--ink); border-color: var(--cream); }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; align-content: start; }
+.grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fam { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+.col { display: flex; flex-direction: column; gap: 10px; }
+.card { position: relative; width: 100%; min-height: 148px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 4px; padding: 10px 6px 8px; border-radius: 16px; background: var(--paper); color: var(--ink); text-align: center; transition: transform .12s; }
+.card:hover { transform: translateY(-1px); }
+.card:active { transform: translateY(2px); }
+.card img { height: 76px; width: 100%; object-fit: contain; }
+.card.tall { min-height: 200px; }
+.card.tall img { height: 118px; }
+.card .bottle { height: 118px; }
+.card .bottle img, .card.tall .bottle img { height: 100%; }
+.bottle { position: relative; display: block; flex: none; aspect-ratio: 215 / 640; container-type: size; }
+.bottle img { width: 100%; height: 100%; object-fit: contain; }
+.badge { position: absolute; top: 7px; left: 7px; min-width: 26px; height: 26px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 15px; font-weight: 700; display: grid; place-items: center; padding: 0 5px; }
+.cname { font-weight: 600; font-size: 15.5px; line-height: 1.25; }
+.price { font-weight: 700; font-size: 24px; line-height: 1; }
+.price small { font-size: 15px; font-weight: 500; margin-left: 4px; }
+.price s { font-size: 15px; font-weight: 500; margin-left: 6px; color: var(--muted); }
+.card.gone { background: #cfd4c8; }
+.card.gone .bottle, .card.gone img { filter: grayscale(1); opacity: .55; }
+.gonetag { position: absolute; top: 8px; right: 8px; background: var(--alert); color: #fff; font-size: 15px; font-weight: 700; padding: 1px 9px; border-radius: 999px; }
+.notice { border-radius: 12px; padding: 10px 14px; background: var(--cream); color: var(--ink); font-size: 15px; font-weight: 500; }
+.notice.bad { background: #ffe3d8; color: #6d2710; }
+
+.bill { min-height: 0; display: flex; flex-direction: column; gap: 9px; background: var(--paper); color: var(--ink); border-radius: 16px; padding: 14px; }
+.billhead { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--rule); padding-bottom: 8px; }
+.billhead h2 { font-size: 20px; }
+.pill { background: var(--cream); border-radius: 999px; padding: 2px 12px; font-size: 15px; font-weight: 600; }
+.channels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.channels button { min-height: 42px; border: 2px solid var(--rule); border-radius: 10px; font-weight: 600; font-size: 15px; }
+.channels button[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #fff; }
+.channels button.Grab[aria-pressed="true"] { background: var(--grab); border-color: var(--grab); }
+.channels button.LM[aria-pressed="true"] { background: var(--lineman); border-color: var(--lineman); }
+.channels button:disabled { opacity: .45; }
+.saved { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #dcebd3; border-radius: 12px; padding: 6px 8px 6px 14px; font-weight: 600; font-size: 15.5px; }
+.saved button { min-height: 40px; min-width: 56px; border-radius: 8px; border: 1px solid var(--green); }
+.bill > * { flex: none; }
+.bill > .lines { flex: 1 1 0; min-height: 60px; overflow: auto; }
+.empty { text-align: center; padding: 36px 8px; color: var(--muted); }
+.empty strong { display: block; color: var(--ink); font-size: 17px; }
+.line { display: grid; grid-template-columns: minmax(0, 1fr) 44px 40px 44px 40px; align-items: center; gap: 4px; padding: 7px 0; border-bottom: 1px solid #c8d0bf; }
+.line .lname { font-size: 15px; line-height: 1.3; }
+.qbtn { width: 44px; height: 44px; border: 2px solid var(--rule); border-radius: 12px; font-size: 22px; font-weight: 700; line-height: 1; }
+.qty { text-align: center; line-height: 1.1; font-weight: 700; font-size: 20px; }
+.qty small { display: block; font-size: 15px; font-weight: 400; }
+.amt { text-align: right; font-size: 16px; }
+.upsell { flex: none; height: 44px; }
+.upsell button { width: 100%; height: 44px; border: 1px dashed var(--green); border-radius: 12px; font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 8px; }
+.discrow { display: flex; justify-content: space-between; font-weight: 600; color: var(--alert); font-size: 15.5px; }
+.total { display: flex; justify-content: space-between; align-items: center; background: var(--cream); border: 1px solid var(--gold); border-radius: 12px; padding: 4px 14px; color: var(--green); }
+.total span { font-size: 24px; font-weight: 700; }
+.total strong { font-size: 46px; font-weight: 800; line-height: 1.15; }
+.acts { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.act { min-height: 54px; border-radius: 12px; border: 2px solid var(--rule); font-weight: 600; font-size: 17px; line-height: 1.2; padding: 4px 8px; transition: transform .12s; }
+.act:active:not(:disabled) { transform: translateY(1px); }
+.act:disabled { opacity: .45; }
+.act.red { border-color: var(--alert); color: var(--alert); }
+.act.line-green { border-color: var(--green); }
+.act.fill { background: var(--green); border-color: var(--green); color: #fff; }
+.act.fill:disabled { opacity: 1; background: #d3dbcc; border-color: #d3dbcc; color: #4b5946; }
+.act.wide { grid-column: 1 / -1; }
+.status { text-align: center; font-size: 15px; min-height: 20px; }
+.confirm { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.confirm p { grid-column: 1 / -1; font-weight: 600; font-size: 15px; color: var(--alert); }
+.delivery { border: 2px solid var(--grab); border-radius: 12px; padding: 8px 12px; font-size: 15px; }
+.delivery.LM { border-color: var(--lineman); }
+.delivery label { display: block; margin: 4px 0 6px; font-weight: 600; }
+.field { width: 100%; min-height: 44px; border: 2px solid var(--rule); border-radius: 12px; padding: 0 12px; background: #fff; color: var(--ink); }
+.field.err { border-color: var(--alert); background: #fff0ea; }
+.errtext { color: var(--alert); font-size: 15px; font-weight: 600; }
+
+/* waste and count pages inside the till */
+.page { flex: 1; min-height: 0; overflow: auto; margin: 14px 16px 16px; background: var(--paper); color: var(--ink); border-radius: 16px; padding: 18px 20px; }
+.page h2 { font-size: 20px; }
+.page > p { font-size: 15px; color: var(--muted); margin-bottom: 14px; }
+.form { display: grid; grid-template-columns: 2fr 90px 1.3fr auto; gap: 10px; align-items: end; }
+.form label { display: grid; gap: 3px; font-size: 15px; font-weight: 600; }
+.form .act { min-height: 44px; padding: 0 18px; }
+.rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid #d3dac9; font-size: 15px; }
+.rows input { width: 120px; min-height: 40px; text-align: right; }
+.pagefoot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0 18px; position: sticky; bottom: -18px; background: var(--paper); }
+.pagefoot .act { min-height: 48px; padding: 0 22px; }
+
+/* ---------- customer screen (design size 1600 x 900) ---------- */
+.cust { width: 1600px; height: 900px; position: relative; display: grid; grid-template-columns: 960px minmax(0, 1fr); background: var(--green) var(--tile); color: var(--cream); font-size: 32px; line-height: 1.28; }
+.menu { display: flex; flex-direction: column; padding: 14px 24px 8px 30px; min-height: 0; }
+.mhead { display: flex; justify-content: space-between; align-items: flex-start; }
+.mhead strong { display: block; font-size: 46px; font-weight: 700; }
+.mhead span { display: block; font-size: 31px; }
+.mhead div + div { text-align: right; }
+.mlabel { font-size: 36px; font-weight: 700; margin: 6px 0 2px; }
+.mlabel span { font-size: 31px; font-weight: 400; margin-left: 10px; }
+.groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.tag { display: flex; align-items: center; gap: 10px; height: 74px; border-radius: 999px; border: 2px solid transparent; }
+.tag b { flex: none; width: 54px; height: 54px; border-radius: 50%; background: var(--paper); color: var(--ink); display: grid; place-items: center; font-size: 33px; margin-left: 2px; }
+.tag span { font-size: 31px; line-height: 1.05; font-weight: 600; white-space: nowrap; }
+.tag small { display: block; font-size: 29px; font-weight: 400; }
+.tag.lit { border-color: var(--gold); background: #4d6a35; }
+.tag.lit b { background: var(--gold); }
+.photos { height: 178px; position: relative; margin: 4px 0; }
+.photos div { position: absolute; width: 66%; height: 130px; }
+.photos div:first-child { left: 0; top: 0; }
+.photos div:last-child { right: 0; bottom: 0; }
+.photos img { width: 100%; height: 100%; object-fit: contain; }
+.cover { position: absolute; inset: 8px 0; display: grid; place-content: center; text-align: center; background: #1b3017eb; border-radius: 14px; font-size: 30px; font-weight: 700; line-height: 1.2; }
+.cover small { font-size: 30px; font-weight: 400; display: block; }
+.gonepic img { filter: grayscale(1); }
+.family { border-bottom: 4px solid transparent; padding-bottom: 2px; }
+.family.lit { border-color: var(--gold); }
+.family strong { display: block; font-size: 30px; font-weight: 700; white-space: nowrap; }
+.family span { display: block; font-size: 30px; white-space: nowrap; }
+.family em { display: block; font-style: normal; font-size: 62px; font-weight: 800; line-height: 1.1; }
+.family em small { font-size: 30px; font-weight: 400; margin-left: 8px; }
+.drinks { flex: 1; min-height: 0; display: grid; grid-template-columns: 2fr 3fr; border-top: 2px solid #6f8a5f; margin-top: 8px; padding-top: 4px; }
+.drinks .mlabel { grid-column: 1 / -1; margin: 0; }
+.drink { display: flex; align-items: center; gap: 14px; min-height: 0; position: relative; }
+.bottles { display: flex; align-self: stretch; }
+.bottles .bottle { height: 150px; align-self: center; }
+.drink .tag { height: 62px; padding-right: 16px; }
+.drink em { display: block; font-style: normal; font-size: 56px; font-weight: 800; line-height: 1.1; }
+.drink em small { font-size: 30px; font-weight: 400; margin-left: 8px; }
+.drink em s { font-size: 34px; font-weight: 400; margin-left: 14px; }
+.social { display: flex; justify-content: center; gap: 44px; font-size: 30px; }
+.social span { display: flex; align-items: center; gap: 10px; }
+.social .ico { width: 34px; height: 34px; }
+.panel { min-height: 0; margin: 14px 16px 14px 0; border-radius: 22px; overflow: hidden; position: relative; display: flex; flex-direction: column; }
+.order { background: #47673d; border: 2px solid var(--gold); }
+.order header { padding: 20px 28px 8px; }
+.order header h2 { font-size: 46px; line-height: 1.25; }
+.order .cols { display: flex; justify-content: space-between; margin: 0 28px; padding: 6px 0; border-bottom: 2px solid #7d9670; font-size: 30px; }
+.order ul { flex: 1; min-height: 0; overflow: hidden; padding: 0 28px; }
+.order li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 14px; padding: 10px 0; border-bottom: 2px solid #6b875f; }
+.order li b { font-weight: 600; font-size: 32px; }
+.order li span { grid-column: 1; font-size: 30px; }
+.order li i { grid-area: 1 / 2; font-style: normal; font-weight: 700; font-size: 34px; }
+.order.compact li { padding: 4px 0; }
+.order.compact li .en { display: none; }
+.order.tiny li .count { display: none; }
+.order .disc { display: flex; justify-content: space-between; padding: 6px 28px; color: #ffd99a; font-weight: 600; }
+.sum { display: flex; justify-content: space-between; align-items: center; padding: 4px 28px 10px; border-top: 3px solid var(--gold); background: #3d5c34; }
+.sum div { line-height: 1.2; }
+.sum strong { font-size: 120px; font-weight: 800; line-height: 1.1; }
+.qrcard { background: var(--cream); color: var(--ink); align-items: center; justify-content: center; text-align: center; }
+.qrcard h2 { font-size: 46px; }
+.qrbox { background: var(--paper); border-radius: 18px; padding: 20px; margin: 16px 0 8px; }
+.qrbox svg { display: block; width: 410px; height: 410px; }
+.qrcard strong { font-size: 100px; font-weight: 800; line-height: 1.1; }
+.qrcard strong small { font-size: 36px; margin-left: 10px; }
+.paid { background: var(--cream); color: var(--ink); align-items: center; justify-content: center; text-align: center; }
+.paid h2 { font-size: 64px; }
+.paid strong { font-size: 290px; font-weight: 800; line-height: 1.1; color: var(--green); }
+.promo { background: #ff7a45; color: #3d1606; padding: 30px 34px; justify-content: space-between; animation: fade .4s ease; }
+.promo::after { content: ''; position: absolute; width: 820px; height: 820px; border-radius: 50%; background: #ffc94d; left: -100px; top: 270px; }
+.promo > * { position: relative; z-index: 1; }
+.promo h2 { font-size: 92px; font-weight: 800; line-height: 1.3; color: #3d1606; }
+.promo .pics { flex: 1; min-height: 0; position: relative; }
+.promo .pics img { position: absolute; object-fit: contain; }
+.promo .pics .bottle { position: absolute; height: 94%; top: 3%; }
+.promo .pics .bottle img { position: static; }
+.promo .pics .bottle:nth-child(1) { left: 6%; }
+.promo .pics .bottle:nth-child(2) { left: 37%; }
+.promo .pics .bottle:nth-child(3) { left: 68%; }
+.promo .deal { display: flex; justify-content: space-between; align-items: flex-end; font-weight: 600; }
+.promo .deal strong { font-size: 150px; font-weight: 800; line-height: .95; }
+.promo .deal strong small { font-size: 36px; margin-left: 8px; }
+@keyframes fade { from { opacity: 0; } }
+.pause { grid-column: 1 / -1; display: grid; place-content: center; justify-items: center; text-align: center; gap: 10px; }
+.pause h2 { font-size: 90px; }
+.pause .ico { width: 150px; height: 150px; }
+
+/* tall variant for narrow phones: the changing panel first, then the menu */
+.cust.tall { width: 800px; height: auto; display: flex; flex-direction: column; }
+.cust.tall .panel { order: -1; flex: none; height: 800px; margin: 14px; }
+.cust.tall .promo h2 { font-size: 80px; }
+.cust.tall .menu { padding: 0 14px 14px; }
+.cust.tall .groups { gap: 8px; }
+.cust.tall .mhead strong { font-size: 40px; }
+.cust.tall .mhead div + div { display: none; }
+.cust.tall .tag { gap: 4px; }
+.cust.tall .tag b { width: 40px; height: 40px; font-size: 28px; }
+.cust.tall .tag span, .cust.tall .tag small { font-size: 25px; }
+.cust.tall .family strong, .cust.tall .family span { font-size: 25px; white-space: normal; }
+.cust.tall .family span { min-height: 64px; }
+.cust.tall .drinks { display: flex; flex-direction: column; }
+.cust.tall .drink { height: 170px; }
+.cust.tall .social { padding-top: 10px; }
+.cust.tall .pause { height: 800px; }
+
+/* ---------- owner's phone ---------- */
+.phone { background: #faf6ee; color: var(--ink); width: 390px; border-radius: 26px; overflow: auto; font-size: 14px; line-height: 1.4; }
+.owner { padding: 16px 16px 24px; display: flex; flex-direction: column; gap: 18px; }
+.owner h2 { font-size: 20px; line-height: 1.3; }
+.owner h3 { font-size: 15px; margin-bottom: 8px; }
+.owner .date { color: var(--muted); font-size: 13.5px; }
+.pending { border-radius: 12px; padding: 10px 14px; background: #ffe3d8; color: #6d2710; }
+.pending strong { display: block; font-size: 16px; }
+.pending.syncing { background: #fdf0cf; color: #5c3b06; }
+.hero .big { display: block; font-size: 42px; font-weight: 800; line-height: 1.2; }
+.hero p { color: var(--muted); }
+.block { border-top: 1px solid #d8cfbc; padding-top: 14px; }
+.fall li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 6px 0; }
+.fall .bar { grid-column: 1 / -1; height: 12px; background: #ece4d3; border-radius: 4px; position: relative; }
+.fall .bar i { position: absolute; top: 0; bottom: 0; border-radius: 4px; background: var(--green); transition: left .2s, width .2s; }
+.fall li.minus .bar i { background: #b5562f; }
+.fall li.result { border-top: 2px solid var(--ink); font-weight: 700; font-size: 17px; }
+.note { color: var(--muted); font-size: 13px; }
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; align-items: end; height: 132px; }
+.week li { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; gap: 3px; font-size: 12px; }
+.week i { width: 100%; background: #9db08f; border-radius: 4px 4px 0 0; transition: height .2s; }
+.week li.today { font-weight: 700; }
+.week li.today i { background: var(--green); }
+.stock li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; padding: 8px 0; border-bottom: 1px solid #e3dac8; }
+.stock .days { grid-column: 1; color: var(--muted); font-size: 13px; }
+.stock b { grid-area: 1 / 2 / span 2; align-self: center; text-align: right; font-weight: 600; }
+.low { background: var(--alert); color: #fff; border-radius: 999px; font-size: 12px; font-weight: 700; padding: 1px 8px; margin-left: 6px; }
+
+/* ---------- dialogs ---------- */
+dialog { border: 0; border-radius: 16px; padding: 0; width: min(480px, calc(100vw - 24px)); max-height: calc(100dvh - 40px); background: var(--paper); color: var(--ink); font-size: 14.5px; line-height: 1.45; }
+dialog::backdrop { background: #10180dbf; }
+.dlg { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 12px; }
+.dlg header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.dlg h2 { font-size: 19px; line-height: 1.3; }
+.dlg .x { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--rule); }
+.dlg label { display: grid; gap: 4px; font-weight: 600; }
+.dlg .act { font-size: 15.5px; min-height: 46px; }
+.dlg .rows li { font-size: 14.5px; }
+.sw { min-width: 84px; min-height: 44px; border-radius: 999px; border: 2px solid var(--green); font-weight: 700; }
+.sw[aria-checked="true"] { background: var(--alert); border-color: var(--alert); color: #fff; }
+.billrow { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 10px; }
+.mini { min-height: 40px; padding: 0 12px; border: 1px solid var(--green); border-radius: 10px; font-weight: 600; }
+.slips { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+.slip { background: #fff; border: 1px solid #d7d7cd; padding: 12px; text-align: center; font-size: 13px; }
+.slip .q { display: block; font-size: 44px; font-weight: 800; line-height: 1.2; }
+.slip ul { text-align: left; border-top: 1px dashed #888; border-bottom: 1px dashed #888; margin: 8px 0; padding: 6px 0; }
+.slip li, .slip .sumrow { display: flex; justify-content: space-between; gap: 8px; }
+
+/* ---------- narrow: stacked screens, then a real phone layout ---------- */
+.mobile-only { display: none; }
+@media (max-width: 760px) {
+  .controls { gap: 6px 10px; padding: 6px 10px; }
+  .controls .viewseg { width: 100%; }
+  .controls .viewseg button { flex: 1; min-height: 44px; }
+  .seg button, .net { min-height: 44px; }
+  .controls .spacer { display: none; }
+  .netnote { width: 100%; font-size: 13px; }
+  .netnote:not(.off) { display: none; }
+  .stage { display: block; padding: 0; background: var(--ground); }
+  .mobile-only { display: flex; }
+  .phone { width: 100%; height: 100%; border-radius: 0; }
+  .strip { width: 100%; align-items: center; gap: 12px; padding: 6px 10px; background: #191b18; color: #fff; text-align: left; font-size: 13.5px; }
+  .strip .screen { flex: none; }
+  .strip strong { display: block; font-size: 14px; }
+  .mwrap { height: 100%; display: flex; flex-direction: column; }
+  .till { width: 100%; height: auto; flex: 1; min-height: 0; }
+  .thead { flex-wrap: wrap; gap: 6px; padding: 8px 10px; }
+  .thead .shopname { display: none; }
+  .tool { padding: 0 9px; font-size: 14px; }
+  .tabs .tool .ico { display: none; }
+  .tbody { display: flex; flex-direction: column; padding: 10px; gap: 10px; }
+  .cat { flex: 1; }
+  .cathead { flex-wrap: wrap; }
+  .cathead p { display: none; }
+  .cathead h2 { margin-right: auto; font-size: 18px; }
+  .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .card { padding: 30px 4px 8px; min-height: 140px; }
+  .card img { height: 54px; }
+  .card.tall img, .card .bottle { height: 100px; }
+  .cname { font-size: 13.5px; }
+  .fam { font-size: 13.5px; }
+  .price { font-size: 21px; }
+  .price s { display: block; margin: 4px 0 0; }
+  .gonetag { font-size: 12.5px; top: 8px; right: 5px; }
+  .bill { flex: 1; }
+  .till .bill, .till.billopen .cat { display: none; }
+  .till.billopen .bill { display: flex; overflow: auto; }
+  .till.billopen .thead, .till .upsell:empty { display: none; }
+  .till.billopen .bill > .lines { flex: none; overflow: visible; }
+  .till.billopen .acts, .till.billopen .confirm { position: sticky; bottom: -14px; background: var(--paper); padding: 8px 0 6px; margin-bottom: -8px; }
+  .billbar { flex: none; justify-content: space-between; align-items: center; min-height: 56px; border-radius: 14px; padding: 0 16px; background: var(--cream); color: var(--ink); font-weight: 700; font-size: 17px; }
+  .page { margin: 10px; padding: 14px; }
+  .form { grid-template-columns: 1fr 1fr; }
+  .form label:first-child, .form .act { grid-column: 1 / -1; }
+  .custscroll { height: 100%; overflow: auto; }
+  .slips { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="app" v-cloak></div>
+
+<!-- ═════════ App: control row, the screens, dialogs ═════════ -->
+<script type="text/x-template" id="tpl-app">
+<div class="app">
+  <div class="controls">
+    <div class="seg viewseg" role="group" :aria-label="t('Screens shown', 'หน้าจอที่แสดง')">
+      <button v-for="v in views" :key="v.id" type="button" :id="'view-' + v.id" :aria-pressed="S.view === v.id" @click="S.view = v.id">{{ v.label }}</button>
+    </div>
+    <div class="seg" role="group" aria-label="Language">
+      <button type="button" lang="th" :aria-pressed="S.lang === 'th'" @click="S.lang = 'th'">ไทย</button>
+      <button type="button" :aria-pressed="S.lang === 'en'" @click="S.lang = 'en'">English</button>
+    </div>
+    <button type="button" id="net" class="net" role="switch" :aria-checked="S.online" @click="toggleNet">
+      <span class="track" aria-hidden="true"></span>{{ S.online ? t('Internet on', 'อินเทอร์เน็ตเปิด') : t('Internet off', 'อินเทอร์เน็ตปิด') }}
+    </button>
+    <span class="netnote" :class="{ off: !S.online }" aria-live="polite">{{ netNote }}</span>
+  </div>
+
+  <main class="stage" ref="stage">
+    <!-- staff till -->
+    <div v-if="!narrow || S.view === 'stage'" class="unit" :class="{ mwrap: narrow }">
+      <button v-if="narrow" type="button" class="strip mobile-only" @click="S.view = 'customer'">
+        <span class="screen" :style="{ width: '112px', height: '63px' }" aria-hidden="true">
+          <span class="scaled" style="transform:scale(.07)"><customer-screen :s="S" :view="custView"></customer-screen></span>
+        </span>
+        <span><strong>{{ t('Customer screen', 'จอลูกค้า') }}</strong>{{ custSummary }}</span>
+      </button>
+      <p v-if="!narrow" class="caption">{{ t('Staff till: tap here', 'จอพนักงาน: แตะที่นี่') }}</p>
+      <div :class="{ bezel: !narrow }" :style="narrow ? 'display:contents' : ''">
+        <div :class="{ screen: !narrow }" :style="narrow ? 'display:contents' : size(940, 760, scale.till)">
+          <div :class="{ scaled: !narrow }" :style="narrow ? 'display:contents' : { transform: 'scale(' + scale.till + ')' }">
+
+            <section class="till" :class="{ billopen: S.billOpen }" :aria-label="t('Staff till', 'จอพนักงาน')">
+              <header class="thead">
+                <nav class="tabs" :aria-label="t('Till pages', 'หน้าของเครื่องคิดเงิน')">
+                  <button v-for="p in pages" :key="p.id" type="button" class="tool" :aria-current="S.page === p.id ? 'page' : null"
+                    :aria-disabled="p.id !== 'sell' && S.cart.length > 0" @click="goPage(p.id)"><icon :n="p.icon"></icon>{{ p.label }}</button>
+                </nav>
+                <button type="button" class="tool out" :class="{ on: S.paused }" @click="S.paused = !S.paused">
+                  <icon :n="S.paused ? 'play' : 'pause'"></icon>{{ S.paused ? t('Resume', 'กลับมาขายต่อ') : t('Toilet break', 'ไปห้องน้ำ') }}</button>
+                <button type="button" class="tool out" :disabled="!S.orders.length" @click="openReceipt(lastOrder)"><icon n="print"></icon>{{ t('Reprint', 'พิมพ์ซ้ำ') }}</button>
+                <button type="button" class="tool out icon" :disabled="S.qr || S.sync === 'busy'" :aria-label="t('Sync with cloud', 'ซิงก์กับคลาวด์')" @click="cloudSync">
+                  <icon n="cloud" :class="{ spin: S.sync === 'busy' }"></icon></button>
+                <span class="shopname">{{ t('Sample Snack Shop', 'ร้านตัวอย่าง') }}</span>
+              </header>
+
+              <div v-if="S.page === 'sell'" class="tbody">
+                <div class="cat">
+                  <div class="cathead">
+                    <h2>{{ t('Choose items', 'เลือกสินค้า') }}</h2><p>{{ t('Tap to add', 'แตะเพื่อเพิ่ม') }}</p>
+                    <button type="button" class="tool out" @click="openDlg('recent')">{{ t('Recent bills', 'บิลล่าสุด') }}</button>
+                    <button type="button" class="tool out" id="btn-soldout" @click="openDlg('soldout')">{{ t('Sold out', 'ของหมด') }}<template v-if="S.sold.length"> ({{ S.sold.length }})</template></button>
+                  </div>
+                  <div class="cats" role="group" :aria-label="t('Category', 'หมวด')">
+                    <button v-for="c in cats" :key="c.id" type="button" :id="'cat-' + c.id" :aria-pressed="S.cat === c.id" @click="S.cat = c.id">{{ c.label }}</button>
+                  </div>
+
+                  <div v-if="S.cat === 'snack'" class="grid">
+                    <div v-for="f in families" :key="f.id">
+                      <h3 class="fam">{{ t(f.tillEn, f.tillTh) }}</h3>
+                      <div class="col">
+                        <product-card v-for="id in f.items" :key="id" :p="P[id]" :t="t" :price="priceOf(id)" :gone="isSold(id)" @pick="pick"></product-card>
+                      </div>
+                    </div>
+                  </div>
+                  <div v-else class="grid" :class="{ two: true }">
+                    <product-card v-for="id in (S.cat === 'drink' ? ['10', '11'] : ['s1', 's2'])" :key="id" tall
+                      :p="P[id]" :t="t" :price="priceOf(id)" :old="S.channel === 'shop' ? P[id].old : 0" :gone="isSold(id)" @pick="pick"></product-card>
+                  </div>
+
+                  <div aria-live="polite" style="display:flex;flex-direction:column;gap:8px">
+                    <p v-if="S.paused" class="notice">{{ t('Shop is paused. The customer screen says “please wait”. Tap Resume when ready.', 'พักหน้าร้านอยู่ จอลูกค้าแสดง “กรุณารอสักครู่” กดกลับมาขายต่อเมื่อพร้อม') }}</p>
+                    <p v-if="S.lockHint" class="notice">{{ t('There is an open bill. Take the payment or tap Clear before you leave this page.', 'มีบิลค้างอยู่ รับเงินให้เสร็จ หรือกด “ล้างรายการ” ก่อน จึงจะไปหน้าอื่นได้') }}</p>
+                    <p v-if="S.sync === 'ok'" class="notice">{{ t('Data synced and menu updated.', 'ซิงก์ข้อมูลและอัปเดตเมนูแล้ว') }}</p>
+                    <p v-if="S.sync === 'fail'" class="notice bad">{{ t('Cannot reach the cloud. Keep selling: bills stay saved on this device.', 'เชื่อมต่อคลาวด์ไม่ได้ ขายต่อได้ บิลยังเก็บไว้ในเครื่องนี้') }}</p>
+                  </div>
+                </div>
+
+                <div class="bill">
+                  <div class="billhead">
+                    <button v-if="narrow" type="button" class="mini" @click="S.billOpen = false">{{ t('Products', 'สินค้า') }}</button>
+                    <h2>{{ t('Current bill', 'บิลปัจจุบัน') }}</h2>
+                    <span class="pill">{{ S.cart.length }} {{ t(S.cart.length === 1 ? 'line' : 'lines', 'รายการ') }}</span>
+                  </div>
+                  <div class="channels" role="group" :aria-label="t('Sales channel', 'ช่องทางขาย')">
+                    <button v-for="c in channels" :key="c.id" type="button" :class="c.cls" :aria-pressed="S.channel === c.id" :disabled="S.qr" @click="setChannel(c.id)">{{ t(c.en, c.th) }}</button>
+                  </div>
+                  <div aria-live="polite">
+                    <div v-if="S.saved" class="saved"><span>{{ t('Saved', 'บันทึกแล้ว') }} · {{ t('Queue', 'คิว') }} {{ S.saved.q }} · {{ money(S.saved.total) }} {{ t('THB', 'บาท') }}</span>
+                      <button type="button" @click="S.saved = null">{{ t('Close', 'ปิด') }}</button></div>
+                  </div>
+                  <ul class="lines">
+                    <li v-if="!S.cart.length" class="empty"><strong>{{ t('No items yet', 'ยังไม่มีสินค้าในบิล') }}</strong>{{ t('Tap a product to start a bill', 'แตะสินค้าเพื่อเริ่มรายการ') }}</li>
+                    <li v-for="l in S.cart" :key="l.id" class="line">
+                      <span class="lname">{{ t(P[l.id].en, P[l.id].th) }}</span>
+                      <button type="button" class="qbtn" :aria-label="t('Remove one ', 'ลด ') + t(P[l.id].en, P[l.id].th)" @click="change(l.id, -1)">−</button>
+                      <span class="qty">{{ l.qty }}<small>{{ t(P[l.id].unitEn, P[l.id].unit) }}</small></span>
+                      <button type="button" class="qbtn" :aria-label="t('Add one ', 'เพิ่ม ') + t(P[l.id].en, P[l.id].th)" @click="change(l.id, 1)">+</button>
+                      <span class="amt">{{ money(priceOf(l.id) * l.qty) }}</span>
+                    </li>
+                  </ul>
+                  <div class="upsell">
+                    <button v-if="upsell" type="button" @click="change(upsell, 1)">{{ t('Suggest', 'ชวนเพิ่ม') }}: {{ t(P[upsell].shortEn, P[upsell].short) }} {{ money(priceOf(upsell)) }}</button>
+                  </div>
+                  <div v-if="S.discount" class="discrow"><span>{{ t('Discount', 'ส่วนลด') }} ({{ reasonLabel(S.discount.reason) }})</span><span>−{{ money(discountAmt) }}</span></div>
+                  <div class="total"><span>{{ t('Total', 'รวม') }}</span><strong>{{ money(total) }}</strong></div>
+                  <p v-if="shortage.length" class="errtext">{{ t('Ingredients may be short: ', 'วัตถุดิบอาจไม่พอ: ') }}{{ shortage.join(', ') }}. {{ t('Keep selling and tell the owner to count stock.', 'ขายต่อได้ แล้วแจ้งเจ้าของนับสต็อก') }}</p>
+
+                  <div v-if="S.channel !== 'shop'" class="delivery" :class="{ LM: S.channel === 'lineman' }">
+                    {{ t(channelName + ' order · paid in the app, take no money', 'ออเดอร์ ' + channelName + ' · จ่ายผ่านแอปแล้ว ไม่ต้องรับเงิน') }}
+                    <label for="code">{{ t('App order code (required)', 'รหัสออเดอร์จากแอป (จำเป็น)') }}</label>
+                    <input id="code" ref="code" class="field" :class="{ err: S.codeError }" :value="S.code" autocomplete="off" maxlength="14" :aria-invalid="!!S.codeError" @input="typeCode">
+                    <p v-if="S.codeError" class="errtext" role="alert">{{ S.codeError === 'dup' ? t('This code is already saved today.', 'รหัสนี้บันทึกแล้ววันนี้') : t('Type the order code first.', 'กรอกรหัสออเดอร์ก่อน') }}</p>
+                  </div>
+
+                  <div v-if="S.askClear" class="confirm" role="alertdialog" :aria-label="t('Clear the bill', 'ล้างบิล')">
+                    <p>{{ S.qr ? t('The customer may have paid. If you clear now, this bill is gone and no order is recorded.', 'ลูกค้าอาจโอนเงินแล้ว ถ้าล้างรายการ บิลนี้จะหายและไม่มีออเดอร์ในระบบ') : t('Clear the whole bill of ' + S.cart.length + ' lines?', 'ล้างทั้งบิล ' + S.cart.length + ' รายการ ใช่ไหม') }}</p>
+                    <button type="button" class="act fill" ref="keep" @click="S.askClear = false">{{ S.qr ? t('Back to the bill', 'กลับไปที่บิล') : t('Keep it', 'ไม่ล้าง') }}</button>
+                    <button type="button" class="act red" @click="clearBill">{{ t('Clear anyway', 'ล้างรายการทิ้ง') }}</button>
+                  </div>
+                  <div v-else class="acts">
+                    <button type="button" class="act red" :disabled="!S.cart.length" @click="askClear">{{ t('Clear', 'ล้างรายการ') }}</button>
+                    <button type="button" class="act" :disabled="!S.cart.length" @click="openDiscount">{{ t('Discount', 'ส่วนลด') }}</button>
+                    <template v-if="S.channel === 'shop'">
+                      <button type="button" class="act line-green" id="btn-qr" :disabled="!S.cart.length || !total" @click="showQr">{{ t('Show QR', 'แสดง QR') }}</button>
+                      <button type="button" class="act fill" id="btn-paid" :disabled="!S.qr" @click="accept">{{ t('Money received', 'ได้รับเงินแล้ว') }}</button>
+                    </template>
+                    <button v-else type="button" class="act fill wide" id="btn-delivery" :disabled="!S.cart.length" @click="saveDelivery">{{ t('Save ' + channelName + ' order', 'บันทึกออเดอร์ ' + channelName) }}</button>
+                  </div>
+                  <p class="status" aria-live="polite">{{ billStatus }}</p>
+                </div>
+                <button v-if="narrow && !S.billOpen" type="button" class="billbar mobile-only" id="billbar" @click="S.billOpen = true">
+                  <span v-if="S.saved && !S.cart.length">{{ t('Saved', 'บันทึกแล้ว') }} · {{ t('Queue', 'คิว') }} {{ S.saved.q }}</span><span v-else>{{ t('Open bill', 'เปิดบิล') }} · {{ units }} {{ t(units === 1 ? 'item' : 'items', 'ชิ้น') }}</span><span>{{ money(S.saved && !S.cart.length ? S.saved.total : total) }} {{ t('THB', 'บาท') }}</span></button>
+              </div>
+
+              <div v-else-if="S.page === 'waste'" class="page">
+                <h2>{{ t('Waste', 'ของเสีย') }}</h2>
+                <p>{{ t('Record what was thrown away or given free. The ingredients leave stock.', 'บันทึกของที่ทิ้งหรือให้ฟรี วัตถุดิบจะถูกตัดออกจากสต็อก') }}</p>
+                <form class="form" @submit.prevent="saveWaste">
+                  <label>{{ t('Product', 'สินค้า') }}<select class="field" v-model="S.wasteForm.id"><option v-for="id in singles" :key="id" :value="id">{{ t(P[id].en, P[id].th) }}</option></select></label>
+                  <label>{{ t('Quantity', 'จำนวน') }}<input class="field" type="number" min="1" max="50" required v-model.number="S.wasteForm.qty"></label>
+                  <label>{{ t('Reason', 'เหตุผล') }}<select class="field" v-model="S.wasteForm.reason"><option v-for="(r, i) in wasteReasons" :key="i" :value="i">{{ t(r[0], r[1]) }}</option></select></label>
+                  <button type="submit" class="act fill">{{ t('Save', 'บันทึก') }}</button>
+                </form>
+                <ul class="rows" style="margin-top:16px" aria-live="polite">
+                  <li v-for="(w, i) in S.waste" :key="i"><span>{{ t(P[w.id].en, P[w.id].th) }} × {{ w.qty }} · {{ t(wasteReasons[w.reason][0], wasteReasons[w.reason][1]) }}</span><span>{{ clock(w.at) }}</span></li>
+                  <li v-if="!S.waste.length"><span>{{ t('No waste recorded today.', 'วันนี้ยังไม่มีของเสีย') }}</span></li>
+                </ul>
+              </div>
+
+              <div v-else class="page">
+                <h2>{{ t('Count stock', 'นับสต๊อก') }}</h2>
+                <p>{{ t('Type what is really on the shelf. Stock changes to your count.', 'กรอกจำนวนที่นับได้จริง สต็อกจะปรับตามที่นับ') }}</p>
+                <ul class="rows">
+                  <li v-for="(g, k) in G" :key="k"><label :for="'count-' + k">{{ t(g.en, g.th) }} ({{ t(g.unit, g.unitTh) }}) · {{ t('in system', 'ในระบบ') }} {{ whole(stock(k)) }}</label>
+                    <input :id="'count-' + k" class="field" type="number" min="0" v-model="S.countForm[k]"></li>
+                </ul>
+                <div class="pagefoot">
+                  <span aria-live="polite">{{ S.countSaved ? t('Count saved.', 'บันทึกผลนับแล้ว') : t('Filled ' + filled + ' of ' + Object.keys(G).length, 'กรอกแล้ว ' + filled + ' / ' + Object.keys(G).length + ' รายการ') }}</span>
+                  <button type="button" class="act fill" :disabled="!filled" @click="saveCount">{{ t('Save count', 'บันทึกผลนับ') }}</button>
+                </div>
+              </div>
+            </section>
+
+          </div>
+        </div>
+      </div>
+      <div v-if="!narrow" class="foot" aria-hidden="true"></div>
+    </div>
+
+    <!-- customer screen -->
+    <div v-if="!narrow && S.view !== 'owner'" class="unit">
+      <p class="caption">{{ t('Customer screen: follows the till', 'จอลูกค้า: เปลี่ยนตามจอพนักงาน') }}</p>
+      <div class="bezel"><div class="screen" :style="size(1600, 900, scale.cust)">
+        <div class="scaled" :style="{ transform: 'scale(' + scale.cust + ')' }"><customer-screen :s="S" :view="custView"></customer-screen></div>
+      </div></div>
+      <div class="neck" :style="{ height: scale.neck + 'px' }" aria-hidden="true"></div>
+      <div class="foot" aria-hidden="true"></div>
+    </div>
+    <div v-if="narrow && S.view === 'customer'" class="custscroll" ref="custscroll" tabindex="0" :aria-label="t('Customer screen', 'จอลูกค้า')">
+      <div class="screen" :style="{ width: '100%', height: tallHeight + 'px', borderRadius: 0 }">
+        <div class="scaled" ref="tall" :style="{ transform: 'scale(' + scale.tall + ')' }"><customer-screen :s="S" :view="custView" tall></customer-screen></div>
+      </div>
+    </div>
+
+    <!-- owner's phone -->
+    <div v-if="S.view === 'owner'" class="unit" :style="narrow ? 'height:100%' : ''">
+      <p v-if="!narrow" class="caption">{{ t('Owner’s phone', 'มือถือเจ้าของ') }}</p>
+      <div :class="{ bezel: !narrow }" :style="narrow ? 'height:100%;width:100%' : 'border-radius:36px'">
+        <section class="phone" tabindex="0" :aria-label="t('Owner’s phone', 'มือถือเจ้าของ')" :style="narrow ? '' : { height: scale.phone + 'px' }">
+          <div class="owner">
+            <div><h2>{{ t('Today so far', 'ภาพรวมวันนี้') }}</h2><p class="date">{{ longDate }}</p></div>
+            <div aria-live="polite">
+              <div v-if="pendingCount" class="pending" :class="{ syncing: S.online }">
+                <strong>{{ pendingText }}</strong>
+                {{ S.online ? t('Syncing now.', 'กำลังส่งขึ้นคลาวด์') : t('The numbers below stopped at the last sync.', 'ตัวเลขด้านล่างหยุดที่การซิงก์ครั้งล่าสุด') }}
+              </div>
+            </div>
+            <div class="hero">
+              <h3>{{ t('Sales today', 'ยอดขายวันนี้') }}</h3>
+              <span class="big">{{ money(today.sales) }} {{ t('THB', 'บาท') }}</span>
+              <p>{{ today.bills }} {{ t('bills', 'บิล') }} · {{ t('average', 'เฉลี่ย') }} {{ today.bills ? money(Math.round(today.sales / today.bills / 100) * 100) : 0 }} {{ t('THB a bill', 'บาท/บิล') }}</p>
+            </div>
+            <div class="block">
+              <h3>{{ t('Gross profit today', 'กำไรขั้นต้นวันนี้') }}</h3>
+              <ul class="fall">
+                <li v-for="row in waterfall" :key="row.key" :class="row.cls">
+                  <span>{{ row.label }}</span><span>{{ row.value }}</span>
+                  <span class="bar" aria-hidden="true"><i :style="{ left: row.left + '%', width: row.width + '%' }"></i></span>
+                </li>
+              </ul>
+              <p class="note">{{ t('What is left to pay rent, wages and other costs.', 'เหลือไว้จ่ายค่าเช่า ค่าแรง และอื่น ๆ') }}</p>
+            </div>
+            <div class="block">
+              <h3>{{ t('Sales, last 7 days', 'ยอดขาย 7 วันล่าสุด') }}</h3>
+              <ul class="week">
+                <li v-for="d in week" :key="d.label" :class="{ today: d.today }">
+                  <span>{{ d.short }}</span><i :style="{ height: d.h + 'px' }" aria-hidden="true"></i><span>{{ d.label }}</span></li>
+              </ul>
+            </div>
+            <div class="block">
+              <h3>{{ t('Stock', 'สต๊อกวัตถุดิบ') }}<template v-if="lowCount"> · {{ lowCount }} {{ t('to order', 'ควรสั่งของ') }}</template></h3>
+              <ul class="stock">
+                <li v-for="r in stockRows" :key="r.key">
+                  <span>{{ r.name }}<span v-if="r.low" class="low">{{ t('Low', 'ใกล้หมด') }}</span></span>
+                  <span class="days">{{ t('Enough for about ' + r.days + ' days', 'พอใช้ ~' + r.days + ' วัน') }}</span>
+                  <b>{{ r.qty }}</b>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+    <div v-if="!narrow" class="countertop" aria-hidden="true"></div>
+  </main>
+
+  <!-- dialogs -->
+  <dialog ref="dlg" aria-labelledby="dlg-title" @close="S.dlg = null">
+    <div v-if="S.dlg" class="dlg">
+      <header><h2 id="dlg-title">{{ dlgTitle }}</h2><button type="button" class="x" :aria-label="t('Close', 'ปิด')" @click="closeDlg"><icon n="x"></icon></button></header>
+
+      <template v-if="S.dlg === 'soldout'">
+        <p>{{ t('Both screens change at once. Sets follow their parts.', 'ทั้งสองจอเปลี่ยนทันที ชุดเซตเปลี่ยนตามสินค้าในชุด') }}</p>
+        <ul class="rows">
+          <li v-for="id in singles" :key="id"><span>{{ P[id].no }}. {{ t(P[id].en, P[id].th) }}</span>
+            <button type="button" class="sw" role="switch" :data-sold="id" :aria-checked="isSold(id)" :aria-label="t('Sold out: ', 'ของหมด: ') + t(P[id].en, P[id].th)" @click="toggleSold(id)">{{ isSold(id) ? t('Sold out', 'หมด') : t('In stock', 'มี') }}</button></li>
+        </ul>
+        <button type="button" class="act" :disabled="!S.sold.length" @click="S.sold = []">{{ t('Clear all', 'ล้างทั้งหมด') }}</button>
+      </template>
+
+      <template v-else-if="S.dlg === 'sellgone'">
+        <p>{{ t(P[S.dlgArg].en + ' is marked sold out. Sell it anyway?', P[S.dlgArg].th + ' ตั้งว่าหมดอยู่ ขายต่อไหม') }}</p>
+        <div class="confirm">
+          <button type="button" class="act" @click="closeDlg">{{ t('Don’t sell', 'ไม่ขาย') }}</button>
+          <button type="button" class="act fill" @click="change(S.dlgArg, 1); closeDlg()">{{ t('Sell anyway', 'ขายต่อ') }}</button>
+        </div>
+      </template>
+
+      <form v-else-if="S.dlg === 'discount'" @submit.prevent="applyDiscount" style="display:contents" novalidate>
+        <label>{{ t('Baht off', 'ลดกี่บาท') }}<input class="field" :class="{ err: S.discError }" type="number" step="0.01" inputmode="decimal" v-model="S.discForm.amt" @input="S.discError = ''" autofocus></label>
+        <p v-if="S.discError" class="errtext" role="alert">{{ S.discError === 'high' ? t('The discount is more than the bill.', 'ส่วนลดเกินยอดบิล') : t('The discount must be more than 0 baht.', 'ส่วนลดต้องมากกว่า 0 บาท') }}</p>
+        <label>{{ t('Reason', 'เลือกเหตุผล') }}<select class="field" v-model="S.discForm.reason"><option v-for="(r, i) in discReasons" :key="i" :value="i">{{ t(r[0], r[1]) }}</option></select></label>
+        <button type="submit" class="act fill">{{ t('Apply discount', 'ใช้ส่วนลด') }}</button>
+        <button v-if="S.discount" type="button" class="act red" @click="S.discount = null; S.qr = false; closeDlg()">{{ t('Remove discount', 'ยกเลิกส่วนลด') }}</button>
+      </form>
+
+      <template v-else-if="S.dlg === 'recent'">
+        <p v-if="!S.orders.length">{{ t('No bills today yet.', 'วันนี้ยังไม่มีบิล') }}</p>
+        <ul class="rows">
+          <li v-for="o in recent" :key="o.q" style="display:block">
+            <div class="billrow"><strong>{{ t('Queue', 'คิว') }} {{ o.q }} · {{ clock(o.at) }} · {{ t(chan(o.channel).en, chan(o.channel).th) }}</strong><strong>{{ money(o.total) }} {{ t('THB', 'บาท') }}</strong></div>
+            <div>{{ o.lines.map((l) => t(P[l.id].shortEn, P[l.id].short) + ' × ' + l.qty).join(', ') }}</div>
+            <div class="billrow" style="justify-content:flex-start;align-items:center">
+              <span>{{ o.synced ? t('Saved and synced', 'บันทึกและซิงก์แล้ว') : t('Saved, waiting to sync', 'บันทึกแล้ว รอซิงก์') }}</span>
+              <span class="spacer"></span>
+              <button v-if="swaps(o).length" type="button" class="mini" @click="openSwap(o)">{{ t('Change item', 'แก้รายการ') }}</button>
+              <button type="button" class="mini" @click="openReceipt(o)">{{ t('Receipt', 'ใบเสร็จ') }}</button>
+            </div>
+          </li>
+        </ul>
+      </template>
+
+      <form v-else-if="S.dlg === 'swap'" @submit.prevent="confirmSwap" style="display:contents">
+        <p>{{ t('Only items with the same price can be swapped, so the total stays the same.', 'เปลี่ยนสินค้าในบิลได้เฉพาะสินค้าราคาเท่ากัน ยอดบิลจะไม่เปลี่ยน') }}</p>
+        <label>{{ t('Change', 'เปลี่ยน') }}<select class="field" v-model="S.swapForm.pick"><option v-for="(s, i) in swaps(dlgOrder)" :key="i" :value="i">{{ t(P[s.from].en, P[s.from].th) }} → {{ t(P[s.to].en, P[s.to].th) }}</option></select></label>
+        <label>{{ t('Reason', 'เหตุผล') }}<select class="field" v-model="S.swapForm.reason"><option v-for="(r, i) in swapReasons" :key="i" :value="i">{{ t(r[0], r[1]) }}</option></select></label>
+        <button type="submit" class="act fill">{{ t('Confirm change', 'ยืนยันแก้รายการ') }}</button>
+      </form>
+
+      <template v-else-if="S.dlg === 'receipt' && dlgOrder">
+        <p>{{ t('Preview of the two slips. No printer is connected in this demo.', 'ตัวอย่างใบเสร็จสองใบ เดโมนี้ไม่ได้ต่อเครื่องพิมพ์') }}</p>
+        <div class="slips">
+          <div class="slip">
+            <strong>ร้านขนมตัวอย่าง</strong><br>Sample Snack Shop<br>หมายเลขคิว<span class="q">{{ dlgOrder.q }}</span>
+            <ul><li v-for="l in dlgOrder.lines" :key="l.id"><span>{{ l.qty }} × {{ P[l.id].short }}</span><span>{{ money(l.price * l.qty) }}</span></li></ul>
+            <div v-if="dlgOrder.discount" class="sumrow"><span>ส่วนลด ({{ discReasons[dlgOrder.reason][1] }})</span><span>−{{ money(dlgOrder.discount) }}</span></div>
+            <div class="sumrow"><strong>ยอดชำระ</strong><strong>{{ money(dlgOrder.total) }}</strong></div>
+            <p>@sample.shop<br>{{ clock(dlgOrder.at) }} · {{ dlgOrder.ref }}</p>
+          </div>
+          <div class="slip">
+            ใบพนักงาน<span class="q">{{ dlgOrder.q }}</span>
+            <ul><template v-for="l in dlgOrder.lines" :key="l.id"><li><strong>{{ P[l.id].short }}</strong><strong>× {{ l.qty }}</strong></li>
+              <li v-for="part in (P[l.id].parts || [])" :key="part" style="padding-left:12px">{{ P[part].short }}</li></template></ul>
+            {{ chan(dlgOrder.channel).th }}<template v-if="dlgOrder.code"> · {{ dlgOrder.code }}</template>
+          </div>
+        </div>
+        <button type="button" class="act" @click="openDlg('recent')">{{ t('All bills today', 'บิลทั้งหมดวันนี้') }}</button>
+      </template>
+    </div>
+  </dialog>
+</div>
+</script>
+
+<!-- ═════════ Customer screen: menu always visible, right panel changes ═════════ -->
+<script type="text/x-template" id="tpl-cust">
+<div class="cust" :class="{ tall }" lang="th">
+  <div v-if="view.state === 'paused'" class="pause">
+    <icon n="pause"></icon><h2>กรุณารอสักครู่</h2>
+    <p>พนักงานจะกลับมาให้บริการเร็ว ๆ นี้<br>ขอบคุณที่รอนะคะ</p><p>Back in a moment</p>
+  </div>
+  <template v-else>
+    <div class="menu">
+      <div class="mhead">
+        <div><strong>ร้านขนมตัวอย่าง</strong><span>Sample Snack Shop</span></div>
+        <div><strong>เลือกความอร่อยที่ใช่</strong><span>Find your favourite</span></div>
+      </div>
+      <h3 class="mlabel">ของหวาน<span>Desserts</span></h3>
+      <div class="groups">
+        <div v-for="f in families" :key="f.id">
+          <div v-for="id in f.items" :key="id" class="tag" :class="{ lit: view.lit.includes(id) }">
+            <b>{{ P[id].no }}</b><span>{{ P[id].flavour }}<small>{{ P[id].flavourEn }}</small></span></div>
+          <div class="photos">
+            <div v-for="id in f.items" :key="id" :class="{ gonepic: view.sold.includes(id) }">
+              <img :src="P[id].img" alt="">
+              <p v-if="view.sold.includes(id)" class="cover">หมดชั่วคราว<small>Sold out</small></p>
+            </div>
+          </div>
+          <div class="family" :class="{ lit: f.items.some((id) => view.lit.includes(id)) }">
+            <strong>{{ f.th }}</strong><span>{{ f.en }}</span><em>{{ P[f.items[0]].price / 100 }}<small>บาท</small></em>
+          </div>
+        </div>
+      </div>
+      <div class="drinks">
+        <h3 class="mlabel">เครื่องดื่ม<span>Drinks</span></h3>
+        <div v-for="id in ['10', '11']" :key="id" class="drink">
+          <div class="bottles" :class="{ gonepic: view.sold.includes(id) }"><span v-for="n in (id === '11' ? 3 : 1)" :key="n" class="bottle"><img :src="P[id].img" alt=""></span></div>
+          <div>
+            <div class="tag" :class="{ lit: view.lit.includes(id) }"><b>{{ P[id].no }}</b><span>{{ P[id].flavour }}<small>{{ P[id].flavourEn }}</small></span></div>
+            <em>{{ P[id].price / 100 }}<small>บาท</small><s v-if="P[id].old">{{ P[id].old / 100 }}</s></em>
+            <span v-if="view.sold.includes(id)">หมดชั่วคราว · Sold out</span>
+          </div>
+        </div>
+      </div>
+      <p class="social"><span><icon n="facebook"></icon>ร้านขนมตัวอย่าง</span><span><icon n="instagram"></icon>@sample.shop</span></p>
+    </div>
+
+    <div v-if="view.state === 'order'" class="panel order" :class="{ compact: view.lines.length > 3, tiny: view.lines.length > 6 }">
+      <header><p>เลือกความอร่อยแล้ว</p><h2>รายการของคุณ</h2><p>Your order</p></header>
+      <p class="cols"><span>รายการขนม</span><span>บาท</span></p>
+      <ul>
+        <li v-for="l in view.lines.slice(-8)" :key="l.id">
+          <b>{{ P[l.id].th }}</b><span class="en">{{ P[l.id].en }}</span><span class="count">จำนวน {{ l.qty }} {{ P[l.id].unit }}</span><i>{{ money(l.price * l.qty) }}</i>
+        </li>
+      </ul>
+      <p v-if="view.discount" class="disc"><span>ส่วนลด / Discount</span><span>−{{ money(view.discount) }}</span></p>
+      <div class="sum"><div><b>ยอดรวม</b><br>Total</div><strong>{{ money(view.total) }}</strong><div><b>บาท</b><br>THB</div></div>
+    </div>
+
+    <div v-else-if="view.state === 'qr'" class="panel qrcard">
+      <h2>สแกนเพื่อชำระเงิน</h2><p>Scan to pay · PromptPay<br>จ่ายให้ ร้านขนมตัวอย่าง</p>
+      <div class="qrbox">
+        <svg viewBox="0 0 250 250" role="img" aria-label="Sample QR pattern, cannot be scanned" shape-rendering="crispEdges">
+          <g transform="scale(10)">
+            <path :d="qrPath" fill="#1b3017"></path>
+            <g fill="none" stroke="#1b3017" stroke-width="1" shape-rendering="auto"><circle cx="3" cy="3" r="2.4"></circle><circle cx="22" cy="3" r="2.4"></circle><circle cx="3" cy="22" r="2.4"></circle></g>
+          </g>
+          <rect x="20" y="96" width="210" height="58" rx="10" fill="#9c3d1c"></rect>
+          <text x="125" y="140" text-anchor="middle" fill="#fff" font-size="40" font-weight="800">SAMPLE</text>
+        </svg>
+      </div>
+      <strong>{{ money(view.total) }}<small>บาท</small></strong><p>{{ view.units }} รายการ · {{ view.units }} items</p>
+    </div>
+
+    <div v-else-if="view.state === 'paid'" class="panel paid">
+      <h2>ขอบคุณค่ะ</h2><p>Thank you</p><p><br>คิวของคุณ · Your number</p><strong>{{ view.q }}</strong><p>เก็บหมายเลขนี้ไว้รับขนม<br>Keep this number to collect</p>
+    </div>
+
+    <div v-else-if="s.ad === 0" key="ad0" class="panel promo">
+      <h2>สองกล่อง<br>คุ้มกว่า</h2>
+      <div class="pics">
+        <img :src="P['3'].img" alt="" style="left:0;top:4%;width:74%;height:62%"><img :src="P['5'].img" alt="" style="right:0;bottom:4%;width:74%;height:62%">
+      </div>
+      <div class="deal"><p>สอดไส้ + ทองม้วนสด<br>Two boxes<br>ปกติ 95 บาท</p><strong>89<small>บาท</small></strong></div>
+    </div>
+    <div v-else key="ad1" class="panel promo">
+      <h2>มะพร้าว<br>3 ขวด</h2>
+      <div class="pics">
+        <span v-for="n in 3" :key="n" class="bottle"><img :src="P['10'].img" alt=""></span>
+      </div>
+      <div class="deal"><p>Coconut water ×3<br>ปกติ 105 บาท<br>ประหยัด 10</p><strong>95<small>บาท</small></strong></div>
+    </div>
+  </template>
+</div>
+</script>
+
+<script>
+(function () {
+'use strict';
+const { createApp, reactive, nextTick } = Vue;
+
+/* ───── sample catalogue. Money is stored in satang. ───── */
+const img = (name) => './assets/img/pos-' + name + '-cut.webp';
+function product(no, price, short, shortEn, th, en, extra) {
+  return { no, price: price * 100, short, shortEn, th, en, unit: 'กล่อง', unitEn: 'box', ...extra };
+}
+const P = {
+  1: product(1, 60, 'กรอบ สังขยา', 'Crispy custard', 'ทองม้วนกรอบห่อสด สังขยาใบเตย', 'Crispy roll · pandan custard', { flavour: 'สังขยา', flavourEn: 'Custard', img: img('krob-hor-sod'), recipe: { flour: 45, milk: 50, sugar: 25, egg: 1, pandan: 10, box: 1 } }),
+  2: product(2, 60, 'กรอบ ข้าวโพด', 'Crispy corn', 'ทองม้วนกรอบห่อสด ครีมข้าวโพด', 'Crispy roll · corn cream', { flavour: 'ครีมข้าวโพด', flavourEn: 'Corn cream', img: img('krob-hor-sod-corn'), recipe: { flour: 45, milk: 40, sugar: 20, egg: 1, corn: 60, box: 1 } }),
+  3: product(3, 50, 'สอดไส้ สังขยา', 'Filled custard', 'ทองม้วนสดสอดไส้ สังขยา', 'Filled roll · pandan custard', { flavour: 'สังขยา', flavourEn: 'Custard', img: img('sod-sord-sai'), recipe: { flour: 35, milk: 45, sugar: 18, egg: 1, pandan: 15, box: 1 } }),
+  4: product(4, 50, 'สอดไส้ ข้าวโพด', 'Filled corn', 'ทองม้วนสดสอดไส้ ครีมข้าวโพด', 'Filled roll · corn cream', { flavour: 'ครีมข้าวโพด', flavourEn: 'Corn cream', img: img('sod-sord-sai-corn'), recipe: { flour: 35, milk: 40, sugar: 18, pandan: 15, corn: 50, box: 1 } }),
+  5: product(5, 45, 'สด มะพร้าว', 'Soft coconut', 'ทองม้วนสดมะพร้าวอ่อน', 'Soft roll · young coconut', { flavour: 'มะพร้าวอ่อน', flavourEn: 'Coconut', img: img('sod-maprao-on'), recipe: { flour: 35, milk: 35, sugar: 15, pandan: 15, coco: 45, box: 1 } }),
+  6: product(6, 45, 'สด ข้าวโพด', 'Soft corn', 'ทองม้วนสดข้าวโพดหวาน', 'Soft roll · sweet corn', { flavour: 'ข้าวโพดหวาน', flavourEn: 'Sweet corn', img: img('sod-maprao-on-corn'), recipe: { flour: 35, milk: 35, sugar: 15, pandan: 15, corn: 50, box: 1 } }),
+  10: product(10, 35, 'น้ำมะพร้าว', 'Coconut water', 'น้ำมะพร้าวขวด', 'Coconut water bottle', { flavour: 'น้ำมะพร้าว', flavourEn: 'Coconut water', unit: 'ขวด', unitEn: 'bottle', bottles: 1, img: img('coconut-water-bottle'), recipe: { water: 270, bottle: 1 } }),
+  11: product(11, 95, 'มะพร้าว 3 ขวด', 'Coconut water ×3', 'น้ำมะพร้าว 3 ขวด', 'Coconut water, three bottles', { flavour: '3 ขวด', flavourEn: '×3, save 10', unit: 'ชุด', unitEn: 'pack', old: 10500, bottles: 3, img: img('coconut-water-bottle'), recipe: { water: 810, bottle: 3 } }),
+  s1: product('A', 89, 'คู่สังขยา', 'Custard pair', 'ชุดคู่ สอดไส้สังขยา + สดมะพร้าว', 'Pair: filled custard + soft coconut', { unit: 'ชุด', unitEn: 'set', old: 9500, parts: ['3', '5'], img: img('sod-sord-sai') }),
+  s2: product('B', 89, 'คู่ข้าวโพด', 'Corn pair', 'ชุดคู่ สอดไส้ข้าวโพด + สดข้าวโพด', 'Pair: filled corn + soft corn', { unit: 'ชุด', unitEn: 'set', old: 9500, parts: ['4', '6'], img: img('sod-sord-sai-corn') })
+};
+Object.entries(P).forEach(([id, p]) => { p.id = id; });
+const FAMILIES = [
+  { id: 'crisp', items: ['1', '2'], tillTh: 'กรอบห่อสด', tillEn: 'Crispy rolls', th: 'ทองม้วนกรอบห่อสด', en: 'Crispy rolls' },
+  { id: 'filled', items: ['3', '4'], tillTh: 'สดสอดไส้', tillEn: 'Filled soft rolls', th: 'ทองม้วนสดสอดไส้', en: 'Filled rolls' },
+  { id: 'soft', items: ['5', '6'], tillTh: 'ทองม้วนสด', tillEn: 'Soft rolls', th: 'ทองม้วนสด', en: 'Soft rolls' }
+];
+const SINGLES = ['1', '2', '3', '4', '5', '6', '10', '11'];
+
+/* Invented ingredients: cost in baht per unit, days of stock at the start of the demo. */
+const ingredient = (en, th, unit, unitTh, cost, days) => ({ en, th, unit, unitTh, cost, days });
+const G = {
+  flour: ingredient('Rice flour mix', 'แป้งผสม', 'g', 'ก.', 0.04, 6),
+  milk: ingredient('Coconut milk', 'กะทิ', 'g', 'ก.', 0.12, 3),
+  sugar: ingredient('Sugar', 'น้ำตาล', 'g', 'ก.', 0.03, 9),
+  egg: ingredient('Eggs', 'ไข่', 'pc', 'ฟอง', 4.5, 1.6),
+  pandan: ingredient('Pandan juice', 'น้ำใบเตย', 'ml', 'มล.', 0.08, 4),
+  corn: ingredient('Sweet corn', 'ข้าวโพดหวาน', 'g', 'ก.', 0.09, 2.5),
+  coco: ingredient('Young coconut meat', 'เนื้อมะพร้าวอ่อน', 'g', 'ก.', 0.16, 1.4),
+  water: ingredient('Coconut water', 'น้ำมะพร้าว', 'ml', 'มล.', 0.05, 2.8),
+  box: ingredient('Snack boxes', 'กล่องขนม', 'pc', 'ใบ', 3.5, 5),
+  bottle: ingredient('Bottles', 'ขวด', 'pc', 'ใบ', 4, 7)
+};
+const CHANNELS = [
+  { id: 'shop', th: 'หน้าร้าน', en: 'Walk-in', cls: '', fee: 0 },
+  { id: 'grab', th: 'Grab', en: 'Grab', cls: 'Grab', fee: 0.3 },
+  { id: 'lineman', th: 'LINE MAN', en: 'LINE MAN', cls: 'LM', fee: 0.3 }
+];
+const DISC_REASONS = [['End of day', 'ลดท้ายวัน'], ['Regular customer', 'ลูกค้าประจำ'], ['Our mistake', 'ทำพลาดชดเชย'], ['Staff purchase', 'พนักงานซื้อ']];
+const WASTE_REASONS = [['Expired', 'หมดอายุ'], ['Dropped', 'ทำหล่น'], ['Burnt', 'ไหม้'], ['Given free', 'ให้ฟรี'], ['Other', 'อื่น ๆ']];
+const SWAP_REASONS = [['Wrong filling tapped', 'กดผิดไส้'], ['Customer changed mind', 'ลูกค้าเปลี่ยนใจก่อนรับของ'], ['Other', 'อื่น ๆ']];
+
+/* delivery apps have their own, higher price list */
+const channelPrice = (id, channel) => P[id].price + (channel === 'shop' ? 0 : (P[id].parts ? 1500 : id === '10' || id === '11' ? 500 : 1000));
+
+/* what one line of a bill takes from stock */
+function usage(lines) {
+  const out = {};
+  lines.forEach((l) => (P[l.id].parts || [l.id]).forEach((part) => {
+    Object.entries(P[part].recipe).forEach(([k, q]) => { out[k] = (out[k] || 0) + q * l.qty; });
+  }));
+  return out;
+}
+const costOf = (lines) => Object.entries(usage(lines)).reduce((sum, [k, q]) => sum + q * G[k].cost * 100, 0);
+
+/* ───── history for the chart and today's earlier bills ───── */
+const TYPICAL = { 1: 16, 2: 12, 3: 11, 4: 9, 5: 14, 6: 8, 10: 13, 11: 3 };
+const DAY_SHAPE = [0.82, 0.94, 0.88, 1.12, 1.3, 1.02];
+const typicalLines = (factor) => Object.entries(TYPICAL).map(([id, q]) => ({ id, qty: Math.round(q * factor) }));
+const pastDays = () => DAY_SHAPE.map((factor) => typicalLines(factor).reduce((sum, l) => sum + P[l.id].price * l.qty, 0));
+
+const EARLIER = [
+  [['1', 1], ['10', 1]], [['5', 2]], [['3', 1], ['6', 1]], [['2', 2], ['10', 2]], [['s1', 1]], [['1', 2]],
+  [['11', 1], ['5', 1]], [['4', 1]], [['1', 1], ['2', 1], ['3', 1]], [['6', 2], ['10', 1]], [['5', 1], ['1', 1]]
+];
+function makeOrder(q, at, lines, channel = 'shop', extra = {}) {
+  const priced = lines.map((l) => ({ id: l.id, qty: l.qty, price: channelPrice(l.id, channel) }));
+  const sub = priced.reduce((s, l) => s + l.price * l.qty, 0);
+  const discount = extra.discount || 0;
+  const rate = CHANNELS.find((c) => c.id === channel).fee;
+  return { q, at, ref: 'R-' + String(1000 + q), channel, lines: priced, discount, reason: extra.reason || 0, code: extra.code || '', total: sub - discount, fee: Math.round((sub - discount) * rate), synced: true };
+}
+function seedOrders() {
+  const now = Date.now();
+  return EARLIER.map((bill, i) => {
+    const at = now - (EARLIER.length - i) * 14 * 60000;
+    const lines = bill.map(([id, qty]) => ({ id, qty }));
+    return i === 6 ? makeOrder(i + 1, at, lines, 'grab', { code: 'GF-482' }) : makeOrder(i + 1, at, lines);
+  });
+}
+function openingStock(orders) {
+  const daily = usage(typicalLines(1));
+  const used = usage(orders.flatMap((o) => o.lines));
+  return Object.fromEntries(Object.entries(G).map(([k, g]) => [k, Math.round((daily[k] || 0) * g.days + (used[k] || 0))]));
+}
+
+/* ───── one state object drives every screen ───── */
+function initialState(lang) {
+  const orders = seedOrders();
+  return {
+    lang, view: 'stage', online: true, page: 'sell', cat: 'snack', billOpen: false,
+    cart: [], channel: 'shop', code: '', codeError: '', discount: null, qr: false, askClear: false,
+    saved: null, paid: null, paused: false, lockHint: false, sync: '', ad: 0,
+    sold: [], orders, open: openingStock(orders), waste: [], adjust: [], countForm: {}, countSaved: false,
+    wasteForm: { id: '1', qty: 1, reason: 0 }, discForm: { amt: '', reason: 0 }, discError: '', swapForm: { pick: 0, reason: 0 },
+    dlg: null, dlgArg: null
+  };
+}
+const browserLang = (navigator.language || '').toLowerCase().startsWith('th') ? 'th' : 'en';
+const S = reactive(initialState(browserLang));
+
+/* ───── timers (all cleared on "Start over") ───── */
+const timers = {};
+function later(name, ms, fn) { clearTimeout(timers[name]); timers[name] = setTimeout(fn, ms); }
+function clearTimers() { Object.values(timers).forEach(clearTimeout); }
+
+const money = (satang) => (satang / 100).toLocaleString('en-US', { maximumFractionDigits: 2 });
+
+/* ───── icons: one stroke style ───── */
+const ICONS = {
+  bag: 'M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2', bin: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
+  clipboard: 'M9 4H6v16h12V4h-3M9 3h6v3H9zM9 13l2 2 4-4', pause: 'M9 5v14M15 5v14', play: 'M8 5l11 7-11 7z',
+  print: 'M7 8V3h10v5M7 17H4V9h16v8h-3M7 14h10v7H7z', cloud: 'M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9M12 11v9M9 17l3 3 3-3',
+  x: 'M6 6l12 12M18 6L6 18', facebook: 'M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v6h4v-6h3l1-4h-4V8z',
+  instagram: 'M4 8a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7M17 7h.01'
+};
+const Icon = { props: ['n'], computed: { d() { return ICONS[this.n]; } }, template: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path :d="d"></path></svg>' };
+
+const ProductCard = {
+  props: { p: Object, t: Function, price: Number, old: Number, gone: Boolean, tall: Boolean }, emits: ['pick'],
+  methods: { money },
+  template: `<button type="button" class="card" :class="{ gone, tall }" :data-p="p.id" @click="$emit('pick', p.id)">
+    <span class="badge">{{ p.no }}</span><span v-if="gone" class="gonetag">{{ t('Out', 'หมด') }}</span>
+    <span v-if="p.bottles" class="bottle"><img :src="p.img" alt=""></span><img v-else :src="p.img" alt=""><span class="cname">{{ t(p.shortEn, p.short) }}</span>
+    <span class="price">{{ money(price) }}<small>{{ t('THB', 'บาท') }}</small><s v-if="old">{{ money(old) }}</s></span></button>`
+};
+
+/* fixed pseudo-random pattern: looks like a code, holds no data */
+function fakeQr() {
+  let seed = 7, d = '';
+  const corner = (x, y) => (x < 7 && y < 7) || (x > 17 && y < 7) || (x < 7 && y > 17);
+  for (let y = 0; y < 25; y++) for (let x = 0; x < 25; x++) {
+    seed = (seed * 73 + 41) % 997;
+    if (!corner(x, y) && seed % 100 < 46) d += `M${x} ${y}h1v1h-1z`;
+  }
+  return d;
+}
+const CustomerScreen = {
+  template: '#tpl-cust', props: { s: Object, view: Object, tall: Boolean }, components: { Icon },
+  data: () => ({ P, families: FAMILIES, qrPath: fakeQr() }), methods: { money }
+};
+
+/* ───── the app ───── */
+const app = createApp({
+  template: '#tpl-app',
+  components: { Icon, ProductCard, CustomerScreen },
+  data: () => ({ S, P, G, families: FAMILIES, singles: SINGLES, channels: CHANNELS, discReasons: DISC_REASONS, wasteReasons: WASTE_REASONS, swapReasons: SWAP_REASONS, narrow: false, scale: { till: 0.8, cust: 0.37, tall: 0.48, phone: 700, neck: 0 }, tallHeight: 900 }),
+  computed: {
+    views() {
+      const stage = { id: 'stage', label: this.narrow ? this.t('Till', 'จอขาย') : this.t('Till and customer screen', 'จอขายและจอลูกค้า') };
+      const owner = { id: 'owner', label: this.narrow ? this.t('Owner', 'เจ้าของ') : this.t('Owner’s phone', 'มือถือเจ้าของ') };
+      return this.narrow ? [stage, { id: 'customer', label: this.t('Customer screen', 'จอลูกค้า') }, owner] : [stage, owner];
+    },
+    pages() { return [{ id: 'sell', icon: 'bag', label: this.t('Sell', 'ขาย') }, { id: 'waste', icon: 'bin', label: this.t('Waste', 'ของเสีย') }, { id: 'count', icon: 'clipboard', label: this.t('Count', 'นับของ') }]; },
+    cats() { return [{ id: 'snack', label: this.t('Snacks', 'ขนม') }, { id: 'drink', label: this.t('Drinks', 'เครื่องดื่ม') }, { id: 'set', label: this.t('Sets', 'ชุดเซต') }]; },
+    units() { return S.cart.reduce((n, l) => n + l.qty, 0); },
+    subtotal() { return S.cart.reduce((n, l) => n + this.priceOf(l.id) * l.qty, 0); },
+    discountAmt() { return S.discount ? Math.min(S.discount.amt, this.subtotal) : 0; },
+    total() { return this.subtotal - this.discountAmt; },
+    channelName() { return this.chan(S.channel).en; },
+    lastOrder() { return S.orders[S.orders.length - 1]; },
+    recent() { return [...S.orders].reverse(); },
+    dlgOrder() { return S.orders.find((o) => o.q === S.dlgArg); },
+    filled() { return Object.values(S.countForm).filter((v) => v !== '' && v != null).length; },
+    custView() {
+      const walkIn = S.channel === 'shop' && S.cart.length > 0;
+      const state = S.paused ? 'paused' : S.paid ? 'paid' : !walkIn ? 'idle' : S.qr ? 'qr' : 'order';
+      const lines = walkIn ? S.cart.map((l) => ({ ...l, price: this.priceOf(l.id) })) : [];
+      const lit = lines.flatMap((l) => P[l.id].parts || [l.id]);
+      return { state, lines, lit, sold: S.sold, total: this.total, discount: this.discountAmt, units: this.units, q: S.paid };
+    },
+    custSummary() {
+      const v = this.custView;
+      const text = {
+        paused: ['Shows “please wait”', 'แสดง “กรุณารอสักครู่”'], idle: ['Menu and promotion', 'เมนูและโปรโมชัน'],
+        order: ['Your order, ' + money(v.total) + ' THB', 'รายการของคุณ ' + money(v.total) + ' บาท'],
+        qr: ['QR to pay ' + money(v.total) + ' THB', 'QR จ่าย ' + money(v.total) + ' บาท'], paid: ['Thank you, number ' + v.q, 'ขอบคุณ คิว ' + v.q]
+      }[v.state];
+      return this.t(...text);
+    },
+    upsell() {
+      if (S.channel !== 'shop' || S.qr) return null;
+      const snacks = S.cart.flatMap((l) => P[l.id].parts || [l.id]).filter((id) => Number(id) <= 6);
+      const textures = new Set(snacks.map((id) => (Number(id) <= 2 ? 'crisp' : 'soft')));
+      if (textures.size !== 1) return null;
+      const id = textures.has('crisp') ? '5' : '1';
+      return this.isSold(id) ? null : id;
+    },
+    shortage() {
+      return Object.entries(usage(S.cart)).filter(([k, q]) => this.stock(k) < q).slice(0, 2).map(([k]) => this.t(G[k].en, G[k].th));
+    },
+    billStatus() {
+      if (S.qr) return this.t('QR is on the customer screen', 'QR แสดงบนจอลูกค้าแล้ว');
+      if (S.cart.length && !this.total) return this.t('Total is 0, so there is no QR. Lower the discount.', 'ยอดเป็น 0 บาท แสดง QR ไม่ได้ ลดส่วนลดลง');
+      return '';
+    },
+    /* ── owner: the cloud only knows synced records ── */
+    cloudOrders() { return S.orders.filter((o) => o.synced); },
+    pendingBills() { return S.orders.length - this.cloudOrders.length; },
+    pendingCount() { return this.pendingBills + [...S.waste, ...S.adjust].filter((r) => !r.synced).length; },
+    pendingText() {
+      const n = this.pendingBills, other = this.pendingCount - n;
+      if (!other) return this.t(n + (n === 1 ? ' bill' : ' bills') + ' waiting to sync', n + ' บิลรอส่งขึ้นคลาวด์');
+      return this.t(this.pendingCount + ' records waiting to sync', this.pendingCount + ' รายการรอส่งขึ้นคลาวด์');
+    },
+    netNote() {
+      if (!S.online) return this.pendingCount ? this.pendingText + '. ' + this.t('Selling still works.', 'ยังขายได้ตามปกติ') : this.t('Selling still works. Try it.', 'ยังขายได้ตามปกติ ลองดู');
+      return this.pendingCount ? this.pendingText : this.t('Everything is synced', 'ข้อมูลซิงก์ครบแล้ว');
+    },
+    today() {
+      const o = this.cloudOrders;
+      const sales = o.reduce((n, x) => n + x.total, 0), fee = o.reduce((n, x) => n + x.fee, 0);
+      const materials = o.reduce((n, x) => n + costOf(x.lines), 0);
+      return { sales, fee, materials, profit: sales - fee - materials, bills: o.length };
+    },
+    waterfall() {
+      const d = this.today, pct = (v) => (d.sales ? Math.max(0, v) / d.sales * 100 : 0);
+      const baht = (v) => money(Math.round(v / 100) * 100);
+      return [
+        { key: 's', label: this.t('Sales', 'ยอดขายสุทธิ'), value: baht(d.sales), left: 0, width: 100 },
+        { key: 'f', cls: 'minus', label: this.t('Delivery app fee', 'ค่า GP แพลตฟอร์ม'), value: '−' + baht(d.fee), left: pct(d.sales - d.fee), width: pct(d.fee) },
+        { key: 'm', cls: 'minus', label: this.t('Ingredients used', 'ต้นทุนวัตถุดิบ'), value: '−' + baht(d.materials), left: pct(d.profit), width: pct(d.materials) },
+        { key: 'p', cls: 'result', label: this.t('Gross profit', 'กำไรขั้นต้น'), value: baht(d.profit), left: 0, width: pct(d.profit) }
+      ];
+    },
+    week() {
+      const values = [...pastDays(), this.today.sales], max = Math.max(...values);
+      const locale = S.lang === 'th' ? 'th-TH' : 'en-GB';
+      return values.map((v, i) => {
+        const date = new Date(Date.now() - (6 - i) * 86400000);
+        return { today: i === 6, h: Math.round(v / max * 90), short: (v / 100000).toFixed(1) + 'k', label: date.toLocaleDateString(locale, { weekday: 'short' }) };
+      });
+    },
+    longDate() { return new Date().toLocaleDateString(S.lang === 'th' ? 'th-TH' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' }); },
+    stockRows() {
+      const daily = usage(typicalLines(1));
+      return Object.entries(G).map(([key, g]) => {
+        const have = this.stock(key, true), days = Math.max(0, have) / daily[key];
+        const big = (g.unit === 'g' || g.unit === 'ml') && Math.abs(have) >= 1000;
+        const unit = big ? (g.unit === 'g' ? this.t('kg', 'กก.') : this.t('L', 'ล.')) : this.t(g.unit, g.unitTh);
+        return { key, name: this.t(g.en, g.th), days: days.toFixed(1), low: days < 2, qty: (big ? (have / 1000).toFixed(2) : this.whole(have)) + ' ' + unit };
+      }).sort((a, b) => a.days - b.days);
+    },
+    lowCount() { return this.stockRows.filter((r) => r.low).length; },
+    dlgTitle() {
+      const titles = {
+        soldout: ['Sold out today', 'ของหมดชั่วคราว'], sellgone: ['Marked sold out', 'สินค้าตั้งว่าหมดอยู่'], discount: ['Discount', 'ส่วนลด'],
+        recent: ['Recent bills', 'บิลล่าสุด'], swap: ['Change an item', 'แก้รายการ'], receipt: ['Receipt', 'ใบเสร็จ']
+      };
+      return S.dlg ? this.t(...titles[S.dlg]) : '';
+    }
+  },
+  methods: {
+    money,
+    t(en, th) { return S.lang === 'th' ? th : en; },
+    whole(n) { return Math.round(n).toLocaleString('en-US'); },
+    clock(at) { return new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); },
+    chan(id) { return CHANNELS.find((c) => c.id === id); },
+    priceOf(id) { return channelPrice(id, S.channel); },
+    reasonLabel(i) { return this.t(...DISC_REASONS[i]); },
+    isSold(id) { return (P[id].parts || [id]).some((part) => S.sold.includes(part)); },
+    stock(k, cloudOnly) {
+      const keep = (r) => !cloudOnly || r.synced;
+      const sold = usage(S.orders.filter(keep).flatMap((o) => o.lines))[k] || 0;
+      const wasted = usage(S.waste.filter(keep))[k] || 0;
+      const adjusted = S.adjust.filter(keep).reduce((n, a) => n + (a.delta[k] || 0), 0);
+      return S.open[k] - sold - wasted + adjusted;
+    },
+    size(w, h, s) { return { width: Math.round(w * s) + 'px', height: Math.round(h * s) + 'px' }; },
+
+    /* ── bill ── */
+    pick(id) { if (this.isSold(id)) this.openDlg('sellgone', id); else this.change(id, 1); },
+    change(id, by) {
+      const line = S.cart.find((l) => l.id === id);
+      if (by > 0 && S.channel === 'shop') { S.paid = null; clearTimeout(timers.paid); }
+      if (!line) S.cart = [...S.cart, { id, qty: by }];
+      else S.cart = S.cart.map((l) => (l.id === id ? { ...l, qty: l.qty + by } : l)).filter((l) => l.qty > 0);
+      S.qr = false; S.askClear = false; S.saved = null;
+      if (!S.cart.length) { S.discount = null; S.billOpen = false; }
+      this.guide();
+    },
+    setChannel(id) {
+      if (S.channel === id) return;
+      Object.assign(S, { channel: id, discount: null, code: '', codeError: '', askClear: false });
+    },
+    typeCode(e) { S.code = e.target.value.toUpperCase(); e.target.value = S.code; S.codeError = ''; },
+    askClear() {
+      if (S.cart.length < 3 && !S.qr) { this.clearBill(); return; }
+      S.askClear = true;
+      nextTick(() => this.$refs.keep && this.$refs.keep.focus());
+    },
+    clearBill() {
+      clearTimeout(timers.lock);
+      Object.assign(S, { lockHint: false, cart: [], discount: null, channel: 'shop', code: '', codeError: '', qr: false, askClear: false, billOpen: false });
+    },
+    openDiscount() {
+      S.discForm = { amt: S.discount ? S.discount.amt / 100 : '', reason: S.discount ? S.discount.reason : 0 };
+      S.discError = '';
+      this.openDlg('discount');
+    },
+    applyDiscount() {
+      const amt = Math.round(Number(S.discForm.amt) * 100);
+      if (!(amt > 0)) { S.discError = 'low'; return; }
+      if (amt > this.subtotal) { S.discError = 'high'; return; }
+      S.discount = { amt, reason: S.discForm.reason };
+      S.qr = false;
+      this.closeDlg();
+    },
+    showQr() { S.qr = true; S.saved = null; this.guide(); },
+    accept() {
+      if (!S.qr || !S.cart.length) return;
+      const order = this.commit('shop', {});
+      S.paid = order.q;
+      later('paid', 12000, () => { S.paid = null; });
+      Demo.done('paid');
+    },
+    saveDelivery() {
+      const code = S.code.trim();
+      if (!code || S.orders.some((o) => o.code === code)) {
+        S.codeError = code ? 'dup' : 'empty';
+        this.$refs.code.focus();
+        return;
+      }
+      this.commit(S.channel, { code });
+    },
+    commit(channel, extra) {
+      const q = Math.max(0, ...S.orders.map((o) => o.q)) + 1;
+      const discount = this.discountAmt, reason = S.discount ? S.discount.reason : 0;
+      const order = makeOrder(q, Date.now(), S.cart, channel, { ...extra, discount, reason });
+      order.synced = S.online;
+      S.orders = [...S.orders, order];
+      S.saved = { q, total: order.total };
+      later('saved', 8000, () => { S.saved = null; });
+      this.clearBill();
+      if (!S.online) Demo.done('offline');
+      return order;
+    },
+
+    /* ── internet and sync ── */
+    toggleNet() {
+      S.online = !S.online;
+      S.sync = '';
+      if (S.online) later('drain', 700, () => this.drain());
+      else clearTimeout(timers.drain);
+    },
+    /* one record at a time, so the owner's numbers visibly catch up */
+    drain() {
+      if (!S.online) return;
+      const next = [...S.orders, ...S.waste, ...S.adjust].find((r) => !r.synced);
+      if (!next) return;
+      next.synced = true;
+      if (this.pendingCount) later('drain', 600, () => this.drain());
+      else { this.caughtUp = true; this.guide(); }
+    },
+    cloudSync() {
+      S.sync = 'busy';
+      later('sync', 900, () => {
+        S.sync = S.online ? 'ok' : 'fail';
+        if (S.online) this.drain();
+        later('sync', S.online ? 4000 : 9000, () => { S.sync = ''; });
+      });
+    },
+
+    /* ── other pages ── */
+    goPage(id) {
+      if (id !== 'sell' && S.cart.length) {
+        S.lockHint = true;
+        later('lock', 4000, () => { S.lockHint = false; });
+        return;
+      }
+      Object.assign(S, { page: id, countSaved: false, countForm: {} });
+    },
+    toggleSold(id) {
+      S.sold = S.sold.includes(id) ? S.sold.filter((x) => x !== id) : [...S.sold, id];
+      if (S.sold.includes(id)) Demo.done('soldout');
+    },
+    saveWaste() {
+      const f = S.wasteForm, qty = Math.max(1, Math.min(50, Math.round(f.qty) || 1));
+      S.waste = [{ id: f.id, qty, reason: f.reason, at: Date.now(), synced: S.online }, ...S.waste];
+    },
+    saveCount() {
+      const delta = {};
+      Object.entries(S.countForm).forEach(([k, v]) => { if (v !== '' && v != null) delta[k] = Math.max(0, Number(v)) - this.stock(k); });
+      S.adjust = [...S.adjust, { delta, synced: S.online }];
+      Object.assign(S, { countForm: {}, countSaved: true });
+    },
+
+    /* ── dialogs ── */
+    openDlg(name, arg = null) {
+      S.dlg = name; S.dlgArg = arg;
+      nextTick(() => {
+        const d = this.$refs.dlg;
+        if (!d.open) d.showModal();
+        else d.querySelector('button').focus();
+      });
+    },
+    closeDlg() { this.$refs.dlg.close(); },
+    openReceipt(order) { this.openDlg('receipt', order.q); },
+    swaps(order) {
+      if (!order || order.channel !== 'shop') return [];
+      return order.lines.filter((l) => !P[l.id].parts).flatMap((l) => SINGLES
+        .filter((to) => to !== l.id && P[to].price === P[l.id].price && !this.isSold(to))
+        .map((to) => ({ from: l.id, to })));
+    },
+    openSwap(order) { S.swapForm = { pick: 0, reason: 0 }; this.openDlg('swap', order.q); },
+    confirmSwap() {
+      const order = this.dlgOrder, swap = this.swaps(order)[S.swapForm.pick];
+      if (!swap) return;
+      const merged = {};
+      order.lines.forEach((l) => {
+        const id = l.id === swap.from ? swap.to : l.id;
+        merged[id] = { id, price: l.price, qty: (merged[id] ? merged[id].qty : 0) + l.qty };
+      });
+      order.lines = Object.values(merged);
+      order.synced = S.online;
+      this.openDlg('recent');
+    },
+
+    /* ── guided path ── */
+    guide() {
+      if (this.units >= 2) Demo.done('add');
+      if (S.cart.some((l) => l.id === '10' || l.id === '11')) Demo.done('drink');
+      if (S.qr) Demo.done('qr');
+      if (this.caughtUp && S.view === 'owner') Demo.done('online');
+    },
+    openTill(cat) {
+      if (this.$refs.dlg.open) this.closeDlg();
+      Object.assign(S, { view: 'stage', page: 'sell', cat: cat || S.cat, billOpen: false, askClear: false });
+    },
+    openBill() { this.openTill(); S.billOpen = this.narrow && S.cart.length > 0; },
+    fillBill() { if (!S.cart.length) { this.change('1', 1); this.change('5', 1); } },
+    steps() {
+      const q = (sel) => document.querySelector(sel);
+      return [
+        { id: 'add', text: 'Tap two products on the till', show: () => this.openTill('snack'), target: '.card[data-p="1"]' },
+        { id: 'drink', text: 'Add a drink, watch the customer menu light up', show: () => this.openTill('drink'), target: '.card[data-p="10"]' },
+        { id: 'qr', text: 'Show the QR to the customer', show: () => { this.fillBill(); this.openBill(); }, target: '#btn-qr' },
+        { id: 'paid', text: 'Tap Money received, see the queue number', show: () => { this.fillBill(); this.showQr(); this.openBill(); }, target: '#btn-paid' },
+        { id: 'offline', text: 'Turn the internet off, then sell again', show: () => this.openTill('snack'), target: () => (S.online ? q('#net') : q('#billbar') && S.cart.length ? q('#billbar') : q('.card[data-p="1"]')) },
+        { id: 'online', text: 'Open the owner’s phone, turn internet on', show: () => { if (this.$refs.dlg.open) this.closeDlg(); S.view = 'owner'; }, target: () => (S.online ? q('#view-owner') : q('#net')) },
+        { id: 'soldout', text: 'Mark a product sold out', show: () => this.openTill(), target: '#btn-soldout' }
+      ];
+    },
+    reset() {
+      clearTimers();
+      if (this.$refs.dlg.open) this.$refs.dlg.close();
+      this.caughtUp = false;
+      Object.assign(S, initialState(S.lang));
+      this.rotateAds();
+    },
+    rotateAds() { later('ads', 8000, () => { S.ad = 1 - S.ad; this.rotateAds(); }); },
+
+    /* ── fit the two screens into the window ── */
+    fit() {
+      const narrow = window.innerWidth <= 760;
+      this.narrow = narrow;
+      if (!narrow && S.view === 'customer') S.view = 'stage';
+      nextTick(() => {
+        const stage = this.$refs.stage, w = stage.clientWidth, h = stage.clientHeight;
+        const high = (h - 24 - 20 - 12 - 30 - 16) / 760;
+        if (narrow) this.scale.tall = w / 800;
+        else if (S.view === 'owner') Object.assign(this.scale, { till: Math.min(high, (w - 16 - 16 - 410 - 20) / 940), phone: h - 24 - 20 - 30 - 16 });
+        else if (w < 1000) Object.assign(this.scale, { till: (w - 40) / 940, cust: (w - 40) / 1600, neck: 0 });
+        else {
+          const room = w - 16 - 16 - 40;
+          const till = Math.min(high, room * 0.56 / 940);
+          const cust = Math.min((room - 940 * till) / 1600, (h - 90) / 900);
+          Object.assign(this.scale, { till, cust, neck: Math.max(0, Math.round((760 * till - 900 * cust) / 2)) });
+        }
+        this.measureTall();
+      });
+    },
+    measureTall() {
+      nextTick(() => { if (this.$refs.tall) this.tallHeight = Math.ceil(this.$refs.tall.offsetHeight * this.scale.tall); });
+    }
+  },
+  watch: {
+    'S.view'() { this.fit(); this.guide(); },
+    'S.cart'() { this.measureTall(); },
+    'S.paused'() { this.measureTall(); },
+    'S.lang'() { document.documentElement.lang = S.lang; }
+  },
+  mounted() {
+    document.documentElement.lang = S.lang;
+    this.fit();
+    window.addEventListener('resize', () => this.fit());
+    this.rotateAds();
+    Demo.init({ steps: this.steps(), onReset: () => this.reset() });
+    this.$nextTick(() => this.fit());
+  }
+});
+app.mount('#app');
+})();
+</script>
+</body>
+</html>

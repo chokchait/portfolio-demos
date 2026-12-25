@@ -1,933 +1,1342 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- ═══════════════════════ 1. HEAD / BRAND CONFIG ═══════════════════════ -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Beavie: Interactive Demo</title>
-<meta name="description" content="Interactive single-file demo of Beavie, a PMO workspace with a daily Lodge overview, a standup feed, a task board, and an Ask Beavie assistant. All data is fictional.">
+<title>Project Tracker demo</title>
+<meta name="description" content="A team project tracker where project health comes from the tasks. Sample data, runs in the browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23C93A20'/%3E%3Cpath d='M9 16l5 5 9-10' fill='none' stroke='white' stroke-width='3.5'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script src="https://cdn.tailwindcss.com"></script>
-<script>
-tailwind.config = {
-  darkMode: 'class',
-  theme: {
-    extend: {
-      colors: {
-        brand: {
-          50:'#fff7ed', 100:'#ffede4', 200:'#ffd6c6', 300:'#ffb49a',
-          400:'#ff8563', 500:'#FF5537', 600:'#e03e20', 700:'#bc2f16'
-        }
-      },
-      fontFamily: { sans: ['Inter','Noto Sans Thai','ui-sans-serif','system-ui','sans-serif'] },
-      boxShadow: { card: '0 1px 2px 0 rgb(0 0 0 / 0.05)' }
-    }
-  }
-}
-</script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./assets/demo.css">
 <style>
-  [v-cloak]{display:none}
-  ::-webkit-scrollbar{height:8px;width:8px}
-  ::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:8px}
-  ::-webkit-scrollbar-track{background:transparent}
-  .dark ::-webkit-scrollbar-thumb{background:#3f3f46}
-  .kanban-col{scroll-snap-align:start}
-  .drag-ghost{opacity:.4}
-  .drag-chosen{box-shadow:0 8px 24px -6px rgb(255 85 55 / .35)}
-  @keyframes toast-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-  .toast-enter-active{animation:toast-in .18s ease-out}
-  .toast-leave-active{transition:opacity .25s ease}
-  .toast-leave-to{opacity:0}
-  @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
-  .view-enter-active{animation:rise .22s ease-out}
+:root{--accent:#FF5537;--btn:#C93A20;--btn-hover:#AD2F18;--soft:#FFF1ED;--accent-text:#A83318;--bg:#FAFAF9;--bg2:#F4F4F2;--surface:#FFF;--hover:#F4F4F2;--line:#ECECE8;--line2:#D9D9D4;--fg:#1A1A19;--strong:#0A0A09;--muted:#5F5F5C;
+--green:#16A34A;--green-bg:#ECFDF5;--green-fg:#14532D;--amber:#F59E0B;--amber-bg:#FFFBEB;--amber-fg:#92400E;--red:#DC2626;--red-bg:#FEF2F2;--red-fg:#991B1B;--blue:#2563EB;--blue-bg:#EFF6FF;--blue-fg:#1E3A8A;--gray:#A8A29E;--gray-bg:#F1F1EF;--gray-fg:#44403C}
+[data-theme=dark]{--btn:#C93A20;--soft:#2A1713;--accent-text:#FF8E78;--bg:#0B0B0E;--bg2:#0F0F13;--surface:#15151A;--hover:#22222A;--line:#26262E;--line2:#383842;--fg:#ECECEC;--strong:#FFF;--muted:#A6A6AE;
+--green:#34D399;--green-bg:#34D3991F;--green-fg:#6EE7B7;--amber:#FBBF24;--amber-bg:#FBBF241F;--amber-fg:#FCD34D;--red:#F87171;--red-bg:#F871711F;--red-fg:#FCA5A5;--blue:#60A5FA;--blue-bg:#60A5FA1F;--blue-fg:#93C5FD;--gray:#78787F;--gray-bg:#26262E;--gray-fg:#D4D4D8;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:13.5px/1.45 Inter,system-ui,sans-serif;overflow-x:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0;text-align:left}
+h1,h2,h3,p{margin:0}
+:focus-visible{outline:2px solid var(--btn);outline-offset:2px}
+[data-theme=dark] :focus-visible{outline-color:#FF8E78}
+input,select,textarea{background:var(--surface);border:1px solid var(--line2);border-radius:6px;min-height:32px;padding:4px 8px}
+textarea{width:100%;resize:vertical}
+select{cursor:pointer}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.mono{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted);white-space:nowrap}
+.muted{color:var(--muted)}.grow{flex:1;min-width:0}.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.clip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:0 11px;border:1px solid var(--line2);border-radius:6px;background:var(--surface);font-weight:500;white-space:nowrap}
+.btn:hover{background:var(--hover)}
+.btn.primary{background:var(--btn);border-color:var(--btn);color:#fff}.btn.primary:hover{background:var(--btn-hover)}
+.btn.on{border-color:var(--btn);background:var(--soft);color:var(--accent-text)}
+.btn.ghost{border-color:transparent;background:transparent}.btn.ghost:hover{background:var(--hover)}
+.btn.icon{width:32px;padding:0}
+.btn:disabled{opacity:.55;cursor:default}
+.link{color:var(--accent-text);font-weight:600;min-height:32px}.link:hover{text-decoration:underline}
+svg.i{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.av{display:inline-grid;place-items:center;border-radius:50%;width:24px;height:24px;font-size:12px;font-weight:600;color:#fff;flex:none;position:relative}
+.av.lg{width:36px;height:36px;font-size:14px}
+.av.on::after{content:'';position:absolute;right:-1px;bottom:-1px;width:8px;height:8px;border-radius:50%;background:#16A34A;border:2px solid var(--surface)}
+.stack{display:inline-flex}.stack .av{margin-left:-5px;box-shadow:0 0 0 2px var(--surface)}.stack .av:first-child{margin-left:0}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:1px 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;min-height:22px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--gray);flex:none}
+.st-ns{background:var(--gray-bg);color:var(--gray-fg)}.st-ip{background:var(--blue-bg);color:var(--blue-fg)}.st-ip .dot,.c-ip{background:var(--blue)}
+.st-oh{background:var(--amber-bg);color:var(--amber-fg)}.st-oh .dot,.c-oh{background:var(--amber)}.st-bl{background:var(--red-bg);color:var(--red-fg)}.st-bl .dot,.c-bl{background:var(--red)}
+.st-dn{background:var(--green-bg);color:var(--green-fg)}.st-dn .dot,.c-dn{background:var(--green)}.st-cx{background:var(--gray-bg);color:var(--muted)}.c-ns,.c-cx{background:var(--gray)}
+.health{border:1px solid var(--line2);background:var(--surface)}
+.health .dot,.hdot{box-shadow:0 0 0 3px color-mix(in srgb,currentColor 25%,transparent);background:currentColor}
+.hdot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
+.h-healthy{color:var(--green)}.h-watch{color:var(--amber)}.h-risk{color:var(--red)}
+.health.h-healthy span:last-child{color:var(--green-fg)}.health.h-watch span:last-child{color:var(--amber-fg)}.health.h-risk span:last-child{color:var(--red-fg)}
+.pri{font-weight:600;white-space:nowrap}.pri-High{color:var(--red-fg)}.pri-Medium{color:var(--amber-fg)}.pri-Low{color:var(--muted)}
+.due{white-space:nowrap}.due.past{color:var(--red-fg);font-weight:600}.due.soon{color:var(--amber-fg);font-weight:600}.due.none{color:var(--muted)}
+.tag{display:inline-block;padding:1px 7px;border-radius:4px;background:var(--gray-bg);color:var(--gray-fg);font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.phead{display:flex;align-items:baseline;gap:8px;padding:11px 14px 8px;flex-wrap:wrap}.phead h2{font-size:14px;font-weight:600}.phead .muted{font-size:12.5px}
+.line{display:flex;align-items:center;gap:10px;padding:5px 14px;min-height:38px;border-top:1px solid var(--line)}
+.line:hover{background:var(--hover)}
+.tname{font-weight:500;min-height:32px;display:flex;align-items:center;min-width:0}.tname:hover{text-decoration:underline}
+.struck{text-decoration:line-through;color:var(--muted)}
+.bar{height:6px;border-radius:999px;background:var(--gray-bg);overflow:hidden}.bar>i{display:block;height:100%;background:var(--green);transition:width .2s}
+.shell{display:grid;grid-template-columns:232px minmax(0,1fr);height:calc(100dvh - var(--dm-bar-h))}
+.side{background:var(--bg2);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;padding:10px 8px 8px}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 6px 12px;min-height:44px}.brand img{width:30px;height:30px;border-radius:8px;object-fit:cover}
+.brand b{display:block;font-size:14px;line-height:1.2}.brand small{font-size:12px;color:var(--muted)}
+.nav{flex:1;overflow:auto;display:flex;flex-direction:column;gap:1px}
+.nav h2{font-size:12px;font-weight:600;color:var(--muted);padding:12px 8px 4px}
+.nitem{display:flex;align-items:center;gap:9px;min-height:34px;padding:0 9px;border-radius:6px;position:relative;width:100%;font-weight:500;flex:none}
+.nitem:hover{background:var(--hover);box-shadow:inset 0 0 0 1px var(--line)}
+.nitem.active{background:var(--surface);box-shadow:0 0 0 1px var(--line)}.nitem.active::before{content:'';position:absolute;left:0;top:7px;bottom:7px;width:3px;border-radius:2px;background:var(--accent)}
+.count{font-size:12px;color:var(--muted)}.pill-red{font-size:12px;font-weight:700;background:var(--btn);color:#fff;border-radius:999px;padding:0 7px}
+.nitem.flash{animation:flash 1.6s ease-out}
+@keyframes flash{0%,40%{background:var(--amber-bg);box-shadow:0 0 0 2px var(--amber)}}
+.me{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:8px 4px 0}.me small{display:block;font-size:12px;color:var(--muted)}
+.main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.top{display:flex;align-items:center;gap:10px;height:52px;flex:none;padding:0 18px;border-bottom:1px solid var(--line);background:var(--surface);position:relative}
+.top .title{font-weight:600;font-size:14px}
+.search{width:280px;justify-content:flex-start;color:var(--muted);font-weight:400}
+kbd{font:500 12px 'JetBrains Mono',monospace;border:1px solid var(--line2);border-radius:4px;padding:0 6px;color:var(--muted)}
+.belldot{position:absolute;top:6px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--red)}
+.page{flex:1;overflow:auto;padding:18px 20px 28px;min-height:0}
+.page.fit{display:flex;flex-direction:column;overflow:hidden;padding-bottom:14px}
+.head{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}.head h1{font-size:22px;font-weight:650;line-height:1.25}.head p{color:var(--muted)}
+.seg{display:inline-flex;background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:2px;gap:2px}
+.seg button{min-height:32px;padding:0 12px;border-radius:6px;font-weight:500}.seg button[aria-pressed=true]{background:var(--surface);box-shadow:0 0 0 1px var(--line2)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}.tools input[type=search]{width:190px}
+.menu{position:relative}.pop{position:absolute;top:36px;left:0;z-index:30;background:var(--surface);border:1px solid var(--line2);border-radius:10px;padding:6px;min-width:180px;box-shadow:0 8px 24px #0002}
+.pop label{display:flex;align-items:center;gap:8px;min-height:32px;padding:0 8px;cursor:pointer}
+input[type=checkbox]{width:16px;height:16px;min-height:0;accent-color:var(--btn);margin:0;flex:none;cursor:pointer}
+.scroller{flex:1;overflow:auto;min-height:0}
+table{width:100%;border-collapse:collapse;table-layout:fixed;background:var(--surface)}
+th{position:sticky;top:0;z-index:5;background:var(--surface);text-align:left;font-size:12.5px;font-weight:600;color:var(--muted);padding:2px 8px;border-bottom:1px solid var(--line2)}
+th button{min-height:32px;font-weight:600}
+td{padding:2px 8px;height:38px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr.task:hover{background:var(--hover)}tr.sel{background:var(--soft)!important}
+tr.group td{background:var(--bg2);font-weight:600}tr.group button{display:flex;align-items:center;gap:8px;min-height:32px}
+td select{width:100%;border-color:transparent;background:transparent;font-weight:600}td select:hover{border-color:var(--line2)}
+td option,select option{background:var(--surface);color:var(--fg)}
+select.sbadge{border-radius:999px;min-height:32px;border:0;font-size:12.5px;font-weight:600}
+.cell{display:flex;align-items:center;gap:7px;min-width:0}
+.bulk{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;background:var(--surface);border:1px solid var(--line2);border-radius:10px;padding:8px 12px;box-shadow:0 10px 30px #0003;display:flex;gap:10px;align-items:center;white-space:nowrap}
+.board{flex:1;min-height:0;display:flex;gap:12px;overflow-x:auto;align-items:stretch}
+.col{flex:1 1 0;min-width:210px;display:flex;flex-direction:column;background:var(--bg2);border:1px solid var(--line);border-radius:10px;transition:background .15s}
+.col h2{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;padding:10px 12px}
+.col .cards{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:2px 8px 10px;min-height:0}
+.col.over{background:var(--soft);border-color:var(--btn)}.col.over.k-bl{background:var(--red-bg);border-color:var(--red)}.col.over.k-ip{background:var(--blue-bg);border-color:var(--blue)}.col.over.k-oh{background:var(--amber-bg);border-color:var(--amber)}.col.over.k-dn{background:var(--green-bg);border-color:var(--green)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 11px;cursor:grab;touch-action:none;flex:none;user-select:none}
+.card:hover{border-color:var(--line2);box-shadow:0 2px 8px #0000000f}.card.lift{outline:2px solid var(--btn);transform:rotate(1deg)}
+.card .nm{font-weight:500;margin:5px 0 7px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.4}
+.card .meta{display:flex;align-items:center;gap:8px;font-size:12.5px}
+.empty{padding:14px;color:var(--muted);text-align:center;border:1px dashed var(--line2);border-radius:8px}
+.ghost-drag{position:fixed;z-index:1000;pointer-events:none;background:var(--surface);color:var(--fg);border:1px solid var(--btn);border-radius:8px;padding:6px 10px;box-shadow:0 8px 24px #0003;max-width:240px;font:500 13px Inter,sans-serif}
+.cal{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:minmax(104px,1fr);grid-template-rows:28px;border-left:1px solid var(--line);background:var(--surface)}
+.cal>b{font-size:12px;color:var(--muted);padding:5px 8px;border-right:1px solid var(--line);border-bottom:1px solid var(--line2);border-top:1px solid var(--line)}
+.day{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:2px 4px 4px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.day.out{background:var(--bg2)}.day.over{background:var(--soft);box-shadow:inset 0 0 0 2px var(--btn)}
+.dnum{align-self:flex-start;min-width:32px;min-height:32px;padding:0 5px;border-radius:6px;font-size:12.5px;font-weight:600}.dnum:hover{background:var(--hover)}.day.now .dnum{background:var(--btn);color:#fff;text-align:center}
+.ev{display:flex;align-items:center;gap:5px;font-size:12px;padding:1px 5px;border-radius:4px;background:var(--gray-bg);min-height:21px;cursor:grab;touch-action:none;width:100%;flex:none}
+.ev i{width:3px;height:13px;border-radius:2px;flex:none}
+.gantt{flex:1;min-height:0;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.grow-row{display:flex;height:36px;border-bottom:1px solid var(--line)}
+.gname{position:sticky;left:0;z-index:3;width:270px;flex:none;background:var(--surface);border-right:1px solid var(--line2);display:flex;align-items:center;gap:8px;padding:0 10px}
+.gname .tname{font-weight:400}
+.track{position:relative;flex:none}
+.gbar{position:absolute;top:1px;height:33px;border:solid transparent;border-width:6px 0;background-clip:padding-box;border-radius:8px / 11px;cursor:grab;touch-action:none;z-index:1;min-width:6px}
+.gbar i{position:absolute;top:0;bottom:0;width:6px;cursor:ew-resize}.gbar i[data-edge=l]{left:0}.gbar i[data-edge=r]{right:0}
+.p-High{background-color:#DC2626}.p-Medium{background-color:#D97706}.p-Low{background-color:#78716C}
+.today{position:absolute;top:0;bottom:0;width:2px;background:var(--accent);z-index:0}
+.wk{position:absolute;top:0;bottom:0;background:var(--bg2)}
+.months span{position:absolute;top:8px;font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap}
+.grid{display:grid;gap:14px;align-items:start}
+.cards3{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.pcard{position:relative;padding:14px 16px;display:flex;flex-direction:column;gap:9px}.pcard:hover{border-color:var(--line2);box-shadow:0 3px 12px #0000000f}
+.pcard h2{font-size:15px}.pcard h2 button{min-height:32px}.pcard h2 button{font-weight:650}.pcard h2 button::after{content:'';position:absolute;inset:0;border-radius:10px}
+.pcard .desc{color:var(--muted);height:2.9em;overflow:hidden}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.stat{padding:12px 16px;display:block}.stat b{display:block;font-size:26px;line-height:1.2;font-weight:700}.stat span{font-size:13px;color:var(--muted)}
+button.stat:hover{border-color:var(--line2);box-shadow:0 3px 12px #0000000f}
+.t-red b{color:var(--red-fg)}.t-amber b{color:var(--amber-fg)}.t-accent b{color:var(--accent-text)}
+.two{grid-template-columns:minmax(0,1fr) 320px}
+.phead-btn{display:flex;align-items:center;gap:12px;width:100%;padding:10px 14px;min-height:56px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px;overflow-x:auto}
+.tabs button{min-height:36px;padding:0 12px;font-weight:500;border-bottom:2px solid transparent;white-space:nowrap}.tabs button[aria-selected=true]{border-color:var(--accent);font-weight:600}
+.kv{display:grid;grid-template-columns:130px minmax(0,1fr);gap:4px 12px;padding:4px 14px 14px;align-items:center;margin:0}.kv dt{color:var(--muted)}.kv dd{margin:0;min-height:30px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.form{display:flex;flex-direction:column;gap:12px}.form label{display:flex;flex-direction:column;gap:4px;font-weight:500}
+.form .two-f{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:center;margin-bottom:14px}
+.hero .who{display:flex;gap:16px;align-items:center}.hero .who img{width:84px;height:84px;border-radius:20px;object-fit:cover;flex:none}.hero h1{font-size:28px;line-height:1.2}
+.mood{display:inline-block;margin-top:8px;padding:4px 12px;border-radius:999px;background:var(--soft);color:var(--accent-text);font-weight:600;font-size:13px}
+.start{padding:11px 16px;background:var(--soft);border-radius:10px;margin-bottom:14px}
+.cols{columns:2;column-gap:14px}.cols>section{break-inside:avoid;margin-bottom:14px}
+.lrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;align-items:center;gap:10px}.lrow .due{min-width:64px;text-align:right}
+.scrim{position:fixed;inset:var(--dm-bar-h) 0 0 0;background:#0006;z-index:100;display:flex;justify-content:center;align-items:flex-start;padding:40px 16px 16px}
+.scrim.right{justify-content:flex-end;padding:0}
+.dialog{background:var(--surface);border:1px solid var(--line2);border-radius:14px;width:560px;max-width:100%;max-height:100%;display:flex;flex-direction:column;box-shadow:0 20px 60px #0005}
+.dialog.wide{width:680px}.scrim.right .dialog{height:100%;border-radius:0;border-width:0 0 0 1px;animation:slide .2s ease-out}
+@keyframes slide{from{transform:translateX(30px);opacity:0}}
+.dhead{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}.dhead h2{font-size:15px}
+.dbody{padding:14px 16px;overflow:auto;min-height:0;display:flex;flex-direction:column;gap:14px}
+.dfoot{display:flex;gap:8px;justify-content:flex-end;align-items:center;padding:10px 16px;border-top:1px solid var(--line);flex-wrap:wrap}
+.dbody h3{font-size:13.5px;margin-bottom:6px}
+.title-in{width:100%;font-size:18px;font-weight:650;border-color:transparent;padding:4px 6px;margin-left:-6px}.title-in:hover{border-color:var(--line2)}
+.dbody .kv{padding:0;grid-template-columns:100px minmax(0,1fr)}
+.sub{display:flex;align-items:center;gap:8px}.sub input[type=text]{flex:1;border-color:transparent;min-width:0}.sub input[type=text]:hover{border-color:var(--line2)}
+.feed{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.prop{display:flex;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px}.prop input[type=checkbox]{margin-top:3px}
+.slack{border:1px solid var(--line);border-left:4px solid var(--line2);border-radius:6px;padding:10px 14px}.slack h3{margin-top:10px}.slack ul{margin:4px 0;padding-left:18px}
+.pal .dbody{padding:6px;gap:0}.pal input{width:100%;border:0;font-size:15px;min-height:40px}
+.pal h3{font-size:12px;color:var(--muted);padding:8px 10px 2px;margin:0}
+.opt{display:flex;gap:10px;align-items:center;min-height:36px;padding:0 10px;border-radius:6px;width:100%;cursor:pointer}.opt[aria-selected=true]{background:var(--soft)}
+.bellpop{position:absolute;right:14px;top:48px;width:360px;max-width:calc(100vw - 70px);max-height:70vh;z-index:40}
+.note-item{display:flex;gap:10px;width:100%;padding:9px 14px;border-top:1px solid var(--line);align-items:flex-start}.note-item:hover{background:var(--hover)}.note-item .hdot{margin-top:6px}
+.toast{position:fixed;right:20px;bottom:20px;z-index:200;background:#1A1A19;color:#fff;border-radius:8px;padding:9px 16px;font-weight:500;box-shadow:0 8px 24px #0004;max-width:calc(100vw - 32px)}
+[data-theme=dark] .toast{background:#ECECEC;color:#111}
+.big-screen{display:none}
+@media (max-width:1100px){.two{grid-template-columns:minmax(0,1fr)}.cols{columns:1}.hero{grid-template-columns:1fr}}
+@media (max-width:767px){
+.shell{grid-template-columns:52px minmax(0,1fr)}
+.side{padding:8px 3px}.brand{padding:4px 7px 8px}.brand div,.nav h2,.nitem .lbl,.nitem .count,.nitem .pill-red,.nitem.pin,.me div{display:none}
+.nitem{justify-content:center;padding:0;min-height:44px}.nitem .udot{position:absolute;right:8px;top:9px;width:8px;height:8px;border-radius:50%;background:var(--red)}
+.me{flex-direction:column;padding-top:8px}.me .btn{width:44px;height:44px}
+.top{padding:0 10px}.top .btn{min-height:44px;min-width:44px}.search{width:44px;justify-content:center}.search .lbl,.search kbd{display:none}
+.page,.page.fit{padding:12px 10px 90px;overflow:auto;display:block}
+.head{margin-bottom:10px}.head>.row{width:100%}
+.seg{width:100%}.seg button{flex:1;text-align:center;min-height:40px;padding:0 4px}
+.tools input[type=search]{width:100%}.tools .btn,.tools select,.tools input{min-height:44px}
+.board,.cal,.gantt,.calbar{display:none!important}.big-screen{display:block;text-align:center;padding:36px 14px}
+.scroller{overflow:visible}
+table,tbody,tr,td{display:block}thead{display:none}
+tr.task{display:grid;grid-template-columns:28px 112px 96px minmax(0,1fr);gap:4px 6px;padding:8px 8px 8px 6px;border-bottom:1px solid var(--line2);align-items:center}
+tr.task td{border:0;height:auto;padding:0;min-width:0}
+tr.task .c-check{grid-row:1/4;grid-column:1;align-self:start;padding-top:8px}
+tr.task .c-name{grid-column:2/5;grid-row:1}tr.task .c-name .tname{white-space:normal;min-height:36px;font-size:14px}
+tr.task .c-status{grid-column:2;grid-row:2}tr.task .c-pri{grid-column:3;grid-row:2}tr.task .c-id{grid-column:4;grid-row:2;justify-self:end}
+tr.task .c-due{grid-column:2;grid-row:3;justify-self:start}tr.task .c-owner{grid-column:3/5;grid-row:3}
+td select,td .btn,td input{min-height:44px}td .btn{padding:0 4px}tr.task .c-pri select{padding:0}
+tr.group td,tr.add td{height:auto}tr.group button,tr.add button,tr.add input{min-height:44px}
+.bulk{position:fixed;bottom:10px;white-space:normal;flex-wrap:wrap;width:calc(100vw - 70px);left:calc(50% + 26px)}
+.stats{grid-template-columns:1fr 1fr;gap:8px}.cards3{grid-template-columns:minmax(0,1fr)}
+.hero .who img{width:56px;height:56px;border-radius:14px}.hero h1{font-size:22px}.hero .who{align-items:flex-start;gap:12px}
+.lrow{grid-template-columns:auto auto minmax(0,1fr);gap:2px 10px}.lrow .mono,.lrow .tag{display:none}.lrow .tname{grid-column:1/-1}.lrow .due{justify-self:end}
+.line{padding:6px 10px}.kv{grid-template-columns:96px minmax(0,1fr)}.form .two-f{grid-template-columns:1fr}
+.scrim{padding:10px 8px}.scrim.right{padding:0}.scrim.right .dialog{width:100%}
+.dialog input,.dialog select,.dialog .btn,.tabs button{min-height:44px}
+.bellpop{right:6px}.pwide{display:none}.toast{bottom:12px;left:62px;right:10px}
+}
+@media (max-width:479px){.opt-inc{display:none!important}}
+@media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/vue@3.4.38/dist/vue.global.prod.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
 </head>
-<body class="bg-slate-50 font-sans text-slate-900 antialiased dark:bg-[#0B0B0E] dark:text-slate-100">
-<div id="app" v-cloak class="flex min-h-screen">
+<body>
+<div id="app"></div>
 
-  <!-- ═══════════════════════ 2. LAYOUT SHELL ═══════════════════════ -->
-
-  <!-- Desktop sidebar -->
-  <aside class="hidden md:flex md:w-60 shrink-0 flex-col border-r border-slate-200 bg-white dark:border-white/10 dark:bg-[#15151A]">
-    <div class="flex items-center gap-3 px-5 pt-6 pb-5">
-      <div class="grid h-9 w-9 place-items-center rounded-lg bg-brand-100 text-lg dark:bg-brand-500/20">🦫</div>
-      <div>
-        <div class="text-[15px] font-bold leading-tight">Beavie</div>
-        <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Workspace · demo</div>
-      </div>
-    </div>
-    <nav class="mt-1 flex-1 space-y-1 px-3">
-      <button v-for="n in nav" :key="n.id" @click="view = n.id"
-        class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-[13.5px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
-        :class="view === n.id ? 'bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-slate-200'">
-        <span v-html="n.icon" class="shrink-0"></span>{{ n.label }}
-      </button>
+<script type="text/x-template" id="t-app">
+<div class="shell" :inert="overlayOpen">
+  <aside class="side">
+    <button class="brand" @click="go('standup')" :aria-label="PRODUCT + ', open Standup'"><img src="./assets/img/beaver.webp" alt=""><div><b>{{ PRODUCT }}</b><small>Team workspace</small></div></button>
+    <nav class="nav" aria-label="Main" tabindex="0">
+      <button class="nitem" :class="{active:S.page==='lodge'}" @click="go('lodge')" data-nav="lodge" aria-label="Lodge"><ico n="star"/><span class="lbl grow">Lodge</span></button>
+      <h2>Work</h2>
+      <button class="nitem" :class="{active:S.page==='standup'}" @click="go('standup')" data-nav="standup" aria-label="Standup"><ico n="mic"/><span class="lbl grow">Standup</span></button>
+      <button class="nitem" :class="{active:S.page==='tasks'}" @click="go('tasks')" data-nav="tasks" :aria-label="'Tasks, ' + counts.open + ' open, ' + counts.overdue + ' overdue'"><ico n="inbox"/><span class="lbl grow">Tasks</span><span class="count">{{ counts.open }}</span><span class="pill-red" v-if="counts.overdue">{{ counts.overdue }}</span><i class="udot" v-if="counts.overdue"></i></button>
+      <button class="nitem" :class="{active:S.page==='projects'||S.page==='project'}" @click="go('projects')" data-nav="projects" aria-label="Projects"><ico n="layers"/><span class="lbl grow">Projects</span><span class="count">{{ S.projects.length }}</span></button>
+      <h2>Report</h2>
+      <button class="nitem" :class="{active:S.page==='overview'}" @click="go('overview')" data-nav="overview" aria-label="Overview"><ico n="grid"/><span class="lbl grow">Overview</span></button>
+      <h2>Pinned projects</h2>
+      <button v-for="p in pinned" :key="p.id" class="nitem pin" :class="{flash:S.flash[p.id]}" @click="openProject(p.id)" :title="p.name + ': ' + healthOf(p.id)" :aria-label="p.name + ', ' + healthOf(p.id) + ', ' + progress(p.id).pct + '% done'"><i class="hdot" :class="hcls(healthOf(p.id))"></i><span class="lbl grow clip">{{ p.name }}</span><span class="count pct">{{ progress(p.id).pct }}%</span></button>
     </nav>
-    <div class="border-t border-slate-100 p-4 dark:border-white/10">
-      <div class="flex items-center gap-3">
-        <div class="grid h-8 w-8 place-items-center rounded-full bg-violet-100 text-[11px] font-bold text-violet-700 dark:bg-violet-500/20 dark:text-violet-300">PT</div>
-        <div class="min-w-0">
-          <div class="truncate text-[13px] font-semibold">Ploy T.</div>
-          <div class="text-[11px] text-slate-500 dark:text-slate-400">PMO · Bangkok</div>
-        </div>
-      </div>
-      <a href="./index.html" class="mt-3 block rounded-lg border border-slate-200 px-3 py-1.5 text-center text-[12px] font-medium text-slate-500 transition-colors hover:border-brand-300 hover:text-brand-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 dark:border-white/15 dark:text-slate-400 dark:hover:border-brand-400 dark:hover:text-brand-400">← Back to portfolio</a>
-    </div>
+    <div class="me"><av :p="ME"/><div class="grow"><b>{{ ME }}</b><small>@{{ ME.toLowerCase() }} · EDITOR</small></div>
+      <button class="btn ghost icon" @click="toggleTheme" :aria-label="S.theme==='dark' ? 'Use light theme' : 'Use dark theme'"><ico :n="S.theme==='dark' ? 'sun' : 'moon'"/></button></div>
   </aside>
-
-  <!-- Main column -->
-  <div class="flex min-w-0 flex-1 flex-col">
-
-    <!-- Topbar -->
-    <header class="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur dark:border-white/10 dark:bg-[#15151A]/90 md:px-8">
-      <div class="flex items-center gap-3">
-        <div class="grid h-8 w-8 place-items-center rounded-lg bg-brand-100 text-base dark:bg-brand-500/20 md:hidden">🦫</div>
-        <div>
-          <h1 class="text-[15px] font-bold md:text-lg">{{ currentNav.label }}</h1>
-          <p class="hidden text-[12px] text-slate-500 dark:text-slate-400 md:block">{{ currentNav.sub }}</p>
-        </div>
-      </div>
-      <div class="flex items-center gap-2">
-        <span class="hidden rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400 sm:block">Interactive demo · fictional data</span>
-        <button @click="toggleDark"
-          class="grid h-11 w-11 place-items-center rounded-lg border border-slate-200 text-slate-500 transition-colors hover:border-brand-300 hover:text-brand-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 dark:border-white/15 dark:text-slate-400 dark:hover:border-brand-400 dark:hover:text-brand-400"
-          :aria-label="dark ? 'Switch to light theme' : 'Switch to dark theme'">
-          <svg v-if="!dark" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
-          <svg v-else width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-        </button>
-        <a href="./index.html" class="rounded-full border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-500 hover:border-brand-300 hover:text-brand-600 dark:border-white/15 dark:text-slate-400 dark:hover:border-brand-400 dark:hover:text-brand-400 md:hidden">Portfolio</a>
-      </div>
+  <div class="main">
+    <header class="top">
+      <span class="title grow">{{ title }}</span>
+      <button class="btn search" id="searchBtn" @click="openPalette" aria-label="Search tasks and projects"><ico n="search"/><span class="lbl grow">Search tasks, projects…</span><kbd>/</kbd></button>
+      <button class="btn ghost icon" style="position:relative" @click="toggleBell" :aria-expanded="S.bell" aria-label="Notifications"><ico n="bell"/><i class="belldot" v-if="unread"></i></button>
+      <section class="panel pop bellpop" v-if="S.bell" style="left:auto;padding:0;overflow:auto" aria-label="Notifications" tabindex="0">
+        <div class="phead"><h2>Notifications</h2><span class="muted">Assignments and comments, plus due and blocked items</span></div>
+        <button class="note-item" v-for="n in notes" :key="n.key" @click="openTask(n.id)"><i class="hdot" :class="n.tone"></i><span><b>{{ n.head }}</b><br><span class="muted">{{ n.id }} · {{ n.name }}</span></span></button>
+        <p class="line muted" v-if="!notes.length">🎉 Inbox zero. No overdue, blocked, or due-soon tasks on your plate.</p>
+        <p class="line muted">Clicking opens the task drawer</p>
+      </section>
     </header>
-
-    <!-- ═══════════════════════ 3. VIEWS ═══════════════════════ -->
-    <main class="flex-1 px-4 pb-24 pt-5 md:px-8 md:pb-10">
-
-      <!-- ── Lodge (my day) ── -->
-      <section v-if="view === 'lodge'" class="view-enter-active mx-auto max-w-6xl">
-
-        <div class="mb-5">
-          <h2 class="text-lg font-bold md:text-xl">{{ greeting }}, Ploy 👋</h2>
-          <p class="mt-0.5 text-[12.5px] text-slate-500 dark:text-slate-400">{{ todayLabel }} · {{ lodgeTasks.length }} tasks worth a look today</p>
-        </div>
-
-        <div class="grid gap-4 lg:grid-cols-5">
-          <div class="space-y-4 lg:col-span-3">
-
-            <!-- Standup reminder -->
-            <div v-if="!standupPostedToday" class="flex flex-col gap-3 rounded-xl border border-brand-200 bg-brand-50/60 p-4 shadow-card dark:border-brand-500/30 dark:bg-brand-500/10 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <div class="text-[13px] font-bold text-brand-700 dark:text-brand-400">You haven't posted today's standup yet</div>
-                <div class="mt-0.5 text-[11.5px] text-slate-500 dark:text-slate-400">Takes 30 seconds: Yesterday, Today, Blockers.</div>
-              </div>
-              <button @click="view = 'standup'"
-                class="shrink-0 rounded-lg bg-brand-500 px-3.5 py-2 text-[12px] font-bold text-white transition-colors hover:bg-brand-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">Post standup →</button>
-            </div>
-            <div v-else class="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 text-[12.5px] font-semibold text-emerald-700 shadow-card dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-400">
-              <span>✓</span>Standup posted for today, nice work.
-            </div>
-
-            <!-- Today's tasks -->
-            <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-card dark:border-white/10 dark:bg-[#15151A] md:p-5">
-              <div class="mb-3 flex items-center justify-between">
-                <h2 class="text-[13px] font-bold">Today's tasks</h2>
-                <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-500 dark:bg-white/10 dark:text-slate-400">{{ lodgeTasks.length }}</span>
-              </div>
-              <div class="space-y-2">
-                <div v-for="t in lodgeTasks" :key="t.id"
-                  class="flex items-center gap-3 rounded-lg border border-slate-100 px-3 py-2.5 dark:border-white/5">
-                  <button @click="toggleDone(t)"
-                    class="group grid h-11 w-11 shrink-0 place-items-center rounded-lg transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
-                    :aria-label="'Mark ' + t.title + ' done'">
-                    <span class="grid h-[18px] w-[18px] place-items-center rounded border transition-colors"
-                      :class="t.status === 'Done' ? 'border-brand-500 bg-brand-500 text-white' : 'border-slate-300 bg-white group-hover:border-brand-400 dark:border-white/25 dark:bg-transparent dark:group-hover:border-brand-400'">
-                      <svg v-if="t.status === 'Done'" width="10" height="10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 7"/></svg>
-                    </span>
-                  </button>
-                  <div class="min-w-0 flex-1">
-                    <div class="truncate text-[13px] font-semibold"
-                      :class="t.status === 'Done' ? 'text-slate-500 line-through dark:text-slate-400' : 'text-slate-800 dark:text-slate-100'">{{ t.title }}</div>
-                    <span class="rounded px-1.5 py-0.5 text-[10px] font-bold" :class="projectChip[t.project]">{{ t.project }}</span>
-                  </div>
-                  <span class="shrink-0 text-[11px] font-medium"
-                    :class="isOverdue(t) ? 'font-bold text-rose-500 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400'">{{ dueLabel(t.due) }}</span>
-                </div>
-                <div v-if="lodgeTasks.length === 0" class="rounded-lg border border-dashed border-slate-300 px-3 py-6 text-center text-[12px] text-slate-400 dark:border-white/15 dark:text-slate-500">
-                  Nothing urgent today. Check Tasks for the full list.
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Pinned projects -->
-          <div class="lg:col-span-2">
-            <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-card dark:border-white/10 dark:bg-[#15151A] md:p-5">
-              <h2 class="mb-3 text-[13px] font-bold">Pinned projects</h2>
-              <div class="space-y-2.5">
-                <button v-for="p in projects" :key="p.name" type="button" @click="openProject(p)"
-                  class="flex w-full items-center gap-3 rounded-lg border border-slate-100 px-3 py-2.5 text-left transition-colors hover:border-brand-200 hover:bg-brand-50/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 dark:border-white/5 dark:hover:border-brand-500/30 dark:hover:bg-brand-500/5">
-                  <i class="h-2 w-2 shrink-0 rounded-full" :class="healthDot[p.health]"></i>
-                  <div class="min-w-0 flex-1">
-                    <div class="truncate text-[12.5px] font-semibold">{{ p.name }}</div>
-                    <div class="mt-1 h-1 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
-                      <div class="h-full rounded-full bg-brand-500" :style="{ width: p.progress + '%' }"></div>
-                    </div>
-                  </div>
-                  <span class="shrink-0 text-[11px] font-bold text-slate-500 dark:text-slate-400">{{ p.progress }}%</span>
-                </button>
-              </div>
-              <p class="mt-3 border-t border-slate-100 pt-3 text-[11px] text-slate-400 dark:border-white/10 dark:text-slate-500">Portfolios · Docs · Admin (not shown in this demo)</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ── Projects ── -->
-      <section v-if="view === 'projects'" class="view-enter-active mx-auto max-w-6xl">
-
-        <!-- Portfolio KPI strip -->
-        <div class="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-card dark:border-white/10 dark:bg-[#15151A]">
-            <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Active projects</div>
-            <div class="mt-1.5 text-xl font-bold md:text-2xl">{{ projects.length }}</div>
-            <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">standups synced daily</div>
-          </div>
-          <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-card dark:border-white/10 dark:bg-[#15151A]">
-            <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">On track</div>
-            <div class="mt-1.5 flex items-baseline gap-2">
-              <span class="text-xl font-bold md:text-2xl">{{ healthyCount }} of {{ projects.length }}</span>
-              <span class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">Healthy</span>
-            </div>
-            <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">1 flagged Risk this week</div>
-          </div>
-          <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-card dark:border-white/10 dark:bg-[#15151A]">
-            <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Open tasks</div>
-            <div class="mt-1.5 flex items-baseline gap-2">
-              <span class="text-xl font-bold md:text-2xl">{{ totalOpenTasks }}</span>
-              <span v-if="overdueCount > 0" class="text-[11px] font-bold text-rose-500 dark:text-rose-400">{{ overdueCount }} overdue</span>
-            </div>
-            <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">across all projects</div>
-          </div>
-          <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-card dark:border-white/10 dark:bg-[#15151A]">
-            <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Hours this week</div>
-            <div class="mt-1.5 text-xl font-bold md:text-2xl">{{ weekTotal }}h</div>
-            <div class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">team total · Mon to Fri</div>
-          </div>
-        </div>
-
-        <div class="mb-4 flex items-center justify-between">
-          <p class="text-[12px] text-slate-500 dark:text-slate-400">5 active projects · standup digests posted by Beavie every morning.</p>
-          <span class="hidden rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-500 dark:bg-white/10 dark:text-slate-400 sm:block">{{ healthSummary }}</span>
-        </div>
-
-        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          <button v-for="p in projects" :key="p.name" type="button" @click="openProject(p)"
-            class="rounded-xl border border-slate-200 bg-white p-4 text-left shadow-card transition-shadow hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 dark:border-white/10 dark:bg-[#15151A] md:p-5">
-            <div class="flex items-start justify-between gap-2">
-              <div class="text-[14px] font-bold leading-snug">{{ p.name }}</div>
-              <span class="flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-bold" :class="healthChip[p.health]">
-                <i class="h-1.5 w-1.5 rounded-full" :class="healthDot[p.health]"></i>{{ p.health }}
-              </span>
-            </div>
-
-            <div class="mt-3">
-              <div class="mb-1 flex items-center justify-between text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                <span>Progress</span><span class="font-bold text-slate-600 dark:text-slate-300">{{ p.progress }}%</span>
-              </div>
-              <div class="h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
-                <div class="h-full rounded-full bg-brand-500" :style="{ width: p.progress + '%' }"></div>
-              </div>
-            </div>
-
-            <div class="mt-3.5 flex items-center justify-between">
-              <div class="flex -space-x-1.5">
-                <div v-for="m in p.members" :key="m"
-                  class="grid h-6 w-6 place-items-center rounded-full text-[9px] font-bold ring-2 ring-white dark:ring-[#15151A]"
-                  :class="avatarClass(m)">{{ initials(m) }}</div>
-              </div>
-              <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Next: {{ p.milestone }}</span>
-            </div>
-
-            <div class="mt-3 rounded-lg bg-slate-50 px-2.5 py-1.5 text-[11.5px] text-slate-500 dark:bg-white/5 dark:text-slate-400">{{ p.slack }}</div>
-          </button>
-        </div>
-      </section>
-
-      <!-- ── Tasks ── -->
-      <section v-if="view === 'tasks'" class="view-enter-active mx-auto max-w-6xl">
-        <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div class="flex items-center gap-2">
-            <label class="sr-only" for="task-filter">Filter by project</label>
-            <select id="task-filter" v-model="taskFilter"
-              class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-[12.5px] font-medium text-slate-600 outline-none transition-colors focus:border-brand-400 focus:ring-2 focus:ring-brand-100 dark:border-white/15 dark:bg-[#15151A] dark:text-slate-300 dark:focus:ring-brand-500/20">
-              <option>All projects</option>
-              <option v-for="p in projects" :key="p.short">{{ p.short }}</option>
-            </select>
-            <span class="hidden rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-500 dark:bg-white/10 dark:text-slate-400 sm:block">{{ openTaskCount }} open · {{ doneTaskCount }} done</span>
-          </div>
-          <div class="flex w-max rounded-lg border border-slate-200 bg-white p-0.5 dark:border-white/15 dark:bg-[#15151A]">
-            <button @click="taskMode = 'list'"
-              class="rounded-md px-3.5 py-3.5 text-[12px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
-              :class="taskMode === 'list' ? 'bg-brand-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'">List</button>
-            <button @click="taskMode = 'board'"
-              class="rounded-md px-3.5 py-3.5 text-[12px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500"
-              :class="taskMode === 'board' ? 'bg-brand-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'">Board</button>
-          </div>
-        </div>
-
-        <!-- List mode -->
-        <div v-if="taskMode === 'list'" class="space-y-5">
-          <div v-for="st in statuses" :key="st">
-            <div class="mb-2 flex items-center gap-2 px-1">
-              <span class="h-2 w-2 rounded-full" :class="statusDot[st]"></span>
-              <h2 class="text-[12.5px] font-bold text-slate-700 dark:text-slate-200">{{ st }}</h2>
-              <span class="rounded-full bg-slate-200/70 px-1.5 text-[10.5px] font-bold text-slate-500 dark:bg-white/10 dark:text-slate-400">{{ byStatus(st).length }}</span>
-            </div>
-            <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-card dark:border-white/10 dark:bg-[#15151A]">
-              <div v-for="t in byStatus(st)" :key="t.id"
-                class="flex items-center gap-3 border-b border-slate-50 px-3.5 py-2.5 transition-colors last:border-0 hover:bg-slate-50/60 dark:border-white/5 dark:hover:bg-white/[.03]">
-                <button @click="toggleDone(t)"
-                  class="group grid h-11 w-11 shrink-0 place-items-center rounded-lg transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
-                  :aria-label="t.status === 'Done' ? 'Reopen ' + t.title : 'Mark ' + t.title + ' done'">
-                  <span class="grid h-[18px] w-[18px] place-items-center rounded border transition-colors"
-                    :class="t.status === 'Done' ? 'border-brand-500 bg-brand-500 text-white' : 'border-slate-300 bg-white group-hover:border-brand-400 dark:border-white/25 dark:bg-transparent dark:group-hover:border-brand-400'">
-                    <svg v-if="t.status === 'Done'" width="10" height="10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 7"/></svg>
-                  </span>
-                </button>
-                <div class="min-w-0 flex-1">
-                  <div class="truncate text-[13px] font-semibold"
-                    :class="t.status === 'Done' ? 'text-slate-500 line-through dark:text-slate-400' : 'text-slate-800 dark:text-slate-100'">{{ t.title }}</div>
-                  <div class="mt-1 flex items-center gap-1.5">
-                    <span class="rounded px-1.5 py-0.5 text-[10px] font-bold" :class="projectChip[t.project]">{{ t.project }}</span>
-                    <span class="rounded px-1.5 py-0.5 text-[10px] font-bold" :class="priorityChip[t.priority]">{{ t.priority }}</span>
-                  </div>
-                </div>
-                <span class="shrink-0 text-[11px] font-medium"
-                  :class="isOverdue(t) ? 'font-bold text-rose-500 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400'">
-                  {{ dueLabel(t.due) }}<span class="hidden sm:inline">{{ isOverdue(t) ? ' · overdue' : '' }}</span>
-                </span>
-                <div class="grid h-6 w-6 shrink-0 place-items-center rounded-full text-[9px] font-bold" :class="avatarClass(t.assignee)" :title="t.assignee">{{ initials(t.assignee) }}</div>
-              </div>
-              <div v-if="byStatus(st).length === 0" class="px-3.5 py-6 text-center text-[12px] text-slate-500 dark:text-slate-400">
-                {{ st === 'Review' ? 'Nothing waiting for review ✨' : 'No ' + st.toLowerCase() + ' tasks for this filter.' }}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Board mode -->
-        <div v-if="taskMode === 'board'">
-          <p class="mb-3 text-[12px] text-slate-500 dark:text-slate-400">Drag cards between columns: Beavie posts the status change to Slack.</p>
-          <div :key="boardKey" class="flex snap-x gap-3 overflow-x-auto pb-4">
-            <div v-for="st in statuses" :key="st" class="kanban-col w-[240px] shrink-0 md:w-[248px]">
-              <div class="mb-2 flex items-center justify-between px-1">
-                <div class="flex items-center gap-2">
-                  <span class="h-2 w-2 rounded-full" :class="statusDot[st]"></span>
-                  <span class="text-[12px] font-bold text-slate-700 dark:text-slate-200">{{ st }}</span>
-                  <span class="rounded-full bg-slate-200/70 px-1.5 text-[10.5px] font-bold text-slate-500 dark:bg-white/10 dark:text-slate-400">{{ byStatus(st).length }}</span>
-                </div>
-              </div>
-              <div :data-status="st" class="min-h-[120px] max-h-[65vh] space-y-2 overflow-y-auto rounded-xl bg-slate-100/70 p-2 dark:bg-white/5">
-                <div v-for="t in byStatus(st)" :key="t.id" :data-id="t.id"
-                  class="cursor-grab rounded-lg border border-slate-200 bg-white p-3 shadow-card transition-shadow hover:shadow-md active:cursor-grabbing dark:border-white/10 dark:bg-[#1C1C22]">
-                  <div class="text-[13px] font-semibold leading-tight"
-                    :class="t.status === 'Done' ? 'text-slate-500 line-through dark:text-slate-400' : ''">{{ t.title }}</div>
-                  <div class="mt-1.5"><span class="rounded px-1.5 py-0.5 text-[10px] font-bold" :class="projectChip[t.project]">{{ t.project }}</span></div>
-                  <div class="mt-2.5 flex items-center justify-between">
-                    <div class="flex items-center gap-1.5">
-                      <span class="rounded px-1.5 py-0.5 text-[10px] font-bold" :class="priorityChip[t.priority]">{{ t.priority }}</span>
-                      <span class="text-[10.5px] font-medium" :class="isOverdue(t) ? 'font-bold text-rose-500 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400'">{{ dueLabel(t.due) }}</span>
-                    </div>
-                    <div class="grid h-6 w-6 place-items-center rounded-full text-[9px] font-bold" :class="avatarClass(t.assignee)" :title="t.assignee">{{ initials(t.assignee) }}</div>
-                  </div>
-                </div>
-                <div v-if="byStatus(st).length === 0" class="rounded-lg border border-dashed border-slate-300 px-3 py-6 text-center text-[11.5px] text-slate-400 dark:border-white/15 dark:text-slate-500">
-                  {{ st === 'Review' ? 'Nothing waiting for review ✨' : 'Drop a task here' }}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ── Standup ── -->
-      <section v-if="view === 'standup'" class="view-enter-active mx-auto max-w-5xl">
-        <div class="grid gap-4 lg:grid-cols-5">
-
-          <!-- Post form -->
-          <div class="lg:col-span-2">
-            <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-card dark:border-white/10 dark:bg-[#15151A] md:p-5">
-              <h2 class="mb-3 text-[13px] font-bold">Post today's standup</h2>
-              <label class="mb-3 block">
-                <span class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Project</span>
-                <select v-model="standupForm.project"
-                  class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-[12.5px] font-medium text-slate-600 outline-none transition-colors focus:border-brand-400 focus:ring-2 focus:ring-brand-100 dark:border-white/15 dark:bg-[#15151A] dark:text-slate-300 dark:focus:ring-brand-500/20">
-                  <option v-for="p in projects" :key="p.short" :value="p.short">{{ p.short }}</option>
-                </select>
-              </label>
-              <label class="mb-3 block">
-                <span class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Yesterday</span>
-                <textarea v-model="standupForm.yesterday" rows="2" placeholder="What did you ship?"
-                  class="w-full resize-none rounded-lg border border-slate-200 bg-white px-3 py-2 text-[12.5px] outline-none transition-colors focus:border-brand-400 focus:ring-2 focus:ring-brand-100 dark:border-white/15 dark:bg-[#15151A] dark:text-slate-300 dark:focus:ring-brand-500/20"></textarea>
-              </label>
-              <label class="mb-3 block">
-                <span class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Today</span>
-                <textarea v-model="standupForm.today" rows="2" placeholder="What's the plan?"
-                  class="w-full resize-none rounded-lg border border-slate-200 bg-white px-3 py-2 text-[12.5px] outline-none transition-colors focus:border-brand-400 focus:ring-2 focus:ring-brand-100 dark:border-white/15 dark:bg-[#15151A] dark:text-slate-300 dark:focus:ring-brand-500/20"></textarea>
-              </label>
-              <label class="mb-4 block">
-                <span class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Blockers <span class="normal-case text-slate-500 dark:text-slate-400">(optional)</span></span>
-                <textarea v-model="standupForm.blockers" rows="2" placeholder="Anything in the way?"
-                  class="w-full resize-none rounded-lg border border-slate-200 bg-white px-3 py-2 text-[12.5px] outline-none transition-colors focus:border-brand-400 focus:ring-2 focus:ring-brand-100 dark:border-white/15 dark:bg-[#15151A] dark:text-slate-300 dark:focus:ring-brand-500/20"></textarea>
-              </label>
-              <button @click="postStandup"
-                class="w-full rounded-lg bg-brand-500 py-2.5 text-[13px] font-bold text-white transition-colors hover:bg-brand-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">Post standup</button>
-            </div>
-          </div>
-
-          <!-- Feed -->
-          <div class="lg:col-span-3">
-            <div class="mb-3 flex items-center justify-between">
-              <p class="text-[12px] text-slate-500 dark:text-slate-400">Today's standups, newest first.</p>
-              <span class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-500 dark:bg-white/10 dark:text-slate-400">{{ standupFeed.length }} posted</span>
-            </div>
-            <div class="space-y-3">
-              <div v-for="s in standupFeed" :key="s.id" class="rounded-xl border border-slate-200 bg-white p-4 shadow-card dark:border-white/10 dark:bg-[#15151A]">
-                <div class="mb-2 flex items-center justify-between">
-                  <span class="rounded px-1.5 py-0.5 text-[10px] font-bold" :class="projectChip[s.project]">{{ s.project }}</span>
-                  <span class="text-[11px] text-slate-500 dark:text-slate-400">{{ s.time }}</span>
-                </div>
-                <ul class="space-y-1.5">
-                  <li v-for="d in s.digest" :key="d.label" class="flex gap-2.5 rounded-lg bg-slate-50 px-3 py-2 dark:bg-white/5">
-                    <span class="w-[68px] shrink-0 text-[11px] font-bold uppercase tracking-wide"
-                      :class="d.label === 'Blockers' ? 'text-rose-500 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400'">{{ d.label }}</span>
-                    <span class="text-[12.5px] leading-relaxed text-slate-600 dark:text-slate-300">{{ d.text }}</span>
-                  </li>
-                </ul>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <!-- Mobile bottom tab bar -->
-    <nav class="fixed inset-x-0 bottom-0 z-30 flex border-t border-slate-200 bg-white/95 backdrop-blur dark:border-white/10 dark:bg-[#15151A]/95 md:hidden">
-      <button v-for="n in nav" :key="n.id" @click="view = n.id"
-        class="flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[10.5px] font-semibold transition-colors"
-        :class="view === n.id ? 'text-brand-600 dark:text-brand-400' : 'text-slate-500 dark:text-slate-400'">
-        <span v-html="n.icon"></span>{{ n.label }}
-      </button>
-    </nav>
-  </div>
-
-  <!-- Floating Ask Beavie button (available on every view, always-on assistant) -->
-  <button @click="modal = { type: 'chat' }"
-    class="fixed bottom-20 right-4 z-30 flex items-center gap-2 rounded-full bg-brand-500 py-2.5 pl-3.5 pr-4 text-[13px] font-bold text-white shadow-lg shadow-brand-500/30 transition-colors hover:bg-brand-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 md:bottom-6 md:right-6">
-    <span class="text-base leading-none">🦫</span>Ask Beavie
-  </button>
-
-  <!-- ═══════════════════════ 4. MODALS + TOASTS ═══════════════════════ -->
-
-  <div v-if="modal" class="fixed inset-0 z-40 grid place-items-center bg-slate-900/40 p-4 backdrop-blur-[2px] dark:bg-black/60" @click.self="modal = null">
-
-    <!-- Project detail -->
-    <div v-if="modal.type === 'project'" class="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl dark:bg-[#15151A] md:p-6">
-      <div class="flex items-start justify-between gap-3">
-        <div>
-          <div class="flex items-center gap-2">
-            <h3 class="text-[17px] font-bold">{{ modal.payload.name }}</h3>
-            <span class="flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-bold" :class="healthChip[modal.payload.health]">
-              <i class="h-1.5 w-1.5 rounded-full" :class="healthDot[modal.payload.health]"></i>{{ modal.payload.health }}
-            </span>
-          </div>
-          <p class="mt-0.5 text-[12.5px] text-slate-500 dark:text-slate-400">Next: {{ modal.payload.milestone }}</p>
-        </div>
-        <button @click="modal = null" class="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-slate-200" aria-label="Close">✕</button>
-      </div>
-
-      <p class="mt-3 text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">{{ modal.payload.summary }}</p>
-
-      <div class="mt-4 grid grid-cols-2 gap-3">
-        <div class="rounded-lg bg-slate-50 p-3 dark:bg-white/5">
-          <div class="text-[10.5px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Progress</div>
-          <div class="mt-1 flex items-center gap-2">
-            <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
-              <div class="h-full rounded-full bg-brand-500" :style="{ width: modal.payload.progress + '%' }"></div>
-            </div>
-            <span class="text-[13px] font-bold">{{ modal.payload.progress }}%</span>
-          </div>
-        </div>
-        <div class="rounded-lg bg-slate-50 p-3 dark:bg-white/5">
-          <div class="text-[10.5px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Budget</div>
-          <div class="mt-0.5 text-[15px] font-bold">{{ thb(modal.payload.budget) }}</div>
-        </div>
-      </div>
-
-      <div class="mt-4 rounded-lg border border-slate-100 p-3 dark:border-white/10">
-        <div class="mb-2 text-[10.5px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Team</div>
-        <div class="space-y-1.5">
-          <div v-for="m in modal.payload.members" :key="m" class="flex items-center gap-2.5">
-            <div class="grid h-6 w-6 place-items-center rounded-full text-[9px] font-bold" :class="avatarClass(m)">{{ initials(m) }}</div>
-            <span class="text-[12.5px] font-medium text-slate-700 dark:text-slate-200">{{ m }}</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="mt-4">
-        <div class="mb-2 flex items-center justify-between">
-          <div class="text-[10.5px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Latest standup digest</div>
-          <span class="text-[11px] text-slate-500 dark:text-slate-400">Posted 9:00 by 🦫</span>
-        </div>
-        <ul class="space-y-2">
-          <li v-for="d in modal.payload.digest" :key="d.label" class="flex gap-2.5 rounded-lg bg-slate-50 px-3 py-2 dark:bg-white/5">
-            <span class="w-[68px] shrink-0 text-[11px] font-bold uppercase tracking-wide"
-              :class="d.label === 'Blockers' ? 'text-rose-500 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400'">{{ d.label }}</span>
-            <span class="text-[12.5px] leading-relaxed text-slate-600 dark:text-slate-300">{{ d.text }}</span>
-          </li>
-        </ul>
-      </div>
-
-      <div class="mt-4">
-        <div class="mb-2 text-[10.5px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Open tasks ({{ openTasksFor(modal.payload.short).length }})</div>
-        <ul class="space-y-1.5">
-          <li v-for="t in openTasksFor(modal.payload.short)" :key="t.id"
-            class="flex items-center gap-2.5 rounded-lg border border-slate-100 px-3 py-2 dark:border-white/10">
-            <span class="h-1.5 w-1.5 shrink-0 rounded-full" :class="statusDot[t.status]" :title="t.status"></span>
-            <span class="min-w-0 flex-1 truncate text-[12.5px] font-medium text-slate-700 dark:text-slate-200">{{ t.title }}</span>
-            <span class="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold" :class="priorityChip[t.priority]">{{ t.priority }}</span>
-            <span class="shrink-0 text-[10.5px] font-medium"
-              :class="isOverdue(t) ? 'font-bold text-rose-500 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400'">{{ dueLabel(t.due) }}</span>
-          </li>
-          <li v-if="openTasksFor(modal.payload.short).length === 0"
-            class="rounded-lg border border-dashed border-slate-300 px-3 py-4 text-center text-[12px] text-slate-400 dark:border-white/15 dark:text-slate-500">
-            Every task is done, nothing open 🎉
-          </li>
-        </ul>
-      </div>
-
-      <div class="mt-4 rounded-lg bg-slate-50 px-3 py-2 text-[11.5px] text-slate-500 dark:bg-white/5 dark:text-slate-400">{{ modal.payload.slack }}</div>
-
-      <div class="mt-4 flex justify-end">
-        <button @click="modal = null" class="rounded-lg px-3.5 py-2 text-[13px] font-semibold text-slate-500 transition-colors hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-white/10">Close</button>
-      </div>
-    </div>
-
-    <!-- Ask Beavie chat -->
-    <div v-if="modal.type === 'chat'" class="flex max-h-[90vh] w-full max-w-md flex-col rounded-2xl bg-white shadow-2xl dark:bg-[#15151A]">
-      <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-white/10">
-        <div class="flex items-center gap-3">
-          <div class="grid h-9 w-9 place-items-center rounded-lg bg-brand-100 text-lg dark:bg-brand-500/20">🦫</div>
-          <div>
-            <div class="text-[14px] font-bold">Ask Beavie</div>
-            <div class="text-[11px] text-slate-500 dark:text-slate-400">Project copilot · reads every standup & timer</div>
-          </div>
-        </div>
-        <button @click="modal = null" class="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-slate-200" aria-label="Close">✕</button>
-      </div>
-
-      <div ref="chatBox" class="h-72 space-y-3 overflow-y-auto px-5 py-4">
-        <div v-for="m in chatMsgs" :key="m.id" class="flex" :class="m.role === 'user' ? 'justify-end' : 'justify-start'">
-          <div class="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-[12.5px] leading-relaxed"
-            :class="m.role === 'user' ? 'rounded-br-md bg-brand-500 text-white' : 'rounded-bl-md bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-200'">{{ m.text }}</div>
-        </div>
-        <div v-if="chatTyping" class="flex justify-start">
-          <div class="animate-pulse rounded-2xl rounded-bl-md bg-slate-100 px-3.5 py-2.5 text-[12px] italic text-slate-400 dark:bg-white/10 dark:text-slate-500">Beavie is typing…</div>
-        </div>
-      </div>
-
-      <div class="border-t border-slate-100 px-5 py-3.5 dark:border-white/10">
-        <div class="flex flex-wrap gap-2.5">
-          <button v-for="c in chatChips" :key="c.q" @click="askBeavie(c)"
-            class="rounded-full border border-slate-200 px-3.5 py-3.5 text-left text-[11.5px] font-medium text-slate-600 transition-colors hover:border-brand-300 hover:bg-brand-50 hover:text-brand-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 dark:border-white/15 dark:text-slate-300 dark:hover:border-brand-400 dark:hover:bg-brand-500/10 dark:hover:text-brand-400">{{ c.q }}</button>
-        </div>
-        <p class="mt-2 text-[10.5px] text-slate-500 dark:text-slate-400">Demo bot: answers are canned and reference fictional data.</p>
-      </div>
-    </div>
-  </div>
-
-  <!-- Toasts -->
-  <div class="pointer-events-none fixed bottom-36 right-4 z-50 flex flex-col items-end gap-2 md:bottom-20">
-    <transition-group name="toast">
-      <div v-for="t in toasts" :key="t.id"
-        class="toast-enter-active flex items-center gap-2 rounded-lg px-3.5 py-2.5 text-[12.5px] font-semibold shadow-lg"
-        :class="t.kind === 'success' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'bg-rose-600 text-white'">
-        <span v-if="t.kind === 'success'" class="text-emerald-400 dark:text-emerald-600">✓</span><span v-else>!</span>{{ t.msg }}
-      </div>
-    </transition-group>
+    <component :is="'view-' + S.page" :key="S.page + S.projectId"></component>
   </div>
 </div>
+<task-drawer v-if="S.drawer" :key="S.drawer"></task-drawer>
+<component v-if="S.modal" :is="'modal-' + S.modal.type"></component>
+<palette v-if="S.palette"></palette>
+<div class="toast" role="status" aria-live="polite" v-show="S.toast">{{ S.toast }}</div>
+</script>
 
+<script type="text/x-template" id="t-lodge">
+<main class="page" tabindex="0">
+  <div class="hero">
+    <div class="who"><img src="./assets/img/beaver.webp" alt="">
+      <div><h1>{{ greeting }}, {{ ME }}</h1><p>{{ headline }}</p><span class="mood">{{ mood[0] }} {{ ASSISTANT }} says: {{ mood[1] }}</span></div></div>
+    <div class="panel" style="padding:10px 14px"><div class="row"><av :p="ASSISTANT" img/><b class="grow">Today's nudge from {{ ASSISTANT }}</b><button class="btn ghost icon" @click="tip++" aria-label="Show another nudge">↻</button></div><p>{{ NUDGES[tip % NUDGES.length] }}</p></div>
+  </div>
+  <p class="start" v-if="startHere">👉 <b>Start here:</b> {{ startHere.text }} <button class="link" @click="openTask(startHere.id)">Open {{ startHere.id }}</button></p>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));margin-bottom:14px">
+    <section class="panel"><div class="phead"><h2>💬 New since you last looked</h2><span class="muted">Last 24h, from teammates</span></div>
+      <button class="note-item" v-for="a in fresh" :key="a.key" @click="openTask(a.task)"><av :p="a.who"/><span class="grow"><b>{{ a.who }}</b> · <span class="mono">{{ a.task }}</span> · {{ age(a.at) }}<br>{{ a.text ? '“' + a.text + '”' : 'moved to ' + a.to }} <span class="muted">on {{ taskName(a.task) }}</span></span></button></section>
+    <section class="panel"><div class="phead"><h2>🌀 In motion</h2><span class="muted">You've touched these recently</span></div>
+      <button class="note-item" v-for="a in motion" :key="a.key" @click="openTask(a.task)"><span class="mono">{{ a.task }}</span><span class="grow">{{ taskName(a.task) }}<br><span class="muted">{{ a.text ? 'you commented' : 'you marked ' + a.to }} · {{ age(a.at) }}</span></span></button></section>
+  </div>
+  <div class="cols">
+    <section class="panel" v-for="b in buckets" :key="b.title" :data-bucket="b.key"><div class="phead"><h2>{{ b.title }}</h2><b>{{ b.items.length }}</b><span class="muted">{{ b.hint }}</span></div>
+      <div class="line lrow" v-for="t in (more[b.key] ? b.items : b.items.slice(0,5))" :key="t.id">
+        <span class="mono">{{ t.id }}</span>
+        <button class="tname" @click="openTask(t.id)"><span class="clip" :class="{struck:b.key==='wins'}">{{ t.name }}</span><span class="muted" v-if="t.subs.length">&nbsp;{{ subCount(t) }}</span></button>
+        <status-select :t="t"/><button class="btn ghost pri" :class="'pri-'+t.priority" @click="cyclePriority(t)" :aria-label="'Priority ' + t.priority + ', change'">{{ ARROW[t.priority] }} <span class="pwide">{{ t.priority }}</span></button><due :t="t"/>
+      </div>
+      <button class="link" style="padding:0 14px" v-if="b.items.length>5" @click="more[b.key]=!more[b.key]">{{ more[b.key] ? 'Show fewer' : '+ ' + (b.items.length-5) + ' more' }}</button>
+    </section>
+  </div>
+  <p class="panel empty" v-if="!buckets.length">Inbox zero. Your lodge is quiet.</p>
+  <p class="muted" style="margin-top:6px">💡 Press / anywhere to jump to a task, project, or person.<br>🦫 {{ ASSISTANT }} also sends this to Slack at 09:00 on weekdays.</p>
+</main>
+</script>
+
+<script type="text/x-template" id="t-standup">
+<main class="page" tabindex="0">
+  <div class="head"><h1 class="grow">Standup · {{ todayLabel }}</h1>
+    <div class="row"><button class="btn" @click="openModal('transcript')">🎤 Analyze transcript</button><button class="btn primary" @click="openModal('brief')">🎤 Send {{ briefName }}…</button></div></div>
+  <div class="stats"><button v-for="a in tiles" :key="a.label" class="panel stat" :class="a.tone" @click="showTasks(a.filter)"><b>{{ a.n }}</b><span>{{ a.label }}</span></button></div>
+  <div class="grid two">
+    <div class="grid">
+      <section class="panel" v-for="(p,i) in people" :key="p.name" :data-person="p.name">
+        <button class="phead-btn" @click="open[p.name]=!isOpen(p,i)" :aria-expanded="isOpen(p,i)"><ico n="chev" :style="{transform:isOpen(p,i)?'rotate(90deg)':''}"/><av :p="p.name" lg/>
+          <span class="grow"><b style="font-size:14.5px">{{ p.name }}</b><br><span class="muted"><b>{{ p.open.length }}</b> open<template v-if="p.overdue"> · <b style="color:var(--red-fg)">{{ p.overdue }} overdue</b></template><template v-if="p.blocked"> · <b style="color:var(--amber-fg)">{{ p.blocked }} blocked</b></template> · last update {{ p.last }}</span></span></button>
+        <template v-if="isOpen(p,i)">
+          <div class="line lrow" v-for="t in p.open.slice(0, all[p.name] ? 99 : 8)" :key="t.id"><span class="mono">{{ t.id }}</span>
+            <button class="tname" @click="openTask(t.id)"><span class="clip">{{ t.name }}</span><span class="tag pwide" style="margin-left:8px;flex:none">{{ proj(t.project).name }}</span></button>
+            <badge :s="t.status"/><span class="pri" :class="'pri-'+t.priority">{{ ARROW[t.priority] }} <span class="pwide">{{ t.priority }}</span></span><due :t="t"/></div>
+          <button class="link" style="padding:0 14px" v-if="p.open.length>8 && !all[p.name]" @click="all[p.name]=true">+{{ p.open.length-8 }} more tasks</button>
+        </template>
+      </section>
+      <div class="empty" v-if="!people.length">Nothing to report. Everyone is on track today.</div>
+    </div>
+    <section class="panel"><div class="phead"><h2>Recent activity</h2><span class="muted">Last 12 actions across the workspace</span></div>
+      <button class="note-item" v-for="a in S.activity.slice(0,12)" :key="a.key" @click="openTask(a.task)"><av :p="a.who"/><span class="grow"><b>{{ a.who.toLowerCase() }}</b> {{ a.text ? 'commented on' : 'updated task → ' + a.to }} <span class="mono">{{ a.task }}</span></span><span class="muted">{{ age(a.at) }}</span></button></section>
+  </div>
+</main>
+</script>
+
+<script type="text/x-template" id="t-tasks">
+<main class="page fit" style="position:relative">
+  <div class="head"><div class="grow"><h1>Tasks</h1><p>{{ list.length }} tasks · {{ subtitle }}</p></div>
+    <div class="seg" role="group" aria-label="View"><button v-for="v in ['table','kanban','calendar','gantt']" :key="v" :aria-pressed="S.view===v" :data-view="v" @click="S.view=v">{{ cap(v) }}</button></div></div>
+  <div class="tools">
+    <input type="search" v-model="F.q" placeholder="Search tasks…" aria-label="Search tasks">
+    <div class="menu" v-for="m in menus" :key="m.key"><button class="btn" :class="{on:F[m.key].length}" @click="menu = menu===m.key ? null : m.key" :aria-expanded="menu===m.key">{{ m.label }}<template v-if="F[m.key].length"> ·{{ F[m.key].length }}</template> ▾</button>
+      <div class="pop" v-if="menu===m.key"><label v-for="o in m.options" :key="o"><input type="checkbox" :value="o" v-model="F[m.key]">{{ o }}</label><button class="link" style="padding:0 8px" @click="F[m.key]=[];menu=null">Clear</button></div></div>
+    <button class="btn" :class="{on:F.mine}" :aria-pressed="F.mine" @click="F.mine=!F.mine">Just me</button>
+    <button class="btn opt-inc" :class="{on:F.done}" :aria-pressed="F.done" @click="F.done=!F.done">Include Done</button>
+    <button class="btn opt-inc" :class="{on:F.cancelled}" :aria-pressed="F.cancelled" @click="F.cancelled=!F.cancelled">Include Cancelled</button>
+    <span class="grow"></span>
+    <button class="btn" id="aiBtn" @click="openModal('split')">⚡ AI split</button>
+    <button class="btn primary" @click="openModal('newtask')">+ New task</button>
+    <label class="row" v-if="S.view==='table'">Group by <select v-model="S.group"><option>Project</option><option>Status</option><option>Owner</option><option>Flat list</option></select></label>
+  </div>
+  <div class="tools" v-if="chips.length"><button class="btn on" v-for="c in chips" :key="c.label" @click="c.clear" :aria-label="'Remove filter ' + c.label">{{ c.label }} ✕</button></div>
+  <component :is="'tv-' + S.view" :list="list"></component>
+  <div class="big-screen panel" v-if="S.view!=='table'"><p style="font-size:28px">🖥️</p><p><b>{{ cap(S.view) }} is best on a larger screen</b></p><p class="muted">The Table view works fine on phone: same data, just stacked.</p><p style="margin-top:12px"><button class="btn primary" @click="S.view='table'">Open Table</button></p></div>
+</main>
+</script>
+
+<script type="text/x-template" id="t-table">
+<div class="scroller panel" tabindex="0">
+  <table v-if="list.length">
+    <colgroup><col style="width:36px"><col style="width:66px"><col><col style="width:138px"><col style="width:130px"><col style="width:116px"><col style="width:108px"></colgroup>
+    <thead><tr><th><input type="checkbox" aria-label="Select all tasks" :checked="picked.length===list.length" @change="picked = $event.target.checked ? list.map(t=>t.id) : []"></th>
+      <th v-for="c in ['ID','Task','Status','Priority','Owner','Due']" :key="c" :aria-sort="sort.col===c ? (sort.dir>0?'ascending':'descending') : 'none'"><button @click="cycleSort(c)">{{ c }} {{ sort.col===c ? (sort.dir>0?'▲':'▼') : '' }}</button></th></tr></thead>
+    <tbody v-for="g in groups" :key="g.name">
+      <tr class="group" v-if="S.group!=='Flat list'"><td colspan="7"><button @click="closed[g.name]=!closed[g.name]" :aria-expanded="!closed[g.name]"><ico n="chev" :style="{transform:closed[g.name]?'':'rotate(90deg)'}"/>{{ g.name }} <span class="muted">{{ g.items.length }}</span></button></td></tr>
+      <template v-if="!closed[g.name]">
+        <tr class="task" v-for="t in g.items" :key="t.id" :data-row="t.id" :class="{sel:picked.includes(t.id)}" @click="rowClick($event,t.id)">
+          <td class="c-check"><input type="checkbox" :value="t.id" v-model="picked" :aria-label="'Select ' + t.id"></td>
+          <td class="c-id"><span class="mono">{{ t.id }}</span></td>
+          <td class="c-name"><div class="cell"><button class="tname" @click="openTask(t.id)"><span class="clip" :class="{struck:t.status==='Done'}" style="white-space:inherit">{{ t.name }}</span></button><span class="tag" v-if="t.subs.length" style="flex:none">{{ subCount(t) }}</span></div></td>
+          <td class="c-status"><status-select :t="t"/></td>
+          <td class="c-pri"><select class="pri" :class="'pri-'+t.priority" :value="t.priority" @change="update(t.id,{priority:$event.target.value})" :aria-label="'Priority of ' + t.id"><option v-for="p in PRIORITIES" :key="p" :value="p">{{ ARROW[p] }} {{ p }}</option></select></td>
+          <td class="c-owner"><div class="cell"><span class="stack"><av :p="t.owner"/><av v-for="c in t.co.slice(0,1)" :key="c" :p="c"/></span><span class="clip">{{ t.owner }}<template v-if="t.co.length"> +{{ t.co.length }}</template></span></div></td>
+          <td class="c-due"><input v-if="editing===t.id" type="date" :value="t.due" :aria-label="'Due date of ' + t.id" @change="update(t.id,{due:$event.target.value||null})" @blur="editing=null" @keydown.enter="editing=null" @keydown.esc="editing=null" v-focus style="width:100%;padding:2px">
+            <button v-else class="btn ghost" @click="editing=t.id" :aria-label="'Change due date of ' + t.id + ', now ' + dueText(t.due)"><due :t="t"/></button></td>
+        </tr>
+        <tr class="add" v-if="S.group!=='Flat list'"><td colspan="7"><input v-if="adding===g.name" v-focus placeholder="Add a task…" aria-label="New task name" style="width:100%" @keydown.enter="quickAdd($event,g)" @keydown.esc.stop="adding=null"><button v-else class="link" @click="adding=g.name">+ Add task</button></td></tr>
+      </template>
+    </tbody>
+  </table>
+  <div class="empty" v-else style="margin:20px"><p>🔍 No tasks match these filters</p><button class="btn" @click="clearFilters">Clear all filters</button></div>
+  <div class="bulk" v-if="picked.length"><b>{{ picked.length }} selected</b>
+    <select aria-label="Set status for selected" @change="bulk('status',$event)"><option value="">Status ▾</option><option v-for="s in STATUSES" :key="s">{{ s }}</option></select>
+    <select aria-label="Set priority for selected" @change="bulk('priority',$event)"><option value="">Priority ▾</option><option v-for="p in PRIORITIES" :key="p">{{ p }}</option></select>
+    <button class="btn" @click="picked=[]">Clear</button></div>
+</div>
+</script>
+
+<script type="text/x-template" id="t-kanban">
+<div class="board" tabindex="0">
+  <section class="col" v-for="c in columns" :key="c.status" :data-col="c.status" :class="['k-'+SK[c.status], {over:over===c.status}]">
+    <h2><i class="dot" :class="'c-'+SK[c.status]"></i>{{ c.status }} <span class="muted">{{ c.items.length }}</span></h2>
+    <div class="cards">
+      <div class="card" v-for="t in c.items" :key="t.id" :data-card="t.id" tabindex="0" role="button" :class="{lift:lifted===t.id}" :aria-label="t.id + ' ' + t.name + ', ' + t.status + ', ' + t.priority + ' priority. Enter opens, space picks up.'" @pointerdown="grab($event,t)" @keydown="keys($event,t)">
+        <div class="row" style="flex-wrap:nowrap"><span class="mono">{{ t.id }}</span><span class="tag">{{ proj(t.project).name }}</span></div>
+        <p class="nm">{{ t.name }}</p>
+        <div class="meta"><span class="pri" :class="'pri-'+t.priority">{{ ARROW[t.priority] }} {{ t.priority }}</span><span class="muted" v-if="t.subs.length">☑ {{ subCount(t) }}</span><span class="grow"></span><due :t="t"/><av :p="t.owner"/></div>
+      </div>
+      <p class="empty" v-if="!c.items.length">Drop tasks here</p>
+    </div>
+  </section>
+</div>
+</script>
+
+<script type="text/x-template" id="t-calendar">
+<div style="display:contents">
+  <div class="tools calbar"><button class="btn icon" @click="month--" aria-label="Previous month">‹</button><button class="btn icon" @click="month++" aria-label="Next month">›</button><button class="btn" @click="month=0">Today</button><h2 style="font-size:16px">{{ label }}</h2>
+    <span class="grow"></span><button class="btn ghost" v-if="undated.length" @click="showUndated=!showUndated" :aria-expanded="showUndated">{{ undated.length }} tasks without a due date. Click to {{ showUndated?'hide':'view' }}</button>
+    <div class="seg" role="group" aria-label="Colour by"><button v-for="m in ['status','project']" :key="m" :aria-pressed="colour===m" @click="colour=m">By {{ m }}</button></div></div>
+  <div class="tools calbar" v-if="showUndated"><button class="btn" v-for="t in undated" :key="t.id" @click="openTask(t.id)">{{ t.id }} {{ t.name }}</button></div>
+  <div class="cal" tabindex="0">
+    <b v-for="d in ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']" :key="d">{{ d }}</b>
+    <div class="day" v-for="c in cells" :key="c.iso" :data-day="c.iso" :class="{out:c.out, now:c.now, over:over===c.iso}">
+      <button class="dnum" @click="openModal('newtask',{due:c.iso})" :aria-label="'New task due ' + long(c.iso)">{{ c.n }}</button>
+      <button class="ev" v-for="t in (expanded===c.iso ? c.items : c.items.slice(0, c.items.length>3 ? 2 : 3))" :key="t.id" :data-ev="t.id" :title="t.id + ' ' + t.name + ' (' + t.status + ', ' + proj(t.project).name + ')'" @pointerdown="grab($event,t)" @click="$event.detail===0 && openTask(t.id)"><i :class="colour==='status' ? 'c-'+SK[t.status] : ''" :style="colour==='project' ? {background:proj(t.project).color} : null"></i><span class="clip">{{ t.name }}</span></button>
+      <button class="link" style="font-size:12px;min-height:20px" v-if="c.items.length>3" @click="expanded = expanded===c.iso ? null : c.iso">{{ expanded===c.iso ? 'Show fewer' : '+ ' + (c.items.length-2) + ' more' }}</button>
+    </div>
+  </div>
+</div>
+</script>
+
+<script type="text/x-template" id="t-gantt">
+<div style="display:contents">
+  <div class="tools calbar"><span>Zoom</span><div class="seg" role="group" aria-label="Zoom"><button v-for="(v,k) in ZOOM" :key="k" :aria-pressed="zoom===k" @click="zoom=k">{{ k }}</button></div><span class="muted">{{ DAYS }} days · {{ px }}px/day · drag a bar, or focus it and use the arrow keys</span></div>
+  <div class="gantt" tabindex="0">
+    <div class="grow-row" style="position:sticky;top:0;z-index:4;background:var(--surface)"><div class="gname"><b>Task</b></div><div class="track months" :style="{width:width+'px'}"><span v-for="m in months" :key="m.x" :style="{left:m.x+'px'}">{{ m.label }}</span><i class="today" :style="{left:(14*px)+'px'}"></i></div></div>
+    <template v-for="g in groups" :key="g.p.id">
+      <div class="grow-row"><div class="gname"><button class="tname" style="gap:8px" @click="closed[g.p.id]=!closed[g.p.id]" :aria-expanded="!closed[g.p.id]"><ico n="chev" :style="{transform:closed[g.p.id]?'':'rotate(90deg)'}"/><b class="clip">{{ g.p.name }}</b></button></div><div class="track" :style="{width:width+'px'}"><i class="today" :style="{left:(14*px)+'px'}"></i></div></div>
+      <template v-if="!closed[g.p.id]">
+        <div class="grow-row" v-for="t in g.items" :key="t.id"><div class="gname"><span class="mono">{{ t.id }}</span><button class="tname" @click="openTask(t.id)"><span class="clip">{{ t.name }}</span></button></div>
+          <div class="track" :style="{width:width+'px'}"><i class="wk" v-for="x in weekends" :key="x" :style="{left:x+'px',width:(2*px)+'px'}"></i><i class="today" :style="{left:(14*px)+'px'}"></i>
+            <button class="gbar" :class="'p-'+t.priority" :data-bar="t.id" :style="barStyle(t)" :aria-label="t.id + ' ' + t.name + ', ' + long(t.start||t.due) + ' to ' + long(t.due)" @pointerdown="grab($event,t)" @click="$event.detail===0 && openTask(t.id)" @keydown.left.prevent="shift(t,-1)" @keydown.right.prevent="shift(t,1)"><i data-edge="l"></i><i data-edge="r"></i></button></div></div>
+      </template>
+    </template>
+  </div>
+</div>
+</script>
+
+<script type="text/x-template" id="t-projects">
+<main class="page" tabindex="0">
+  <div class="head"><div class="grow"><h1>Projects</h1><p>{{ S.projects.length }} projects · {{ attention }} need attention</p></div></div>
+  <div class="tools"><input type="search" v-model="q" placeholder="Search name, ID, description, owner…" aria-label="Search projects" style="width:280px">
+    <div class="seg" role="group" aria-label="Whose"><button :aria-pressed="!mine" @click="mine=false">All</button><button :aria-pressed="mine" @click="mine=true">Just mine</button></div>
+    <span class="grow"></span><label class="row">Sort by <select v-model="sort"><option>At risk</option><option>Progress</option><option>Recently updated</option><option>Name</option><option>Owner</option></select></label></div>
+  <div class="grid cards3">
+    <article class="panel pcard" v-for="p in list" :key="p.id" :data-project="p.id">
+      <div class="row" style="flex-wrap:nowrap;align-items:flex-start"><div class="grow"><h2><button @click="openProject(p.id)">{{ p.name }}</button></h2><span class="mono">{{ p.id }}</span></div><health :h="healthOf(p.id)"/></div>
+      <p class="desc">{{ p.desc }}</p>
+      <div class="bar"><i :style="{width:progress(p.id).pct+'%'}"></i></div>
+      <div class="row"><span><b>{{ progress(p.id).pct }}%</b> · {{ progress(p.id).done }}/{{ progress(p.id).total }} tasks</span><b v-if="risky(p.id)" style="color:var(--red-fg)">{{ risky(p.id) }} at risk</b><b v-else style="color:var(--green-fg)">on track</b><span class="grow"></span><span class="stack"><av v-for="n in contributors(p.id).slice(0,4)" :key="n" :p="n"/></span></div>
+    </article>
+  </div>
+  <p class="empty" v-if="!list.length">No projects</p>
+</main>
+</script>
+
+<script type="text/x-template" id="t-project">
+<main class="page" tabindex="0">
+  <button class="link" @click="go('projects')">← All projects</button>
+  <p class="mono">PROJECT · {{ p.id }}</p>
+  <div class="head" style="margin-bottom:10px"><div class="grow"><h1 style="font-size:24px">{{ p.name }}</h1>
+    <div class="row" style="margin-top:6px"><health :h="healthOf(p.id)"/><span class="tag">{{ p.status }}</span><span class="pri" :class="'pri-'+p.priority">{{ ARROW[p.priority] }} {{ p.priority }}</span><span class="muted">{{ long(p.start) }} → {{ long(p.end) }}</span><span class="stack"><av v-for="n in people" :key="n" :p="n"/></span><span class="muted">{{ people.length }} contributors</span></div></div></div>
+  <div class="stats"><div class="panel stat"><b>{{ progress(p.id).pct }}%</b><span>complete · {{ progress(p.id).done }}/{{ progress(p.id).total }}</span></div><div class="panel stat"><b>{{ n.ip }}</b><span>in progress</span></div><div class="panel stat" :class="{'t-red':n.over}"><b>{{ n.over }}</b><span>overdue</span></div><div class="panel stat" :class="{'t-red':n.bl}"><b>{{ n.bl }}</b><span>blocked</span></div></div>
+  <div class="tabs" role="tablist"><button role="tab" v-for="x in ['Overview','Tasks','Activity','Settings']" :key="x" :aria-selected="S.tab===x" @click="S.tab=x">{{ x }}<span class="muted" v-if="x==='Tasks'" style="margin-left:6px">{{ tasks.length }}</span></button></div>
+  <div class="grid two" v-if="S.tab==='Overview'">
+    <div class="grid">
+      <section class="panel" style="padding:12px 14px"><div class="row"><av :p="ASSISTANT" img/><b class="grow">{{ ASSISTANT }}'s read on this project</b></div><p style="margin:6px 0">{{ summary }}</p><button class="btn" @click="useSummary">Use as description</button></section>
+      <section class="panel"><div class="phead"><h2>Details</h2></div><dl class="kv"><dt>Description</dt><dd>{{ p.desc }}</dd><dt>Owner</dt><dd><av :p="p.owner"/>{{ p.owner }}</dd><dt>Health</dt><dd><health :h="healthOf(p.id)"/><span class="muted">Auto-derived from task counts</span></dd><dt>Priority</dt><dd>{{ p.priority }}</dd><dt>Status</dt><dd>{{ p.status }}</dd><dt>Start</dt><dd>{{ long(p.start) }}</dd><dt>End</dt><dd>{{ long(p.end) }}</dd><template v-if="p.notes"><dt>Notes</dt><dd>{{ p.notes }}</dd></template></dl></section>
+    </div>
+    <div class="grid">
+      <section class="panel"><div class="phead"><h2>Task breakdown</h2></div><dl class="kv"><dt>Total</dt><dd>{{ tasks.length }}</dd><dt>Done</dt><dd>{{ progress(p.id).done }}</dd><dt>Open</dt><dd>{{ tasks.length - progress(p.id).done }}</dd><dt>Due ≤ 7 days</dt><dd>{{ n.week }}</dd></dl></section>
+      <section class="panel"><div class="phead"><h2>Definition of Done</h2></div><div class="line" v-for="d in dod" :key="d.label"><b :style="{color:d.ok?'var(--green-fg)':'var(--amber-fg)'}" aria-hidden="true">{{ d.ok ? '✓' : '○' }}</b><span>{{ d.label }}<span class="sr">{{ d.ok ? ', met' : ', missing' }}</span></span></div><p class="line"><b>{{ dod.every(d=>d.ok) ? 'Delivery-ready' : 'Not delivery-ready yet' }}</b></p></section>
+    </div>
+  </div>
+  <div class="grid" v-if="S.tab==='Tasks'">
+    <section class="panel" v-for="g in byStatus" :key="g.status"><div class="phead"><badge :s="g.status"/><span class="muted">{{ g.items.length }}</span></div>
+      <div class="line lrow" v-for="t in g.items" :key="t.id"><span class="mono">{{ t.id }}</span><button class="tname" @click="openTask(t.id)"><span class="clip">{{ t.name }}</span></button><status-select :t="t"/><span class="pri" :class="'pri-'+t.priority">{{ ARROW[t.priority] }} <span class="pwide">{{ t.priority }}</span></span><due :t="t"/></div></section>
+    <p class="empty" v-if="!tasks.length">No tasks yet. Add the first one below.</p>
+    <input :placeholder="'+ Add task to ' + p.name + ' (press Enter)'" aria-label="Task name (press Enter to add)" @keydown.enter="add">
+  </div>
+  <section class="panel" v-if="S.tab==='Activity'"><div class="line" v-for="a in feed" :key="a.key"><av :p="a.who"/><button class="tname grow" @click="openTask(a.task)"><span>{{ a.who }} {{ a.text ? 'commented on' : 'updated' }} task {{ a.task }}<template v-if="!a.text"> (status → {{ a.to }})</template></span></button><span class="muted">{{ age(a.at) }}</span></div><p class="line muted" v-if="!feed.length">No activity yet</p></section>
+  <form class="panel form" style="padding:14px 16px;max-width:640px" v-if="S.tab==='Settings'" @submit.prevent="save">
+    <label>Name<input v-model="form.name" required></label><label>Description<textarea rows="3" v-model="form.desc"></textarea></label>
+    <div class="two-f"><label>Status<select v-model="form.status"><option v-for="s in ['Active','Paused','Done','Archived']" :key="s">{{ s }}</option></select></label><label>Priority<select v-model="form.priority"><option v-for="x in PRIORITIES" :key="x">{{ x }}</option></select></label>
+    <label>Owner<select v-model="form.owner"><option v-for="x in PEOPLE" :key="x">{{ x }}</option></select></label><label>Health<span class="row"><health :h="healthOf(p.id)"/><span class="muted">Auto-derived, not editable</span></span></label>
+    <label>Start<input type="date" v-model="form.start"></label><label>End<input type="date" v-model="form.end"></label></div>
+    <label>Notes<textarea rows="2" v-model="form.notes"></textarea></label>
+    <div class="row"><button type="button" class="btn" @click="revert">Revert</button><button class="btn primary">Save changes</button></div>
+  </form>
+</main>
+</script>
+
+<script type="text/x-template" id="t-overview">
+<main class="page" tabindex="0">
+  <div class="head"><div><h1>Overview</h1><p>{{ S.projects.length }} projects · {{ all.length }} tasks · {{ PEOPLE.length }} contributors</p></div></div>
+  <div class="stats"><div class="panel stat"><b>{{ completion }}%</b><span>Completion · {{ done }}/{{ all.length }} tasks</span><div class="bar"><i :style="{width:completion+'%'}"></i></div></div>
+    <div class="panel stat" :class="{'t-red':counts.overdue}"><b>{{ counts.overdue }}</b><span>Overdue · {{ veryLate }} more than 7d late</span></div>
+    <div class="panel stat" :class="{'t-red':blocked}"><b>{{ blocked }}</b><span>Blocked · {{ blocked ? 'needs unblocking' : 'all clear' }}</span></div>
+    <div class="panel stat" :class="{'t-amber':week>10}"><b>{{ week }}</b><span>Due this week · next 7 days</span></div></div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))">
+    <section class="panel"><div class="phead"><h2>Projects by health</h2><span class="muted">{{ healthLine }}</span></div>
+      <div class="row" style="padding:0 14px 10px;flex-wrap:nowrap;gap:3px"><i v-for="p in byHealth" :key="p.id" :class="hcls(healthOf(p.id))" style="flex:1;height:8px;border-radius:2px;background:currentColor" :title="p.name"></i></div>
+      <button class="note-item" v-for="p in byHealth" :key="p.id" @click="openProject(p.id)"><i class="hdot" :class="hcls(healthOf(p.id))"></i><span class="grow">{{ p.name }}</span><span class="muted">{{ healthOf(p.id) }} · {{ progress(p.id).pct }}%</span></button></section>
+    <section class="panel"><div class="phead"><h2>Workload</h2><span class="muted">Open tasks per owner</span></div>
+      <button class="note-item" style="align-items:center" v-for="w in load" :key="w.name" @click="showTasks({owner:w.name})"><av :p="w.name"/><span style="width:56px">{{ w.name }}</span><span class="bar grow"><i :style="{width:(w.n/load[0].n*100)+'%', background:w.hot?'var(--red)':'var(--blue)'}"></i></span><b>{{ w.n }}</b><span class="sr">{{ w.hot ? 'has overdue or blocked tasks' : '' }}</span></button></section>
+  </div>
+  <section class="panel" style="margin-top:14px"><div class="phead"><h2>Upcoming</h2><span class="muted">Next 14 days, top 10</span></div>
+    <div class="line lrow" v-for="t in upcoming" :key="t.id"><span class="mono">{{ t.id }}</span><button class="tname" @click="openTask(t.id)"><span class="clip">{{ t.name }}</span></button><badge :s="t.status"/><av :p="t.owner"/><due :t="t"/></div>
+    <p class="line muted" v-if="!upcoming.length">No tasks due in the next 2 weeks.</p></section>
+</main>
+</script>
+
+<script type="text/x-template" id="t-drawer">
+<div class="scrim right" @click.self="S.drawer=null">
+  <div class="dialog" role="dialog" aria-modal="true" :aria-label="'Task ' + t.id" v-dialog>
+    <div class="dhead"><span class="tag">TASK</span><span class="mono">{{ t.id }}</span><span class="muted" role="status">{{ S.saving ? 'Saving…' : '' }}</span><span class="grow"></span>
+      <button class="btn ghost" @click="confirm=true">Delete</button><button class="btn ghost icon" data-autofocus @click="S.drawer=null" aria-label="Close"><ico n="x"/></button></div>
+    <div class="dbody" tabindex="0">
+      <div class="prop" v-if="confirm" style="align-items:center"><b class="grow">Delete task?</b><button class="btn" @click="confirm=false">Cancel</button><button class="btn primary" @click="remove">Delete</button></div>
+      <input class="title-in" :value="t.name" aria-label="Task name" @change="update(t.id,{name:$event.target.value.trim()||t.name})">
+      <dl class="kv">
+        <dt>Project</dt><dd><button class="link" @click="openProject(t.project)">{{ proj(t.project).name }}</button><select aria-label="Move to another project" @change="move"><option value="">Move…</option><option v-for="p in S.projects.filter(x=>x.id!==t.project)" :key="p.id" :value="p.id">{{ p.name }}</option></select></dd>
+        <dt>Status</dt><dd><status-select :t="t"/></dd>
+        <dt>Priority</dt><dd><select aria-label="Priority" :value="t.priority" @change="update(t.id,{priority:$event.target.value})"><option v-for="p in PRIORITIES" :key="p">{{ p }}</option></select></dd>
+        <dt>Owner</dt><dd><av :p="t.owner"/>{{ t.owner }}</dd>
+        <dt>Co-owners</dt><dd><button class="btn" v-for="c in t.co" :key="c" @click="update(t.id,{co:t.co.filter(x=>x!==c)})" :aria-label="'Remove co-owner ' + c">{{ c }} ✕</button><span class="muted" v-if="!t.co.length">None yet</span><select aria-label="Add co-owner" @change="addCo"><option value="">+ Add</option><option v-for="x in PEOPLE.filter(x=>x!==t.owner && !t.co.includes(x))" :key="x">{{ x }}</option></select></dd>
+        <dt>Due</dt><dd><input type="date" id="dueInput" aria-label="Due date" :value="t.due" @change="update(t.id,{due:$event.target.value||null})"><due :t="t"/></dd>
+        <dt>Started</dt><dd><input type="date" aria-label="Start date" :value="t.start" @change="update(t.id,{start:$event.target.value||null})"></dd>
+      </dl>
+      <section><h3>Sub-tasks <span class="muted">{{ subCount(t) }}</span></h3>
+        <div class="sub" v-for="(s,i) in t.subs" :key="i"><input type="checkbox" :checked="s.done" :aria-label="'Done: ' + s.name" @change="setSub(i,{done:$event.target.checked})"><span class="mono">{{ t.id }}.{{ i+1 }}</span><input type="text" :value="s.name" :aria-label="'Name of sub-task ' + (i+1)" :class="{struck:s.done}" @change="setSub(i,{name:$event.target.value})"><button class="btn ghost icon" :aria-label="'Delete sub-task ' + s.name" @click="update(t.id,{subs:t.subs.filter((x,j)=>j!==i)})"><ico n="x"/></button></div>
+        <input placeholder="Add a sub-task and press Enter" aria-label="New sub-task" style="width:100%" @keydown.enter="addSub"></section>
+      <section><h3>Notes</h3><textarea rows="2" aria-label="Notes" placeholder="Add context, blockers, or links here…" :value="t.notes" @change="update(t.id,{notes:$event.target.value})"></textarea></section>
+      <section><h3>Comments and activity <span class="muted">{{ feed.length }}</span></h3>
+        <textarea rows="2" aria-label="Write a comment" placeholder="Write a comment… (Ctrl+Enter to post)" v-model="text" @keydown.ctrl.enter="post" @keydown.meta.enter="post"></textarea>
+        <div class="row" style="margin:6px 0"><span class="muted grow">Comments are visible to everyone with access to this task.</span><button class="btn primary" @click="post" :disabled="!text.trim()">Post</button></div>
+        <div class="feed" v-for="a in feed" :key="a.key"><av :p="a.who"/><div class="grow"><b>{{ a.who }}</b> <template v-if="a.text">commented<p>{{ a.text }}</p></template><template v-else>changed status to <badge :s="a.to"/></template></div><span class="muted">{{ age(a.at) }}</span></div>
+        <p class="muted" v-if="!feed.length">No comments yet. Be the first to post.</p></section>
+    </div>
+    <div class="dfoot"><button class="btn" @click="S.drawer=null">Close</button></div>
+  </div>
+</div>
+</script>
+
+<script type="text/x-template" id="t-newtask">
+<div class="scrim" @click.self="S.modal=null"><form class="dialog" role="dialog" aria-modal="true" aria-labelledby="nt-h" @submit.prevent="create" v-dialog>
+  <div class="dhead"><div><h2 id="nt-h">New task</h2><p class="muted">Pick a project, name the task, and assign an owner. A unique ID is created for you.</p></div></div>
+  <div class="dbody form" tabindex="0">
+    <label>Project<select v-model="f.project"><option v-for="p in S.projects" :key="p.id" :value="p.id">{{ p.name }}</option></select></label>
+    <label>Name<input v-model="f.name" required data-autofocus placeholder="What needs to get done?"><span class="muted" style="font-weight:400" v-if="hint">{{ hint }}</span></label>
+    <div class="two-f"><label>Owner<select v-model="f.owner"><option v-for="x in PEOPLE" :key="x">{{ x }}</option></select></label><label>Priority<select v-model="f.priority"><option v-for="x in PRIORITIES" :key="x">{{ x }}</option></select></label>
+    <label>Status<select v-model="f.status"><option v-for="x in STATUSES" :key="x">{{ x }}</option></select></label><span></span><label>Start date<input type="date" v-model="f.start"></label><label>Due date<input type="date" v-model="f.due"></label></div>
+    <label>Notes (optional)<textarea rows="2" v-model="f.notes"></textarea></label></div>
+  <div class="dfoot"><button type="button" class="btn" @click="S.modal=null">Cancel</button><button class="btn primary">Create task</button></div>
+</form></div>
+</script>
+
+<script type="text/x-template" id="t-split">
+<div class="scrim" @click.self="S.modal=null"><div class="dialog wide" role="dialog" aria-modal="true" aria-labelledby="sp-h" v-dialog>
+  <div class="dhead"><h2 id="sp-h" class="grow">{{ phase===2 ? 'Review ' + items.length + ' proposed tasks: keep, drop, or edit' : '⚡ AI split' }}</h2><button class="btn ghost icon" @click="S.modal=null" aria-label="Close"><ico n="x"/></button></div>
+  <div class="dbody form" tabindex="0">
+    <template v-if="phase===1"><p class="muted">Paste a long message. {{ ASSISTANT }} picks out the actionable bits.</p>
+      <label>Project<select v-model="project"><option v-for="p in S.projects" :key="p.id" :value="p.id">{{ p.name }}</option></select></label>
+      <label>Brain-dump<textarea rows="8" v-model="text" data-autofocus placeholder="Paste meeting notes, a Slack thread, etc…"></textarea></label>
+      <p class="muted" v-if="text && text.trim().length<20">Need a bit more text…</p></template>
+    <p v-if="phase==='reading'" role="status">🦫 {{ ASSISTANT }} is reading…</p>
+    <template v-if="phase===2">
+      <div class="prop" v-for="(x,i) in items" :key="i"><input type="checkbox" v-model="x.keep" :aria-label="'Keep ' + x.name">
+        <div class="grow form" style="gap:6px"><input v-model="x.name" aria-label="Task name">
+          <div class="row"><select v-model="x.priority" aria-label="Priority"><option v-for="p in PRIORITIES" :key="p">{{ p }}</option></select><select v-model="x.owner" aria-label="Owner"><option v-for="p in PEOPLE" :key="p">{{ p }}</option></select><input type="date" v-model="x.due" aria-label="Due date"></div>
+          <span class="muted">from: “{{ x.source }}”</span></div></div>
+      <p class="muted" v-if="skipped.length">Skipped as not actionable: {{ skipped.map(s=>'“'+s+'”').join(', ') }}</p>
+      <p class="empty" v-if="!items.length">No actionable lines found. Put one action on each line.</p></template>
+  </div>
+  <div class="dfoot"><template v-if="phase===1"><button class="btn" @click="text=SAMPLE_NOTE">Try a sample</button><span class="grow"></span><button class="btn" @click="S.modal=null">Cancel</button><button class="btn primary" :disabled="text.trim().length<20" @click="parse">Split into tasks</button></template>
+    <template v-if="phase===2"><button class="btn" @click="phase=1">Reparse?</button><span class="grow"></span><button class="btn primary" :disabled="!kept.length" @click="create">Create {{ kept.length }} tasks</button></template></div>
+</div></div>
+</script>
+
+<script type="text/x-template" id="t-transcript">
+<div class="scrim" @click.self="S.modal=null"><div class="dialog wide" role="dialog" aria-modal="true" aria-labelledby="tr-h" v-dialog>
+  <div class="dhead"><div class="grow"><h2 id="tr-h">Analyze meeting transcript</h2><p class="muted">{{ ASSISTANT }} suggests task updates. You confirm what to apply. Nothing is written until you click Apply.</p></div><button class="btn ghost icon" @click="S.modal=null" aria-label="Close"><ico n="x"/></button></div>
+  <div class="dbody" tabindex="0">
+    <textarea v-if="!items" rows="9" v-model="text" data-autofocus aria-label="Transcript" placeholder="Paste the standup / meeting transcript here…"></textarea>
+    <template v-else><label class="prop" v-for="(x,i) in items" :key="i"><input type="checkbox" v-model="x.keep"><span><b>{{ x.title }}</b><br><span class="muted">{{ x.why }}</span></span></label><p class="empty" v-if="!items.length">No updates found. Mention a task ID such as T-016 with done, blocked, on hold or started.</p></template>
+  </div>
+  <div class="dfoot"><template v-if="!items"><button class="btn" @click="text=SAMPLE_TALK">Use a sample</button><span class="grow"></span><button class="btn" @click="S.modal=null">Cancel</button><button class="btn primary" :disabled="!text.trim()" @click="analyze">Analyze</button></template>
+    <template v-else><span class="grow muted">{{ kept.length }} of {{ items.length }} selected</span><button class="btn" @click="items=null">Back</button><button class="btn primary" :disabled="!kept.length" @click="apply">Apply {{ kept.length }}</button></template></div>
+</div></div>
+</script>
+
+<script type="text/x-template" id="t-brief">
+<div class="scrim" @click.self="S.modal=null"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="br-h" v-dialog>
+  <div class="dhead"><div><h2 id="br-h">Preview: {{ briefName }}</h2><p class="muted">Will post to #team-updates · {{ blocks.length + 1 }} blocks</p></div></div>
+  <div class="dbody" tabindex="0"><div class="slack"><b>{{ cap(briefName) }} · {{ todayLabel }}</b><template v-for="b in blocks" :key="b.title"><h3>{{ b.title }} ({{ b.items.length }})</h3><ul><li v-for="t in b.items.slice(0,5)" :key="t.id">{{ t.id }} {{ t.name }} · {{ t.owner }}</li><li v-if="b.items.length>5">{{ b.items.length-5 }} more</li></ul></template></div></div>
+  <div class="dfoot"><span class="grow muted">Esc to close. Review carefully before posting.</span><button class="btn" @click="S.modal=null">Cancel</button><button class="btn primary" data-autofocus @click="send">Send to Slack</button></div>
+</div></div>
+</script>
+
+<script type="text/x-template" id="t-palette">
+<div class="scrim" @click.self="S.palette=false"><div class="dialog pal" role="dialog" aria-modal="true" aria-label="Search" v-dialog>
+  <div class="dhead"><ico n="search"/><input v-model="q" data-autofocus role="combobox" aria-expanded="true" aria-controls="pal-list" :aria-activedescendant="'opt-'+at" aria-label="Search tasks, projects, or people" placeholder="Search tasks, projects, or people…" @keydown="keys"><button class="btn ghost" @click="S.palette=false" aria-label="Close search"><kbd>ESC</kbd></button></div>
+  <div class="dbody" id="pal-list" role="listbox" aria-label="Results" tabindex="-1">
+    <template v-for="(o,i) in results" :key="o.kind+o.label"><h3 role="presentation" v-if="i===0 || results[i-1].kind!==o.kind">{{ o.kind }}</h3>
+      <div class="opt" role="option" :id="'opt-'+i" :aria-selected="i===at" @mousemove="at=i" @click="pick(o)"><span class="mono" v-if="o.id">{{ o.id }}</span><span class="clip">{{ o.label }}</span></div></template>
+    <p class="line muted" v-if="!results.length">No matches</p></div>
+  <div class="dfoot muted" style="justify-content:flex-start">↑↓ navigate · ↵ open · esc close · Press / anywhere to open</div>
+</div></div>
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/vue@3.4.38/dist/vue.global.prod.js"></script>
+<script src="./assets/demo.js"></script>
 <script>
-// ═══════════════════════ 5. DATA (all fictional) ═══════════════════════
-const MEMBERS = ['Ploy T.', 'Ken W.', 'Mei L.', 'Arthit S.', 'Bank P.', 'June K.'];
-const DEMO_TODAY = '2026-07-10'; // fixed "today" so overdue flags are deterministic
+(function () {
+'use strict';
+const PRODUCT = 'Project Tracker', ASSISTANT = 'Beaver', ME = 'Mali';
+const PEOPLE = ['Mali', 'Priya', 'Tomas', 'Ken', 'Ploy', 'Arun'];
+const COLORS = { Mali: '#C2410C', Priya: '#6D28D9', Tomas: '#0F766E', Ken: '#1D4ED8', Ploy: '#BE185D', Arun: '#4D7C0F' };
+const ONLINE = ['Mali', 'Priya', 'Arun'];
+const STATUSES = ['Not Started', 'In Progress', 'On Hold', 'Blocked', 'Done', 'Cancelled'];
+const SK = { 'Not Started': 'ns', 'In Progress': 'ip', 'On Hold': 'oh', 'Blocked': 'bl', 'Done': 'dn', 'Cancelled': 'cx' };
+const PRIORITIES = ['High', 'Medium', 'Low'];
+const ARROW = { High: '↑', Medium: '→', Low: '↓' };
+const ZOOM = { Day: 24, Week: 14, Month: 7 };
+const NUDGES = ['Unblock before you start something new. A two line message usually does it.', 'Give one overdue task a new honest date or close it.', 'A task with sub-tasks is easier to start than a big one.'];
+const SAMPLE_NOTE = `Morning all, good chat today.
+Priya to confirm the till vendor contact by tomorrow, urgent
+Ken will write the opening week flyer text by Friday
+Order new price labels for Riverside next week
+Ploy: photograph the new shelf layout in 3 days
+Maybe later tidy the shared drive folders
+Thanks everyone!`;
+const SAMPLE_TALK = `Mali: the holiday email went out this morning, so T-032 is done.
+Tomas: T-010 is blocked, the supplier moved the delivery of the counters.
+Arun: I started on T-026, testing the alert.
+Ken: we need to book a photographer for the opening day.`;
 
+/* ---------- dates: everything is relative to today ---------- */
+const TODAY = new Date(); TODAY.setHours(12, 0, 0, 0);
+const pad = (n) => String(n).padStart(2, '0');
+const toIso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseIso = (s) => new Date(s + 'T12:00:00');
+const addDays = (n, from = TODAY) => { const d = new Date(from); d.setDate(d.getDate() + n); return d; };
+const iso = (n) => n === null ? null : toIso(addDays(n));
+const diff = (s) => Math.round((parseIso(s) - TODAY) / 864e5);
+const long = (s) => s ? parseIso(s).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'No date';
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+function dueText(s) {
+  if (!s) return 'No date';
+  const n = diff(s);
+  if (n === 0) return 'Today';
+  if (n === 1) return 'Tomorrow';
+  if (n === -1) return 'Yesterday';
+  if (n > 1 && n <= 7) return `in ${n}d`;
+  if (n < -1 && n >= -30) return `${-n}d ago`;
+  return long(s);
+}
+const age = (min) => min < 1 ? 'just now' : min < 60 ? `${min}m` : min < 1440 ? `${Math.floor(min / 60)}h` : `${Math.floor(min / 1440)}d`;
+
+/* ---------- sample data ---------- */
 const PROJECTS = [
-  {
-    name: 'Otter Gateway Revamp', short: 'Otter Gateway', health: 'Healthy', progress: 72, budget: 480000,
-    members: ['Ploy T.', 'Ken W.', 'Mei L.', 'Arthit S.'],
-    milestone: 'Beta cutover · Jul 18',
-    slack: '🦫 Standup posted to #proj-otter · 9:00',
-    summary: 'Rebuild of the payment gateway integration layer (retry queues, sandbox failover, partner key rotation) ahead of the August partner onboarding wave.',
-    digest: [
-      { label: 'Yesterday', text: 'Webhook retry logic shipped to staging and passed the 10k-event soak test.' },
-      { label: 'Today', text: 'Ken wires exponential backoff caps; Mei starts sandbox failover QA.' },
-      { label: 'Blockers', text: 'None. Partner API keys rotate Friday, Arthit owns the runbook.' },
-    ],
-  },
-  {
-    name: 'Merchant Portal v2', short: 'Merchant Portal', health: 'Watch', progress: 45, budget: 320000,
-    members: ['June K.', 'Ploy T.', 'Bank P.'],
-    milestone: 'Design freeze · Jul 15',
-    slack: '🦫 Standup posted to #proj-portal · 9:00',
-    summary: 'Second-generation self-serve merchant portal: settlement exports, saved filters, and a proper empty-state pass before the TH/TW rollout.',
-    digest: [
-      { label: 'Yesterday', text: 'Closed 4 portal bugs; saved-filter presets merged behind a feature flag.' },
-      { label: 'Today', text: 'Bank digs into the settlement CSV export failure on large date ranges.' },
-      { label: 'Blockers', text: 'CSV export still red, blocking the Jul 15 design freeze demo.' },
-    ],
-  },
-  {
-    name: 'Data Warehouse Sprint', short: 'Data Warehouse', health: 'Risk', progress: 28, budget: 250000,
-    members: ['Arthit S.', 'Bank P.', 'Ken W.'],
-    milestone: 'Schema sign-off · Jul 12',
-    slack: '🦫 Standup posted to #proj-dwh · 9:15',
-    summary: 'Six-week sprint to stand up the merchant analytics warehouse: June event backfill, dbt test coverage, and a deduped merchant dimension.',
-    digest: [
-      { label: 'Yesterday', text: 'Backfill hit a schema mismatch on refund events, now 2 days behind plan.' },
-      { label: 'Today', text: 'Arthit patches the refund mapping; Bank drafts the dbt test coverage doc.' },
-      { label: 'Blockers', text: 'Waiting on finance sign-off for the June backfill window.' },
-    ],
-  },
-  {
-    name: 'Onboarding Playbook', short: 'Onboarding', health: 'Healthy', progress: 88, budget: 90000,
-    members: ['June K.', 'Ploy T.', 'Bank P.'],
-    milestone: 'Handoff to Ops · Jul 24',
-    slack: '🦫 Standup posted to #proj-onboard · 9:30',
-    summary: 'Internal playbook and video library so Ops can onboard new merchants without BD hand-holding. Four of five chapters are final.',
-    digest: [
-      { label: 'Yesterday', text: 'Chapter 3 signed off by Ops leads; feedback survey reached 24 responses.' },
-      { label: 'Today', text: 'Ploy final-edits chapter 4; June storyboards the walkthrough video.' },
-      { label: 'Blockers', text: 'None, on track for the Jul 24 handoff.' },
-    ],
-  },
-  {
-    name: 'Q3 Campaign Engine', short: 'Q3 Campaign', health: 'Watch', progress: 56, budget: 150000,
-    members: ['Mei L.', 'June K.', 'Ken W.', 'Arthit S.'],
-    milestone: 'Content lock · Jul 21',
-    slack: '🦫 Standup posted to #proj-q3 · 9:45',
-    summary: 'Automation engine for the Q3 lifecycle campaigns: audience sync, template versioning, and send-time experiments across six markets.',
-    digest: [
-      { label: 'Yesterday', text: 'Audience sync dry-run completed for TH + MY; 2 template bugs filed.' },
-      { label: 'Today', text: 'Mei writes the creative brief for launch assets; Ken fixes template diffs.' },
-      { label: 'Blockers', text: 'Creative brief was unowned until today, so content lock is at risk if it slips again.' },
-    ],
-  },
+  ['Loyalty app launch', 'Priya', 'High', -30, 24, 'Launch the member app with points, rewards and sign-up in every shop.', '#7C3AED', 'Spec: points and rewards'],
+  ['Store opening: Riverside', 'Tomas', 'High', -40, 30, 'Fit out, hire, license and open the new Riverside shop.', '#0F766E', 'Handbook: new shop opening'],
+  ['Website refresh', 'Mali', 'Medium', -21, 35, 'Move the website to the new template and tidy the pages people use most.', '#2563EB', 'Spec: page templates'],
+  ['Stock reorder automation', 'Arun', 'Medium', -25, 40, 'Alert shift leads before a product runs out, using daily sales.', '#B45309', null],
+  ['Staff onboarding kit', 'Ploy', 'Low', -14, 45, 'First week schedule, videos and sheets for new starters.', '#BE185D', 'Handbook: first week'],
+  ['Holiday campaign', 'Ken', 'High', -28, 9, 'Member email, posters and social posts for the holiday period.', '#4D7C0F', null]
 ];
-
+/* [project, name, status, priority, owner, due offset, start offset] */
 const TASKS = [
-  // Otter Gateway
-  { title: 'Wire up webhook retries',          project: 'Otter Gateway',   status: 'In Progress', priority: 'High', assignee: 'Ken W.',    due: '2026-07-08' },
-  { title: 'QA gateway sandbox failover',      project: 'Otter Gateway',   status: 'Todo',        priority: 'High', assignee: 'Mei L.',    due: '2026-07-14' },
-  { title: 'Rotate partner API keys',          project: 'Otter Gateway',   status: 'Review',      priority: 'Med',  assignee: 'Arthit S.', due: '2026-07-11' },
-  { title: 'Document rate-limit tiers',        project: 'Otter Gateway',   status: 'Done',        priority: 'Low',  assignee: 'Ploy T.',   due: '2026-07-07' },
-  { title: 'Load-test checkout path',          project: 'Otter Gateway',   status: 'Todo',        priority: 'Med',  assignee: 'Ken W.',    due: '2026-07-17' },
-  // Merchant Portal
-  { title: 'QA portal empty states',           project: 'Merchant Portal', status: 'Todo',        priority: 'Med',  assignee: 'June K.',   due: '2026-07-15' },
-  { title: 'Draft merchant onboarding email',  project: 'Merchant Portal', status: 'In Progress', priority: 'Med',  assignee: 'Ploy T.',   due: '2026-07-09' },
-  { title: 'Fix settlement CSV export',        project: 'Merchant Portal', status: 'In Progress', priority: 'High', assignee: 'Bank P.',   due: '2026-07-11' },
-  { title: 'Polish dark-mode tables',          project: 'Merchant Portal', status: 'Review',      priority: 'Low',  assignee: 'Mei L.',    due: '2026-07-16' },
-  { title: 'Ship saved-filter presets',        project: 'Merchant Portal', status: 'Done',        priority: 'Med',  assignee: 'June K.',   due: '2026-07-06' },
-  // Data Warehouse
-  { title: 'Backfill June order events',       project: 'Data Warehouse',  status: 'In Progress', priority: 'High', assignee: 'Arthit S.', due: '2026-07-07' },
-  { title: 'Define dbt test coverage',         project: 'Data Warehouse',  status: 'Todo',        priority: 'Med',  assignee: 'Bank P.',   due: '2026-07-18' },
-  { title: 'Dedupe merchant dimension',        project: 'Data Warehouse',  status: 'Review',      priority: 'High', assignee: 'Arthit S.', due: '2026-07-12' },
-  { title: 'Archive legacy ETL jobs',          project: 'Data Warehouse',  status: 'Done',        priority: 'Low',  assignee: 'Ken W.',    due: '2026-07-03' },
-  // Onboarding
-  { title: 'Record portal walkthrough video',  project: 'Onboarding',      status: 'Todo',        priority: 'Low',  assignee: 'June K.',   due: '2026-07-22' },
-  { title: 'Final edit: playbook chapter 4',   project: 'Onboarding',      status: 'In Progress', priority: 'Low',  assignee: 'Ploy T.',   due: '2026-07-16' },
-  { title: 'Collect BD feedback survey',       project: 'Onboarding',      status: 'Done',        priority: 'Med',  assignee: 'Bank P.',   due: '2026-07-05' },
-  // Q3 Campaign
-  { title: 'Brief creative on launch assets',  project: 'Q3 Campaign',     status: 'Todo',        priority: 'High', assignee: 'Mei L.',    due: '2026-07-13' },
-].map((t, i) => ({ ...t, id: i + 1, prev: null }));
+  [1, 'Design the welcome reward screen', 'Done', 'High', 'Ploy', -6, -14], [1, 'Set up the points earning rules', 'In Progress', 'High', 'Priya', 4, -6],
+  [1, 'Connect the app to the till system', 'Blocked', 'High', 'Mali', 1, -8], [1, 'Write push notification copy', 'Not Started', 'Medium', 'Ken', 6, 2],
+  [1, 'Test sign-up on Android and iPhone', 'Not Started', 'High', 'Arun', 9, 5], [1, 'Draft the launch day checklist', 'In Progress', 'Medium', 'Mali', 0, -4],
+  [1, 'App store listing text and screenshots', 'Not Started', 'Medium', 'Ploy', 12, 7], [1, 'Agree the reward list with finance', 'Done', 'Medium', 'Priya', -3, -10],
+  [2, 'Sign off the shop floor plan', 'Done', 'High', 'Tomas', -12, -25], [2, 'Order counters and shelving', 'In Progress', 'High', 'Tomas', -2, -9],
+  [2, 'Hire two weekend staff', 'In Progress', 'Medium', 'Ken', 10, -5], [2, 'Book the electrician for the sign', 'On Hold', 'Medium', 'Tomas', 8, 1],
+  [2, 'Plan the opening week offers', 'Not Started', 'Medium', 'Mali', 5, 1], [2, 'Get the food licence inspection date', 'In Progress', 'High', 'Arun', 3, -3],
+  [2, 'Set up till and card reader', 'Not Started', 'Medium', 'Arun', 15, 11], [3, 'Move store pages to the new template', 'In Progress', 'High', 'Mali', 6, -5],
+  [3, 'Rewrite the About page', 'Not Started', 'Low', 'Ken', 11, 7], [3, 'Compress product photos', 'Done', 'Low', 'Ploy', -2, -6],
+  [3, 'Fix the contact form spam', 'Done', 'Medium', 'Arun', -5, -9], [3, 'Add opening hours to the footer', 'Done', 'Low', 'Mali', -1, -3],
+  [3, 'Check page speed on mobile', 'Not Started', 'Medium', 'Priya', 8, 6], [3, 'New homepage hero photos', 'In Progress', 'Medium', 'Ploy', 5, -2],
+  [4, 'Map the current reorder steps', 'Done', 'Medium', 'Arun', -8, -18], [4, 'Build the low stock alert', 'In Progress', 'High', 'Arun', 7, -7],
+  [4, 'Confirm supplier lead times', 'Not Started', 'High', 'Priya', 2, 0], [4, 'Test the alert with one week of sales', 'Not Started', 'Medium', 'Arun', 13, 8],
+  [4, 'Write the how-to for shift leads', 'Not Started', 'Low', 'Ken', null, null], [5, 'Update the first week schedule', 'In Progress', 'Medium', 'Ploy', 14, -1],
+  [5, 'Film the closing routine video', 'On Hold', 'Low', 'Ken', null, -10], [5, 'Print new name badges', 'Done', 'Low', 'Mali', -4, -7],
+  [5, 'Translate the food safety sheet', 'In Progress', 'Medium', 'Mali', null, -6], [6, 'Send the holiday email to members', 'In Progress', 'High', 'Mali', -1, -6],
+  [6, 'Design in-store posters', 'Done', 'Medium', 'Ploy', -6, -15], [6, 'Schedule social posts for January', 'Not Started', 'Medium', 'Ken', 4, 1],
+  [6, 'Offer gift box pre-orders', 'Cancelled', 'Low', 'Ken', -9, -20]
+];
+const DETAILS = {
+  'T-002': { subs: ['Points per purchase', 'Birthday bonus', 'Expiry rule'], done: 1, co: ['Arun'] },
+  'T-003': { subs: ['Ask the vendor for a test key', 'Map receipt fields', 'Test one sale end to end'], done: 1, co: ['Arun'], notes: 'Waiting for the till vendor to send the test key.' },
+  'T-006': { subs: ['Shop floor roles', 'Support contact list', 'Rollback plan', 'Morning check'], done: 2 },
+  'T-010': { subs: ['Confirm sizes', 'Pay the deposit'], done: 1 },
+  'T-016': { subs: ['Store list page', 'Single store page', 'Redirect old links', 'Check on a phone'], done: 2, co: ['Ploy'] },
+  'T-024': { subs: ['Daily sales import', 'Threshold per product'], done: 0 },
+  'T-032': { subs: ['Final proofread', 'Segment the member list'], done: 2 }
+};
+/* [who, task, minutes ago, status change or null, comment or null] */
+const HISTORY = [
+  ['Arun', 'T-003', 55, null, 'The vendor says the key arrives after the holiday. Can you chase them?'], ['Priya', 'T-002', 130, null, 'Expiry rule agreed: points last 12 months.'],
+  ['Tomas', 'T-012', 260, 'On Hold', null], ['Mali', 'T-006', 190, 'In Progress', null], ['Ploy', 'T-022', 420, 'In Progress', null], ['Mali', 'T-016', 900, null, 'Store list page is ready to check.'],
+  ['Ken', 'T-034', 1300, null, '@mali can you review the post dates?'], ['Mali', 'T-020', 1500, 'Done', null], ['Arun', 'T-024', 1900, 'In Progress', null],
+  ['Arun', 'T-003', 2000, 'Blocked', null], ['Ploy', 'T-018', 2900, 'Done', null], ['Priya', 'T-008', 4300, 'Done', null]
+];
+function seed() {
+  const projects = PROJECTS.map(([name, owner, priority, s, e, desc, color, doc], i) => ({ id: 'PROJ-00' + (i + 1), name, owner, priority, start: iso(s), end: iso(e), desc, color, doc, status: 'Active', notes: '' }));
+  const tasks = TASKS.map(([p, name, status, priority, owner, due, start], i) => {
+    const id = 'T-' + String(i + 1).padStart(3, '0'), d = DETAILS[id] || {};
+    return { id, project: 'PROJ-00' + p, name, status, priority, owner, due: iso(due), start: iso(start), co: d.co || [], notes: d.notes || '',
+      subs: (d.subs || []).map((n, j) => ({ name: n, done: j < d.done })), closed: status === 'Done' ? Math.max(0, -due) : null, updated: (i % 4) + 1, deleted: false };
+  });
+  const activity = HISTORY.map(([who, task, at, to, text], i) => ({ key: i, who, task, at, to, text })).sort((a, b) => a.at - b.at);
+  const phone = matchMedia('(max-width: 767px)').matches;
+  return { projects, tasks, activity, seq: activity.length, page: 'tasks', view: phone ? 'table' : 'kanban', projectId: '', tab: 'Overview', group: 'Project',
+    filters: blankFilters(), drawer: null, modal: null, palette: false, bell: false, seen: [], toast: '', flash: {}, saving: false, blocked: false, theme: 'light' };
+}
+function blankFilters() { return { q: '', status: [], priority: [], mine: false, done: false, cancelled: false, overdue: false, due3: false, owner: null }; }
+const S = Vue.reactive(seed());
 
-// Slugs used in "Standup posted to #proj-<slug>" toasts, matches the flavor text on each project card
-const PROJECT_SLUG = {
-  'Otter Gateway': 'otter',
-  'Merchant Portal': 'portal',
-  'Data Warehouse': 'dwh',
-  'Onboarding': 'onboard',
-  'Q3 Campaign': 'q3',
+/* ---------- derived rules ---------- */
+const live = () => S.tasks.filter((t) => !t.deleted);
+const task = (id) => S.tasks.find((t) => t.id === id);
+const proj = (id) => S.projects.find((p) => p.id === id);
+const taskName = (id) => (task(id) || {}).name;
+const tasksOf = (pid) => live().filter((t) => t.project === pid);
+const isOpen = (t) => t.status !== 'Done' && t.status !== 'Cancelled';
+const isOverdue = (t) => isOpen(t) && !!t.due && diff(t.due) < 0;
+const dueWithin = (t, days) => isOpen(t) && !!t.due && diff(t.due) >= 0 && diff(t.due) <= days;
+const mineTask = (t) => t.owner === ME || t.co.includes(ME);
+const subCount = (t) => `${t.subs.filter((s) => s.done).length}/${t.subs.length}`;
+function healthOf(pid) {
+  const list = tasksOf(pid);
+  if (!list.length || list.every((t) => t.status === 'Done')) return 'Healthy';
+  if (list.some((t) => isOverdue(t) || t.status === 'Blocked')) return 'At Risk';
+  if (list.some((t) => t.status === 'Not Started' && dueWithin(t, 3))) return 'Watch';
+  return 'Healthy';
+}
+const hcls = (h) => ({ Healthy: 'h-healthy', Watch: 'h-watch', 'At Risk': 'h-risk' })[h];
+function progress(pid) {
+  const list = tasksOf(pid), done = list.filter((t) => t.status === 'Done').length;
+  return { done, total: list.length, pct: list.length ? Math.round(done / list.length * 100) : 0 };
+}
+const risky = (pid) => tasksOf(pid).filter((t) => isOverdue(t) || t.status === 'Blocked').length;
+const contributors = (pid) => [...new Set([proj(pid).owner, ...tasksOf(pid).map((t) => t.owner)])];
+const counts = Vue.computed(() => ({ open: live().filter(isOpen).length, overdue: live().filter(isOverdue).length }));
+
+/* ---------- actions: every screen changes data through these ---------- */
+const timers = new Set();
+const later = (fn, ms) => { const id = setTimeout(() => { timers.delete(id); fn(); }, ms); timers.add(id); };
+let toastRun = 0;
+function toast(msg) { S.toast = msg; const run = ++toastRun; later(() => { if (run === toastRun) S.toast = ''; }, 3200); }
+function log(who, id, to, text) { S.activity.unshift({ key: S.seq++, who, task: id, at: 0, to, text }); }
+function update(id, patch, quiet) {
+  const t = task(id), before = healthOf(t.project), was = { ...t };
+  Object.assign(t, patch, { updated: 0 });
+  if (patch.due && t.start && t.start > t.due) t.start = t.due;
+  if (patch.status && patch.status !== was.status) {
+    t.closed = patch.status === 'Done' ? 0 : null;
+    log(ME, id, patch.status);
+    if (patch.status === 'Blocked') { S.blocked = true; Demo.done('block'); }
+  }
+  if ('due' in patch && patch.due !== was.due) Demo.done('date');
+  S.saving = true; later(() => { S.saving = false; }, 500);
+  const after = healthOf(t.project);
+  if (after !== before) {
+    S.flash[t.project] = true; later(() => { S.flash[t.project] = false; }, 1700);
+    if (!quiet) toast(`${proj(t.project).name} is now ${after}`);
+  }
+}
+function addTask(fields) {
+  const id = 'T-' + String(S.tasks.length + 1).padStart(3, '0');
+  S.tasks.push({ id, project: S.projects[0].id, name: '', status: 'Not Started', priority: 'Medium', owner: ME, due: null, start: null, co: [], notes: '', subs: [], closed: null, updated: 0, deleted: false, ...fields });
+  if (fields.status === 'Blocked') { S.blocked = true; Demo.done('block'); }
+  return id;
+}
+function go(page) { S.page = page; S.drawer = null; S.bell = false; S.palette = false; S.modal = null; checkVisit(); }
+function checkVisit() {
+  if (!S.blocked) return;
+  if (S.page === 'projects' || S.page === 'project') Demo.done('risk');
+  if (S.page === 'standup') Demo.done('standup');
+}
+function openProject(id) { S.projectId = id; S.tab = 'Overview'; go('project'); }
+function openTask(id) { S.bell = false; S.palette = false; S.drawer = id; }
+function openModal(type, data) { S.bell = false; S.modal = { type, ...data }; }
+function showTasks(filter) { S.filters = { ...blankFilters(), ...filter }; S.view = 'table'; go('tasks'); }
+function toggleTheme() { S.theme = S.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = S.theme; }
+const todayLabel = () => TODAY.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+const briefName = () => { const d = TODAY.getDay(); return d === 5 ? 'week wrap' : d >= 2 && d <= 4 ? 'midweek pulse' : 'week ahead'; };
+
+/* ---------- pointer drag shared by board, calendar and timeline ---------- */
+let stopDrag = null;
+function drag(e, { label, move, drop, click }) {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  const x0 = e.clientX, y0 = e.clientY;
+  let ghost = null, moved = false;
+  const onMove = (ev) => {
+    if (!moved && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5) return;
+    moved = true;
+    if (label && !ghost) { ghost = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'ghost-drag', textContent: label })); }
+    if (ghost) Object.assign(ghost.style, { left: ev.clientX + 12 + 'px', top: ev.clientY + 8 + 'px' });
+    move(ev.clientX - x0, document.elementFromPoint(ev.clientX, ev.clientY));
+  };
+  stopDrag = () => { removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); removeEventListener('pointercancel', stopDrag); if (ghost) ghost.remove(); ghost = null; };
+  const onUp = () => { stopDrag(); if (moved) drop(); else if (click) click(); };
+  addEventListener('pointermove', onMove); addEventListener('pointerup', onUp); addEventListener('pointercancel', stopDrag);
+}
+
+/* ---------- small components ---------- */
+const PATHS = {
+  star: 'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6-4.5-4.2 6.1-.8z', mic: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3',
+  inbox: 'M3 13l3-8h12l3 8v6H3zM3 13h5l1.5 3h5l1.5-3h5', layers: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5', grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4', bell: 'M6 16V10a6 6 0 0 1 12 0v6l2 2H4zM10 21h4', x: 'M6 6l12 12M18 6L6 18', chev: 'M9 6l6 6-6 6',
+  sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19', moon: 'M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z'
+};
+const shared = {
+  ico: { props: ['n'], setup: (p) => () => Vue.h('svg', { class: 'i', viewBox: '0 0 24 24', 'aria-hidden': 'true' }, [Vue.h('path', { d: PATHS[p.n] })]) },
+  av: { props: ['p', 'lg', 'img'], setup: (pr) => () => {
+    const big = pr.lg !== undefined ? ' lg' : '';
+    if (pr.img !== undefined) return Vue.h('img', { src: './assets/img/beaver.webp', alt: '', class: 'av' + big, style: 'object-fit:cover' });
+    return Vue.h('span', { class: 'av' + big + (ONLINE.includes(pr.p) && big ? ' on' : ''), style: { background: COLORS[pr.p] }, title: pr.p, 'aria-hidden': 'true' }, pr.p[0]);
+  } },
+  badge: { props: ['s'], template: `<span class="badge" :class="'st-'+SK[s]"><i class="dot"></i>{{ s }}</span>` },
+  health: { props: ['h'], template: `<span class="badge health" :class="hcls(h)" :title="TIP[h]"><i class="dot"></i><span>{{ h }}</span></span>`, data: () => ({ TIP: { Healthy: 'Healthy: on track', Watch: 'Watch: slipping a bit, keep an eye on it', 'At Risk': 'At risk: overdue work or blockers piling up' } }) },
+  due: { props: ['t'], computed: { cls() { const t = this.t; if (!t.due || !isOpen(t)) return 'none'; const n = diff(t.due); return n < 0 ? 'past' : n <= 3 ? 'soon' : ''; } }, template: `<span class="due" :class="cls">{{ dueText(t.due) }}</span>` },
+  'status-select': { props: ['t'], template: `<select class="sbadge" :class="'st-'+SK[t.status]" :value="t.status" @change="update(t.id,{status:$event.target.value})" @click.stop :aria-label="'Status of ' + t.id"><option v-for="s in STATUSES" :key="s" :value="s">{{ s }}</option></select>` }
 };
 
-const WEEK_HOURS = [
-  { label: 'Mon', value: 6.5 },
-  { label: 'Tue', value: 7.2 },
-  { label: 'Wed', value: 5.8 },
-  { label: 'Thu', value: 8.1 },
-  { label: 'Fri', value: 4.5 },
-];
-
-const CHAT_CHIPS = [
-  {
-    q: 'Which projects are at risk?',
-    a: 'Data Warehouse Sprint is flagged Risk: schema sign-off is due Jul 12 and "Backfill June order events" is 3 days overdue (Arthit S.), blocked on finance sign-off. Q3 Campaign Engine is on Watch: the creative brief only got an owner today, so the Jul 21 content lock is tight. The other three projects are Healthy. 🦫',
+/* ---------- screens ---------- */
+const Lodge = {
+  template: '#t-lodge',
+  data: () => ({ tip: 0, more: {}, NUDGES }),
+  computed: {
+    buckets() {
+      let rest = live().filter(mineTask);
+      const take = (key, title, hint, test) => { const items = rest.filter(test); rest = rest.filter((t) => !items.includes(t)); return { key, title, hint, items }; };
+      return [
+        take('blocked', '⚠️ Blocked', 'Stuck, needs a nudge', (t) => t.status === 'Blocked'),
+        take('overdue', '🔥 Overdue', 'Past due, clear these first', isOverdue),
+        take('today', '⏰ Due today', 'On your plate today', (t) => dueWithin(t, 0)),
+        take('coming', '📅 Coming up', 'Within the next 7 days', (t) => dueWithin(t, 7)),
+        take('watching', '⏸ Watching', 'In progress, not touched recently', (t) => t.status === 'In Progress'),
+        take('wins', "✅ This week's wins", 'Closed in the last 7 days', (t) => t.status === 'Done' && t.closed <= 7)
+      ].filter((b) => b.items.length);
+    },
+    n() { const c = (k) => (this.buckets.find((b) => b.key === k) || { items: [] }).items.length; const flight = live().filter((t) => mineTask(t) && t.status === 'In Progress').length; return { blocked: c('blocked'), overdue: c('overdue'), today: c('today'), flight, wins: c('wins') }; },
+    mood() {
+      const n = this.n;
+      const over = `${n.overdue} overdue. Let's chip away one at a time.`;
+      if (n.overdue >= 3) return ['🥵', over];
+      if (n.overdue > 0) return ['😤', over];
+      if (n.blocked >= 2) return ['😤', `${n.blocked} blocked. A nudge to the right person and we're back.`];
+      if (n.today) return ['🎯', `${n.today} due today. Focus mode on.`];
+      if (n.flight) return ['🌀', `${n.flight} in flight. Keep them moving.`];
+      if (n.wins) return ['🦫', `${n.wins} closed this week. Nice work.`];
+      return ['😴', 'Lodge is quiet. Enjoy it, or pick up a new build.'];
+    },
+    headline() { const n = this.n; const bits = [n.overdue && `${n.overdue} overdue`, n.blocked && `${n.blocked} blocked`].filter(Boolean); return bits.length ? `Heads up: ${bits.join(' and ')}. Let's clear them.` : 'Nothing is on fire. Pick your next one.'; },
+    greeting() { const h = new Date().getHours(); return h >= 5 && h < 12 ? 'Morning' : h >= 12 && h < 17 ? 'Hey there' : h >= 17 && h < 22 ? 'Evening wrap' : 'Still here?'; },
+    startHere() {
+      const open = live().filter((t) => mineTask(t) && isOpen(t));
+      const blocked = open.find((t) => t.status === 'Blocked');
+      if (blocked) return { id: blocked.id, text: `Unblock ${blocked.id}, "${blocked.name}". It's stuck and probably has friends waiting on it.` };
+      const late = open.filter(isOverdue).sort((a, b) => a.due.localeCompare(b.due))[0];
+      if (late) return { id: late.id, text: `Close out ${late.id}, "${late.name}". It's ${-diff(late.due)}d past due and the longer it sits the heavier it feels.` };
+      const today = open.find((t) => dueWithin(t, 0));
+      return today ? { id: today.id, text: `Today's headliner: "${today.name}". Knock it out before lunch.` } : null;
+    },
+    fresh() { return S.activity.filter((a) => a.who !== ME && a.at <= 1440).slice(0, 5); },
+    motion() { const seen = new Set(); return S.activity.filter((a) => a.who === ME && a.at <= 4320 && !seen.has(a.task) && seen.add(a.task)).slice(0, 5); }
   },
-  {
-    q: "What's overdue this week?",
-    a: '3 tasks are overdue: "Wire up webhook retries" (Otter Gateway, Ken W., due Jul 8), "Draft merchant onboarding email" (Merchant Portal, Ploy T., due Jul 9), and "Backfill June order events" (Data Warehouse, Arthit S., due Jul 7). Want me to nudge the assignees in their project channels?',
-  },
-  {
-    q: "Summarize yesterday's standups",
-    a: 'Across 5 standups: Otter Gateway shipped webhook retry logic to staging and passed the soak test. Merchant Portal closed 4 bugs but the settlement CSV export is still red. Data Warehouse hit a refund-event schema mismatch, 2 days behind. Onboarding got chapter 3 signed off. Q3 Campaign finished the TH + MY audience dry-run. Blockers were raised in 2 of 5 rooms, tagged to Bank P. and Arthit S.',
-  },
-];
-
-// ═══════════════════════ 6. APP ═══════════════════════
-const { createApp, ref, computed, watch, onMounted, nextTick } = Vue;
-
-const ICONS = {
-  home:  '<svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 9-8 9 8"/><path d="M5 10v10a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V10"/></svg>',
-  mic:   '<svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v5M9 22h6"/></svg>',
-  grid:  '<svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>',
-  check: '<svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><path d="m3 6 1 1 2-2"/><path d="m3 12 1 1 2-2"/><path d="m3 18 1 1 2-2"/></svg>',
+  methods: { cyclePriority(t) { update(t.id, { priority: PRIORITIES[(PRIORITIES.indexOf(t.priority) + 1) % 3] }); } }
 };
 
-const app = createApp({
-  setup() {
-    const nav = [
-      { id: 'lodge',    label: 'Lodge',    sub: 'Your day at a glance', icon: ICONS.home },
-      { id: 'standup',  label: 'Standup',  sub: "Daily Yesterday / Today / Blockers feed", icon: ICONS.mic },
-      { id: 'tasks',    label: 'Tasks',    sub: 'Everything in flight, list or board', icon: ICONS.check },
-      { id: 'projects', label: 'Projects', sub: 'Portfolio health across 5 active projects', icon: ICONS.grid },
-    ];
-    const view = ref('lodge');
-    const currentNav = computed(() => nav.find(n => n.id === view.value));
-
-    const projects = ref(PROJECTS);
-    const tasks = ref(TASKS);
-    const statuses = ['Todo', 'In Progress', 'Review', 'Done'];
-    const taskMode = ref('list');
-    const taskFilter = ref('All projects');
-    const boardKey = ref(0);
-    const modal = ref(null);
-    const toasts = ref([]);
-    let toastSeq = 0;
-
-    // ── theme ──
-    const dark = ref(false);
-    const toggleDark = () => {
-      dark.value = !dark.value;
-      document.documentElement.classList.toggle('dark', dark.value);
-    };
-
-    // ── formatters / helpers ──
-    const thb = n => new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB', maximumFractionDigits: 0 }).format(n);
-    const initials = name => name.split(' ').map(w => w[0]).join('').replace('.', '').toUpperCase();
-    const AVATARS = [
-      'bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300',
-      'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300',
-      'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300',
-      'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
-      'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300',
-      'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300',
-    ];
-    const avatarClass = name => AVATARS[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % AVATARS.length];
-
-    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const dueLabel = iso => { const p = iso.split('-'); return MONTHS[Number(p[1]) - 1] + ' ' + Number(p[2]); };
-    const isOverdue = t => t.status !== 'Done' && t.due < DEMO_TODAY;
-
-    // ── chip maps (full literal class strings only) ──
-    const healthDot = { Healthy: 'bg-emerald-500', Watch: 'bg-amber-400', Risk: 'bg-rose-500' };
-    const healthChip = {
-      Healthy: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400',
-      Watch:   'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400',
-      Risk:    'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400',
-    };
-    const statusDot = { 'Todo': 'bg-slate-400', 'In Progress': 'bg-sky-400', 'Review': 'bg-violet-400', 'Done': 'bg-emerald-500' };
-    const priorityChip = {
-      High: 'bg-rose-100 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400',
-      Med:  'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400',
-      Low:  'bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-400',
-    };
-    const projectChip = {
-      'Otter Gateway':   'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400',
-      'Merchant Portal': 'bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300',
-      'Data Warehouse':  'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400',
-      'Onboarding':      'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400',
-      'Q3 Campaign':     'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400',
-    };
-
-    // ── derived ──
-    const healthSummary = computed(() => {
-      const counts = { Healthy: 0, Watch: 0, Risk: 0 };
-      projects.value.forEach(p => { counts[p.health]++; });
-      return counts.Healthy + ' healthy · ' + counts.Watch + ' watch · ' + counts.Risk + ' risk';
-    });
-    const filteredTasks = computed(() =>
-      taskFilter.value === 'All projects' ? tasks.value : tasks.value.filter(t => t.project === taskFilter.value)
-    );
-    const byStatus = st => filteredTasks.value.filter(t => t.status === st);
-    const openTaskCount = computed(() => filteredTasks.value.filter(t => t.status !== 'Done').length);
-    const doneTaskCount = computed(() => filteredTasks.value.filter(t => t.status === 'Done').length);
-    const healthyCount = computed(() => projects.value.filter(p => p.health === 'Healthy').length);
-    const totalOpenTasks = computed(() => tasks.value.filter(t => t.status !== 'Done').length);
-    const overdueCount = computed(() => tasks.value.filter(t => isOverdue(t)).length);
-    const openTasksFor = short => tasks.value.filter(t => t.project === short && t.status !== 'Done');
-
-    // ── toast ──
-    const toast = (msg, kind = 'success') => {
-      const id = ++toastSeq;
-      toasts.value.push({ id, msg, kind });
-      setTimeout(() => { toasts.value = toasts.value.filter(t => t.id !== id); }, 2600);
-    };
-
-    // ── tasks: list checkbox ──
-    const toggleDone = t => {
-      if (t.status === 'Done') {
-        t.status = t.prev || 'Todo';
-        toast(t.title + ' reopened → ' + t.status);
-      } else {
-        t.prev = t.status;
-        t.status = 'Done';
-        toast(t.title + ' marked done 🎉');
-      }
-    };
-
-    // ── tasks: kanban (SortableJS × Vue: mutate state, then re-key) ──
-    let sortables = [];
-    const initBoard = () => {
-      sortables.forEach(s => s.destroy());
-      sortables = [];
-      document.querySelectorAll('[data-status]').forEach(col => {
-        sortables.push(Sortable.create(col, {
-          group: 'tasks', animation: 150, delay: 150, delayOnTouchOnly: true,
-          ghostClass: 'drag-ghost', chosenClass: 'drag-chosen',
-          onEnd(evt) {
-            const id = Number(evt.item.dataset.id);
-            const toStatus = evt.to.dataset.status;
-            moveTask(id, toStatus);
-          },
-        }));
-      });
-    };
-    const moveTask = (id, toStatus) => {
-      const t = tasks.value.find(x => x.id === id);
-      if (!t || t.status === toStatus) { boardKey.value++; return; }
-      t.prev = t.status;
-      t.status = toStatus;
-      toast(t.title + ' → ' + toStatus);
-      boardKey.value++; // rebuild board from state so Vue and Sortable never fight
-    };
-    watch([view, taskMode, boardKey, taskFilter], ([v, m]) => {
-      if (v === 'tasks' && m === 'board') nextTick(initBoard);
-    });
-
-    const weekTotal = computed(() => WEEK_HOURS.reduce((s, d) => s + d.value, 0).toFixed(1));
-
-    // ── lodge (my day) ──
-    const greeting = computed(() => {
-      const h = new Date().getHours();
-      return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
-    });
-    const todayLabel = computed(() =>
-      new Date(DEMO_TODAY + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
-    );
-    const lodgeTasks = computed(() => {
-      const dueToday = tasks.value.filter(t => t.status !== 'Done' && t.due === DEMO_TODAY);
-      if (dueToday.length) return dueToday;
-      return tasks.value
-        .filter(t => t.status !== 'Done')
-        .slice()
-        .sort((a, b) => (a.due < b.due ? -1 : 1))
-        .slice(0, 5);
-    });
-
-    // ── standup feed + post form ──
-    const standupFeed = ref(projects.value.map(p => ({
-      id: p.short,
-      project: p.short,
-      time: p.slack.split('·').pop().trim(),
-      digest: p.digest,
-    })));
-    const standupPostedToday = ref(false);
-    const standupForm = ref({ project: PROJECTS[0].short, yesterday: '', today: '', blockers: '' });
-    let standupSeq = 0;
-    const postStandup = () => {
-      const f = standupForm.value;
-      if (!f.yesterday.trim() || !f.today.trim()) {
-        toast('Fill in Yesterday and Today before posting', 'error');
-        return;
-      }
-      const slug = PROJECT_SLUG[f.project] || 'team';
-      standupFeed.value.unshift({
-        id: 'post-' + (++standupSeq),
-        project: f.project,
-        time: 'Just now',
-        digest: [
-          { label: 'Yesterday', text: f.yesterday.trim() },
-          { label: 'Today', text: f.today.trim() },
-          { label: 'Blockers', text: f.blockers.trim() || 'None' },
-        ],
-      });
-      toast('🦫 Standup posted to #proj-' + slug);
-      standupForm.value = { project: f.project, yesterday: '', today: '', blockers: '' };
-      standupPostedToday.value = true;
-    };
-
-    // ── modals ──
-    const openProject = p => { modal.value = { type: 'project', payload: p }; };
-
-    // ── Ask Beavie chat ──
-    const chatBox = ref(null);
-    const chatChips = CHAT_CHIPS;
-    let msgSeq = 1;
-    const chatMsgs = ref([
-      { id: 1, role: 'beavie', text: "Hi, I'm Beavie 🦫. I read every standup, task, and timer across your 5 projects. Pick a question below." },
-    ]);
-    const chatTyping = ref(false);
-    const scrollChat = () => nextTick(() => {
-      const el = chatBox.value;
-      if (el) el.scrollTop = el.scrollHeight;
-    });
-    const askBeavie = c => {
-      if (chatTyping.value) return;
-      chatMsgs.value.push({ id: ++msgSeq, role: 'user', text: c.q });
-      chatTyping.value = true;
-      scrollChat();
-      setTimeout(() => {
-        chatTyping.value = false;
-        chatMsgs.value.push({ id: ++msgSeq, role: 'beavie', text: c.a });
-        scrollChat();
-      }, 650);
-    };
-
-    onMounted(() => {
-      window.addEventListener('keydown', e => { if (e.key === 'Escape') modal.value = null; });
-    });
-
-    return {
-      nav, view, currentNav, dark, toggleDark, modal, toasts, toast,
-      projects, healthSummary, healthDot, healthChip, openProject,
-      tasks, statuses, taskMode, taskFilter, boardKey, filteredTasks, byStatus,
-      openTaskCount, doneTaskCount, statusDot, priorityChip, projectChip,
-      toggleDone, moveTask, dueLabel, isOverdue,
-      healthyCount, totalOpenTasks, overdueCount, openTasksFor,
-      weekTotal,
-      greeting, todayLabel, lodgeTasks,
-      standupFeed, standupPostedToday, standupForm, postStandup,
-      chatBox, chatChips, chatMsgs, chatTyping, askBeavie,
-      thb, initials, avatarClass,
-    };
+const Standup = {
+  template: '#t-standup',
+  data: () => ({ open: {}, all: {} }),
+  computed: {
+    todayLabel, briefName,
+    tiles() {
+      const l = live();
+      return [
+        { label: 'Overdue tasks', tone: 't-red', n: l.filter(isOverdue).length, filter: { overdue: true } },
+        { label: 'Blocked', tone: 't-red', n: l.filter((t) => t.status === 'Blocked').length, filter: { status: ['Blocked'] } },
+        { label: 'Due in 3 days', tone: 't-amber', n: l.filter((t) => dueWithin(t, 3)).length, filter: { due3: true } },
+        { label: 'In progress now', tone: 't-accent', n: l.filter((t) => t.status === 'In Progress').length, filter: { status: ['In Progress'] } }
+      ];
+    },
+    people() {
+      const rank = (t) => PRIORITIES.indexOf(t.priority);
+      return PEOPLE.map((name) => {
+        const open = live().filter((t) => t.owner === name && isOpen(t)).sort((a, b) => rank(a) - rank(b) || (a.due || '9').localeCompare(b.due || '9'));
+        const acted = S.activity.find((a) => a.who === name);
+        return { name, open, overdue: open.filter(isOverdue).length, blocked: open.filter((t) => t.status === 'Blocked').length, last: long(toIso(new Date(Date.now() - (acted ? acted.at : 2880) * 6e4))) };
+      }).filter((p) => p.open.length).sort((a, b) => (b.overdue + b.blocked) - (a.overdue + a.blocked) || b.open.length - a.open.length);
+    }
   },
+  methods: { isOpen(p, i) { return this.open[p.name] ?? (i < 3 || p.name === ME); } }
+};
+
+function filterTasks() {
+  const F = S.filters, q = F.q.trim().toLowerCase();
+  return live().filter((t) => {
+    const asked = F.status.includes(t.status);
+    if (t.status === 'Done' && !F.done && !asked) return false;
+    if (t.status === 'Cancelled' && !F.cancelled && !asked) return false;
+    if (F.status.length && !asked) return false;
+    if (F.priority.length && !F.priority.includes(t.priority)) return false;
+    if ((F.mine && !mineTask(t)) || (F.owner && t.owner !== F.owner)) return false;
+    if ((F.overdue && !isOverdue(t)) || (F.due3 && !dueWithin(t, 3))) return false;
+    return !q || (t.id + ' ' + t.name).toLowerCase().includes(q);
+  });
+}
+
+const Table = {
+  props: ['list'], template: '#t-table',
+  data: () => ({ picked: [], closed: {}, adding: null, editing: null, sort: { col: null, dir: 1 } }),
+  computed: {
+    groups() {
+      const key = { Project: (t) => proj(t.project).name, Status: (t) => t.status, Owner: (t) => t.owner, 'Flat list': () => 'All tasks' }[S.group];
+      const map = new Map();
+      this.sorted.forEach((t) => map.set(key(t), [...(map.get(key(t)) || []), t]));
+      const groups = [...map].map(([name, items]) => ({ name, items }));
+      return groups.sort((a, b) => S.group === 'Status' ? STATUSES.indexOf(a.name) - STATUSES.indexOf(b.name) : b.items.length - a.items.length);
+    },
+    sorted() {
+      const { col, dir } = this.sort;
+      if (!col) return this.list;
+      const val = { ID: (t) => t.id, Task: (t) => t.name, Status: (t) => STATUSES.indexOf(t.status), Priority: (t) => PRIORITIES.indexOf(t.priority), Owner: (t) => t.owner, Due: (t) => t.due || '9' }[col];
+      return [...this.list].sort((a, b) => (val(a) > val(b) ? 1 : val(a) < val(b) ? -1 : 0) * dir);
+    }
+  },
+  watch: { list(l) { const ids = l.map((t) => t.id); if (this.picked.some((id) => !ids.includes(id))) this.picked = this.picked.filter((id) => ids.includes(id)); } },
+  methods: {
+    cycleSort(col) { const s = this.sort; this.sort = s.col !== col ? { col, dir: 1 } : s.dir === 1 ? { col, dir: -1 } : { col: null, dir: 1 }; },
+    rowClick(e, id) { if (!e.target.closest('button,select,input')) openTask(id); },
+    quickAdd(e, g) {
+      const name = e.target.value.trim();
+      if (!name) return;
+      const first = g.items[0];
+      const id = addTask({ name, project: first.project, status: S.group === 'Status' ? first.status : 'Not Started', owner: S.group === 'Owner' ? first.owner : ME });
+      this.adding = null; toast('Created ' + id);
+    },
+    bulk(field, e) {
+      const value = e.target.value; e.target.value = '';
+      if (!value) return;
+      const ids = [...this.picked];
+      ids.forEach((id) => update(id, { [field]: value }, true));
+      this.picked = []; toast(`Updated ${ids.length} tasks`);
+    },
+    clearFilters() { S.filters = blankFilters(); }
+  }
+};
+
+const Kanban = {
+  props: ['list'], template: '#t-kanban',
+  data: () => ({ over: null, lifted: null, from: null }),
+  computed: {
+    columns() {
+      return STATUSES.map((status) => ({ status, items: this.list.filter((t) => t.status === status) }))
+        .filter((c) => (c.status !== 'Done' && c.status !== 'Cancelled') || c.items.length);
+    }
+  },
+  methods: {
+    grab(e, t) {
+      drag(e, {
+        label: t.id + ' ' + t.name,
+        move: (dx, el) => { this.lifted = t.id; const col = el && el.closest('[data-col]'); this.over = col ? col.dataset.col : null; },
+        drop: () => { if (this.over && this.over !== t.status) update(t.id, { status: this.over }); this.over = this.lifted = null; },
+        click: () => openTask(t.id)
+      });
+    },
+    keys(e, t) {
+      const carrying = this.lifted === t.id;
+      if (e.key === 'Enter' && !carrying) { e.preventDefault(); openTask(t.id); return; }
+      if (e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        if (!carrying) { this.lifted = t.id; this.over = this.from = t.status; toast('Picked up ' + t.id + '. Arrows to move, space to drop, Esc to cancel.'); return; }
+        const to = this.over; this.lifted = this.over = null;
+        if (to !== t.status) { update(t.id, { status: to }); this.focusCard(t.id); toast(`${t.id} moved to ${to}`); }
+      } else if (carrying && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+        e.preventDefault();
+        const names = this.columns.map((c) => c.status);
+        this.over = names[Math.max(0, Math.min(names.length - 1, names.indexOf(this.over) + (e.key === 'ArrowRight' ? 1 : -1)))];
+        toast('Over ' + this.over);
+      } else if (carrying && e.key === 'Escape') { e.preventDefault(); this.lifted = this.over = null; }
+    },
+    focusCard(id) { this.$nextTick(() => { const el = document.querySelector(`[data-card="${id}"]`); if (el) el.focus(); }); }
+  }
+};
+
+const Calendar = {
+  props: ['list'], template: '#t-calendar',
+  data: () => ({ month: 0, colour: 'status', over: null, expanded: null, showUndated: false }),
+  computed: {
+    first() { return new Date(TODAY.getFullYear(), TODAY.getMonth() + this.month, 1, 12); },
+    label() { return this.first.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }); },
+    cells() {
+      const lead = (this.first.getDay() + 6) % 7;
+      const days = new Date(this.first.getFullYear(), this.first.getMonth() + 1, 0).getDate();
+      return Array.from({ length: Math.ceil((lead + days) / 7) * 7 }, (_, i) => {
+        const d = addDays(i - lead, this.first), key = toIso(d);
+        return { iso: key, n: d.getDate(), out: d.getMonth() !== this.first.getMonth(), now: key === toIso(TODAY), items: this.list.filter((t) => t.due === key) };
+      });
+    },
+    undated() { return this.list.filter((t) => !t.due); }
+  },
+  methods: {
+    long,
+    grab(e, t) {
+      drag(e, {
+        label: t.name,
+        move: (dx, el) => { const day = el && el.closest('[data-day]'); this.over = day ? day.dataset.day : null; },
+        drop: () => { if (this.over && this.over !== t.due) { update(t.id, { due: this.over }); toast(`${t.id} now due ${long(t.due)}`); } this.over = null; },
+        click: () => openTask(t.id)
+      });
+    }
+  }
+};
+
+const Gantt = {
+  props: ['list'], template: '#t-gantt',
+  data: () => ({ zoom: 'Day', closed: {}, move: null, ZOOM, DAYS: 60 }),
+  computed: {
+    px() { return ZOOM[this.zoom]; },
+    width() { return this.DAYS * this.px; },
+    groups() { return S.projects.map((p) => ({ p, items: this.list.filter((t) => t.project === p.id && t.due) })).filter((g) => g.items.length); },
+    months() {
+      const out = [];
+      for (let i = 0; i < this.DAYS; i++) {
+        const d = addDays(i - 14);
+        const tick = this.zoom === 'Month' ? d.getDate() === 1 || i === 0 : d.getDay() === 1;
+        if (tick) out.push({ x: i * this.px + 3, label: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) });
+      }
+      return out;
+    },
+    weekends() { return Array.from({ length: this.DAYS - 1 }, (_, i) => i).filter((i) => addDays(i - 14).getDay() === 6).map((i) => i * this.px); }
+  },
+  methods: {
+    long,
+    span(t) {
+      let a = diff(t.start || t.due), b = diff(t.due);
+      const m = this.move;
+      if (m && m.id === t.id) { if (m.edge !== 'r') a += m.days; if (m.edge !== 'l') b += m.days; }
+      return [Math.min(a, b), Math.max(a, b)];
+    },
+    barStyle(t) { const [a, b] = this.span(t); return { left: (a + 14) * this.px + 'px', width: (b - a + 1) * this.px + 'px' }; },
+    commit(t, a, b) { update(t.id, { start: iso(a), due: iso(b) }); toast(`${t.id} now ${long(t.start)} to ${long(t.due)}`); },
+    shift(t, n) { this.commit(t, diff(t.start || t.due) + n, diff(t.due) + n); },
+    grab(e, t) {
+      const edge = e.target.dataset.edge || '';
+      drag(e, {
+        move: (dx) => { this.move = { id: t.id, edge, days: Math.round(dx / this.px) }; },
+        drop: () => { const [a, b] = this.span(t), days = this.move.days; this.move = null; if (days) this.commit(t, a, b); },
+        click: () => openTask(t.id)
+      });
+    }
+  }
+};
+
+const Tasks = {
+  template: '#t-tasks',
+  components: { 'tv-table': Table, 'tv-kanban': Kanban, 'tv-calendar': Calendar, 'tv-gantt': Gantt },
+  data: () => ({ menu: null, menus: [{ key: 'status', label: 'Status', options: STATUSES }, { key: 'priority', label: 'Priority', options: PRIORITIES }] }),
+  computed: {
+    F() { return S.filters; },
+    list: filterTasks,
+    subtitle() { return { table: S.group === 'Flat list' ? 'flat list' : 'grouped by ' + S.group.toLowerCase(), kanban: 'board by status', calendar: 'month grid by due date', gantt: 'timeline by start / due' }[S.view]; },
+    chips() {
+      const F = S.filters;
+      return [F.overdue && { label: 'Overdue only', clear: () => { F.overdue = false; } }, F.due3 && { label: 'Due within 3d', clear: () => { F.due3 = false; } }, F.owner && { label: 'Owner: ' + F.owner, clear: () => { F.owner = null; } }].filter(Boolean);
+    }
+  },
+  mounted() { this.away = (e) => { if (!e.target.closest('.menu')) this.menu = null; }; this.esc = (e) => { if (e.key === 'Escape') this.menu = null; }; addEventListener('click', this.away); addEventListener('keydown', this.esc); },
+  unmounted() { removeEventListener('click', this.away); removeEventListener('keydown', this.esc); }
+};
+
+const Projects = {
+  template: '#t-projects',
+  data: () => ({ q: '', mine: false, sort: 'At risk' }),
+  computed: {
+    attention() { return S.projects.filter((p) => healthOf(p.id) !== 'Healthy').length; },
+    list() {
+      const q = this.q.trim().toLowerCase();
+      const fresh = (p) => Math.min(...S.activity.filter((a) => task(a.task).project === p.id).map((a) => a.at), 1e9);
+      const by = { 'At risk': (a, b) => risky(b.id) - risky(a.id), Progress: (a, b) => progress(b.id).pct - progress(a.id).pct, 'Recently updated': (a, b) => fresh(a) - fresh(b), Name: (a, b) => a.name.localeCompare(b.name), Owner: (a, b) => a.owner.localeCompare(b.owner) };
+      return S.projects.filter((p) => (!this.mine || contributors(p.id).includes(ME)) && (!q || [p.name, p.id, p.desc, p.owner].join(' ').toLowerCase().includes(q))).sort(by[this.sort]);
+    }
+  }
+};
+
+const Project = {
+  template: '#t-project',
+  data() { return { form: { ...proj(S.projectId) } }; },
+  computed: {
+    p() { return proj(S.projectId); },
+    tasks() { return tasksOf(S.projectId); },
+    people() { return contributors(S.projectId); },
+    n() { const l = this.tasks; return { ip: l.filter((t) => t.status === 'In Progress').length, over: l.filter(isOverdue).length, bl: l.filter((t) => t.status === 'Blocked').length, week: l.filter((t) => dueWithin(t, 7)).length }; },
+    summary() {
+      const { done, total } = progress(this.p.id), stuck = this.tasks.find((t) => t.status === 'Blocked') || this.tasks.find(isOverdue);
+      const next = this.tasks.filter((t) => dueWithin(t, 30)).sort((a, b) => a.due.localeCompare(b.due))[0];
+      return [`${done} of ${total} tasks are done.`, stuck ? `${stuck.id} "${stuck.name}" is ${stuck.status === 'Blocked' ? 'blocked' : 'overdue'} and needs ${stuck.owner}.` : 'Nothing is blocked or overdue.', next ? `Next up is "${next.name}", ${dueText(next.due).toLowerCase()}.` : ''].join(' ').trim();
+    },
+    dod() { const p = this.p; return [{ label: 'Description of at least 20 characters', ok: p.desc.trim().length >= 20 }, { label: 'Owner: ' + p.owner, ok: !!p.owner }, { label: p.doc || 'A handbook or spec doc', ok: !!p.doc }]; },
+    byStatus() { return STATUSES.map((status) => ({ status, items: this.tasks.filter((t) => t.status === status) })).filter((g) => g.items.length); },
+    feed() { return S.activity.filter((a) => task(a.task).project === this.p.id); }
+  },
+  methods: {
+    long,
+    useSummary() { this.p.desc = this.summary; this.form.desc = this.summary; toast('Description updated'); },
+    add(e) { const name = e.target.value.trim(); if (!name) return; toast('Created ' + addTask({ name, project: this.p.id })); e.target.value = ''; },
+    revert() { this.form = { ...this.p }; },
+    save() {
+      const commit = () => { Object.assign(this.p, this.form); toast('Saved ' + this.p.name); };
+      if (this.form.status === 'Done' && this.p.status !== 'Done' && this.dod.some((d) => !d.ok)) openModal('gate', { commit });
+      else commit();
+    }
+  }
+};
+
+const Overview = {
+  template: '#t-overview',
+  computed: {
+    all: live, counts: () => counts.value,
+    done() { return this.all.filter((t) => t.status === 'Done').length; },
+    completion() { return Math.round(this.done / this.all.length * 100); },
+    veryLate() { return this.all.filter((t) => isOverdue(t) && diff(t.due) < -7).length; },
+    blocked() { return this.all.filter((t) => t.status === 'Blocked').length; },
+    week() { return this.all.filter((t) => dueWithin(t, 7)).length; },
+    byHealth() { const order = ['At Risk', 'Watch', 'Healthy']; return [...S.projects].sort((a, b) => order.indexOf(healthOf(a.id)) - order.indexOf(healthOf(b.id))); },
+    healthLine() { return ['Healthy', 'Watch', 'At Risk'].map((h) => `${S.projects.filter((p) => healthOf(p.id) === h).length} ${h.toLowerCase()}`).join(' · '); },
+    load() { return PEOPLE.map((name) => { const open = this.all.filter((t) => t.owner === name && isOpen(t)); return { name, n: open.length, hot: open.some((t) => isOverdue(t) || t.status === 'Blocked') }; }).filter((w) => w.n).sort((a, b) => b.n - a.n); },
+    upcoming() { return this.all.filter((t) => isOpen(t) && t.due && diff(t.due) >= -7 && diff(t.due) <= 14).sort((a, b) => a.due.localeCompare(b.due)).slice(0, 10); }
+  }
+};
+
+/* ---------- drawer and dialogs ---------- */
+const Drawer = {
+  template: '#t-drawer',
+  data: () => ({ text: '', confirm: false }),
+  computed: { t() { return task(S.drawer); }, feed() { return S.activity.filter((a) => a.task === S.drawer); } },
+  methods: {
+    post() { const text = this.text.trim(); if (!text) return; log(ME, this.t.id, null, text); this.t.updated = 0; this.text = ''; },
+    move(e) { if (e.target.value) update(this.t.id, { project: e.target.value }); e.target.value = ''; },
+    addCo(e) { if (e.target.value) update(this.t.id, { co: [...this.t.co, e.target.value] }); e.target.value = ''; },
+    setSub(i, patch) { update(this.t.id, { subs: this.t.subs.map((s, j) => j === i ? { ...s, ...patch } : s) }); },
+    addSub(e) { const name = e.target.value.trim(); if (!name) return; update(this.t.id, { subs: [...this.t.subs, { name, done: false }] }); e.target.value = ''; },
+    remove() { const id = this.t.id; this.t.deleted = true; S.activity = S.activity.filter((a) => a.task !== id); S.drawer = null; toast('Deleted ' + id); }
+  }
+};
+
+const NewTask = {
+  template: '#t-newtask',
+  data: () => ({ f: { project: S.projectId && S.page === 'project' ? S.projectId : S.projects[0].id, name: '', owner: ME, priority: 'Medium', status: 'Not Started', start: '', due: S.modal.due || '', notes: '' } }),
+  computed: {
+    hint() {
+      const n = this.f.name.trim(), words = n.split(/\s+/);
+      if (!n) return '';
+      if (/[.!?]$/.test(n) || words.length >= 14) return 'This reads like a sentence. Try a short action, and put the detail in Notes.';
+      return words.length === 1 && /^(stuff|things|misc|todo|task|fix|update|check|work|follow)$/i.test(n) ? 'One vague word is hard to act on. Add what it is about.' : '';
+    }
+  },
+  methods: { create() { const f = this.f; if (!f.name.trim()) return; const id = addTask({ ...f, name: f.name.trim(), due: f.due || null, start: f.start || null }); S.modal = null; toast('Created ' + id); } }
+};
+
+const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+function readDue(line) {
+  if (/\btoday\b/i.test(line)) return iso(0);
+  if (/\btomorrow\b/i.test(line)) return iso(1);
+  if (/\bnext week\b/i.test(line)) return iso(7);
+  const inDays = line.match(/\bin (\d+) days?\b/i);
+  if (inDays) return iso(Number(inDays[1]));
+  const day = WEEKDAYS.findIndex((d) => new RegExp('\\b' + d + '\\b', 'i').test(line));
+  return day < 0 ? '' : iso((day - TODAY.getDay() + 7) % 7 || 7);
+}
+/* One proposed task per line. Greetings, questions and very short lines are skipped. */
+function splitNote(text, fallbackOwner) {
+  const items = [], skipped = [];
+  text.split(/\n|•|;\s/).map((l) => l.replace(/^\s*(?:[-*]|\d+[.)])\s*/, '').trim()).filter(Boolean).forEach((line) => {
+    if (/^(hi|hey|hello|thanks|thank you|great|nice|ok|okay|good|morning|cheers|fyi)\b/i.test(line) || line.endsWith('?') || line.split(/\s+/).length < 3) { skipped.push(line); return; }
+    const owner = PEOPLE.find((p) => new RegExp('\\b' + p + '\\b', 'i').test(line));
+    const name = line.replace(new RegExp(`^(?:${PEOPLE.join('|')})\\s*(?::|,| to| will| should)\\s+`, 'i'), '')
+      .replace(/^(we need to|need to|please|maybe later|maybe)\s+/i, '')
+      .replace(/,?\s*\b(urgent|asap)\b/ig, '').replace(/\s*\b(by |on )?(today|tomorrow|next week|in \d+ days?|(sun|mon|tues|wednes|thurs|fri|satur)day)\b/ig, '').replace(/[.!,\s]+$/, '');
+    const priority = /urgent|asap|blocker/i.test(line) ? 'High' : /later|someday|nice to have/i.test(line) ? 'Low' : 'Medium';
+    items.push({ keep: true, name: cap(name), priority, owner: owner || fallbackOwner, due: readDue(line), source: line });
+  });
+  return { items, skipped };
+}
+const Split = {
+  template: '#t-split',
+  data: () => ({ phase: 1, project: S.projects[1].id, text: '', items: [], skipped: [], SAMPLE_NOTE }),
+  computed: { kept() { return this.items.filter((x) => x.keep && x.name.trim()); } },
+  methods: {
+    parse() { this.phase = 'reading'; later(() => { Object.assign(this, splitNote(this.text, proj(this.project).owner)); this.phase = 2; }, 700); },
+    create() {
+      this.kept.forEach((x) => addTask({ project: this.project, name: x.name.trim(), priority: x.priority, owner: x.owner, due: x.due || null, notes: 'From note: ' + x.source }));
+      toast(`Created ${this.kept.length} tasks in ${proj(this.project).name}`); Demo.done('split'); S.modal = null;
+    }
+  }
+};
+
+function readTalk(text) {
+  const words = [['Done', /\b(is done|done|finished|went out)\b/i], ['Blocked', /\bblocked\b/i], ['On Hold', /\bon hold\b/i], ['In Progress', /\b(started|working on|in progress)\b/i]];
+  return text.split('\n').map((l) => l.trim()).filter(Boolean).map((line) => {
+    const why = 'Said: “' + line.replace(/^\w+:\s*/, '') + '”';
+    const id = (line.match(/T-\d{3}/i) || [''])[0].toUpperCase(), t = id && task(id);
+    if (t && !t.deleted) {
+      const found = words.find(([, re]) => re.test(line));
+      if (found && found[0] !== t.status) return { keep: true, kind: 'status', id, to: found[0], title: `${id} ${t.name}: ${t.status} → ${found[0]}`, why };
+      return { keep: true, kind: 'comment', id, text: line, title: `Add a comment on ${id} ${t.name}`, why };
+    }
+    const need = line.match(/\b(?:we need to|need to|todo:)\s+(.+?)[.!]?$/i);
+    return need ? { keep: true, kind: 'task', name: cap(need[1]), title: 'New task: ' + cap(need[1]), why } : null;
+  }).filter(Boolean);
+}
+const Transcript = {
+  template: '#t-transcript',
+  data: () => ({ text: '', items: null, SAMPLE_TALK }),
+  computed: { kept() { return this.items.filter((x) => x.keep); } },
+  methods: {
+    analyze() { this.items = readTalk(this.text); },
+    apply() {
+      this.kept.forEach((x) => {
+        if (x.kind === 'status') update(x.id, { status: x.to }, true);
+        else if (x.kind === 'comment') log(ME, x.id, null, x.text);
+        else addTask({ name: x.name, project: S.projects[1].id });
+      });
+      toast(`Applied ${this.kept.length} updates`); S.modal = null;
+    }
+  }
+};
+
+const Brief = {
+  template: '#t-brief',
+  computed: {
+    todayLabel, briefName,
+    blocks() {
+      const l = live();
+      return [{ title: 'Blocked', items: l.filter((t) => t.status === 'Blocked') }, { title: 'Overdue', items: l.filter(isOverdue) }, { title: 'Due in 7 days', items: l.filter((t) => dueWithin(t, 7)) }, { title: 'Closed this week', items: l.filter((t) => t.status === 'Done' && t.closed <= 7) }].filter((b) => b.items.length);
+    }
+  },
+  methods: { send() { S.modal = null; toast('Posted to #team-updates. This is a demo, so nothing was sent.'); } }
+};
+
+const Gate = {
+  template: `<div class="scrim" @click.self="S.modal=null"><div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="gt-h" v-dialog><div class="dhead"><h2 id="gt-h">Mark project Done anyway?</h2></div><div class="dbody" tabindex="0"><p>The Definition of Done still has gaps.</p></div><div class="dfoot"><button class="btn" data-autofocus @click="S.modal=null">Cancel</button><button class="btn primary" @click="S.modal.commit(); S.modal=null">Mark Done</button></div></div></div>`
+};
+
+const Palette = {
+  template: '#t-palette',
+  data: () => ({ q: '', at: 0 }),
+  computed: {
+    results() {
+      const q = this.q.trim().toLowerCase();
+      const jump = ['lodge', 'standup', 'tasks', 'projects', 'overview'].map((p) => ({ kind: 'Jump to', label: 'Go to ' + cap(p), run: () => go(p) }));
+      if (!q) return jump;
+      const hit = (s) => s.toLowerCase().includes(q);
+      return [
+        ...live().filter((t) => hit(t.id + ' ' + t.name)).slice(0, 7).map((t) => ({ kind: 'Tasks', id: t.id, label: t.name, run: () => { openTask(t.id); Demo.done('jump'); } })),
+        ...S.projects.filter((p) => hit(p.id + ' ' + p.name)).map((p) => ({ kind: 'Projects', id: p.id, label: p.name, run: () => openProject(p.id) })),
+        ...PEOPLE.filter(hit).map((n) => ({ kind: 'People', label: n, run: () => showTasks({ owner: n }) })),
+        ...jump.filter((j) => hit(j.label))
+      ];
+    }
+  },
+  watch: { q() { this.at = 0; } },
+  methods: {
+    keys(e) {
+      const n = this.results.length;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); this.at = (this.at + (e.key === 'ArrowDown' ? 1 : n - 1)) % (n || 1); this.$nextTick(() => { const el = document.getElementById('opt-' + this.at); if (el) el.scrollIntoView({ block: 'nearest' }); }); }
+      if (e.key === 'Enter' && this.results[this.at]) { e.preventDefault(); this.pick(this.results[this.at]); }
+    },
+    pick(o) { S.palette = false; o.run(); }
+  }
+};
+
+/* ---------- app shell ---------- */
+const App = {
+  template: '#t-app',
+  computed: {
+    counts: () => counts.value,
+    title() { return { lodge: 'Lodge', standup: 'Standup', tasks: 'Tasks', projects: 'Projects', overview: 'Overview', project: PRODUCT }[S.page]; },
+    pinned() { return [S.projects[2], S.projects[0], S.projects[1]]; },
+    overlayOpen() { return !!(S.drawer || S.modal || S.palette); },
+    notes() {
+      const out = [], add = (rank, kind, t, head, tone) => out.push({ rank, key: kind + t.id, id: t.id, name: t.name, head, tone });
+      live().filter((t) => mineTask(t) && isOpen(t)).forEach((t) => {
+        const by = S.activity.find((a) => a.task === t.id && a.to === 'Blocked');
+        if (isOverdue(t)) add(1, 'o', t, `Overdue · ${-diff(t.due)}d late`, 'h-risk');
+        else if (t.status === 'Blocked') add(2, 'b', t, by && by.who !== ME ? 'Blocked by ' + by.who : 'Blocked', 'h-risk');
+        else if (dueWithin(t, 3)) add(6, 'd', t, diff(t.due) ? `Due in ${diff(t.due)}d` : 'Due today', 'h-watch');
+      });
+      S.activity.filter((a) => a.text && a.who !== ME && a.at <= 1440 && mineTask(task(a.task))).forEach((a) => add(5, 'c' + a.key, task(a.task), `${a.who} commented: “${a.text}”`, 'h-healthy'));
+      const ask = S.activity.find((a) => a.text && a.text.includes('@' + ME.toLowerCase()));
+      if (ask) add(4, 'm', task(ask.task), ask.who + ' mentioned you', 'h-healthy');
+      return out.sort((a, b) => a.rank - b.rank);
+    },
+    unread() { return this.notes.some((n) => !S.seen.includes(n.key)); }
+  },
+  methods: {
+    openPalette() { S.bell = false; S.palette = true; },
+    toggleBell() { S.bell = !S.bell; if (S.bell) S.seen = this.notes.map((n) => n.key); }
+  },
+  mounted() {
+    this.onKey = (e) => {
+      const typing = e.target.closest && e.target.closest('input,textarea,select');
+      if (e.key === 'Escape' && !e.defaultPrevented) {
+        if (S.palette) S.palette = false; else if (S.modal) S.modal = null; else if (S.drawer) S.drawer = null; else S.bell = false;
+      } else if ((e.key === '/' && !typing) || (e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey))) {
+        e.preventDefault();
+        if (S.palette) S.palette = false; else if (!S.modal) { S.drawer = null; this.openPalette(); }
+      }
+    };
+    addEventListener('keydown', this.onKey);
+  }
+};
+
+const app = Vue.createApp(App);
+Object.assign(app.config.globalProperties, { S, PRODUCT, ASSISTANT, ME, PEOPLE, STATUSES, PRIORITIES, SK, ARROW, proj, taskName, healthOf, hcls, progress, risky, contributors, subCount, dueText, age, cap, update, go, openTask, openProject, openModal, showTasks, toggleTheme });
+Object.entries({ ...shared, 'view-lodge': Lodge, 'view-standup': Standup, 'view-tasks': Tasks, 'view-projects': Projects, 'view-project': Project, 'view-overview': Overview, 'task-drawer': Drawer, 'modal-newtask': NewTask, 'modal-split': Split, 'modal-transcript': Transcript, 'modal-brief': Brief, 'modal-gate': Gate, palette: Palette })
+  .forEach(([name, c]) => app.component(name, c));
+app.directive('focus', { mounted: (el) => el.focus() });
+/* Moves focus into a dialog, keeps Tab inside it, and gives focus back on close. */
+app.directive('dialog', {
+  mounted(el) {
+    el.opener = document.activeElement;
+    (el.querySelector('[data-autofocus]') || el.querySelector('button,input,select,textarea')).focus();
+    el.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab') return;
+      const list = [...el.querySelectorAll('button,input,select,textarea,[tabindex="0"]')].filter((x) => !x.disabled && x.getClientRects().length);
+      const edge = e.shiftKey ? list[0] : list[list.length - 1];
+      if (document.activeElement === edge) { e.preventDefault(); (e.shiftKey ? list[list.length - 1] : list[0]).focus(); }
+    });
+  },
+  unmounted(el) { const back = el.opener; setTimeout(() => { if (back && back.isConnected && !document.querySelector('[aria-modal]')) back.focus(); }, 0); }
 });
-
+document.title = PRODUCT + ' demo';
 app.mount('#app');
+
+/* ---------- guided path ---------- */
+const isPhone = () => matchMedia('(max-width: 767px)').matches;
+function onTasks(view) { S.filters = blankFilters(); S.group = 'Project'; S.view = isPhone() ? 'table' : view; go('tasks'); }
+const SUGGESTED = 'T-016';
+function pickTask() { const t = task(SUGGESTED); return t && !t.deleted && isOpen(t) && t.status !== 'Blocked' ? t : live().find((x) => isOpen(x) && x.status !== 'Blocked'); }
+Demo.init({
+  steps: [
+    { id: 'block', text: 'Move a task to Blocked', show: () => onTasks('kanban'), target: () => { const id = pickTask().id; return document.querySelector(isPhone() ? `[data-row="${id}"] .sbadge` : `[data-card="${id}"]`); } },
+    { id: 'risk', text: 'Open Projects and find what is now At Risk', show: () => { S.drawer = S.modal = null; }, target: '[data-nav="projects"]' },
+    { id: 'standup', text: 'Open Standup and see who is on top', show: () => { S.drawer = S.modal = null; }, target: '[data-nav="standup"]' },
+    { id: 'date', text: 'Drag a task to a new date', show: () => onTasks('calendar'), target: () => document.querySelector(isPhone() ? '[data-row] .c-due button' : `[data-ev="${pickTask().id}"]`) || document.querySelector('[data-ev]') },
+    { id: 'split', text: 'Split a pasted note into tasks', show: () => onTasks('table'), target: '#aiBtn' },
+    { id: 'jump', text: 'Press / (or Search) and jump to a task', show: () => { S.drawer = S.modal = null; }, target: '#searchBtn' }
+  ],
+  onReset: () => {
+    timers.forEach(clearTimeout); timers.clear();
+    if (stopDrag) stopDrag();
+    const next = seed();
+    S.page = 'lodge';
+    Vue.nextTick(() => { Object.assign(S, next); document.documentElement.dataset.theme = next.theme; });
+  }
+});
+Vue.watch(() => [S.page, S.blocked], checkVisit);
+})();
 </script>
 </body>
 </html>

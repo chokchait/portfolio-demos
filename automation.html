@@ -1,464 +1,1056 @@
 <!doctype html>
 <html lang="en">
 <head>
-<!-- ═══════════════════════ 1. HEAD / BRAND CONFIG ═══════════════════════ -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>How the Automation Actually Works: Lead-Gen &amp; Campaign Pipelines</title>
-<meta name="description" content="An interactive walkthrough of two real n8n systems built for FunNow/Eatigo: a 6-market lead-gen agent (scrape, dedupe, enrich, approve, outreach) and a campaign auto-setup pipeline (naming, copy, payload, creative). Real workflow names, real numbers. This is how the process actually works, not a platform demo.">
+<title>Marketing Automation Engine</title>
+<meta name="description" content="Sample of internal n8n workflows for a restaurant booking app: push copy, template images, social captions, and set-up in the company systems.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230c6a3b'/%3E%3Cpath d='M8 16h6m4-7h6m-6 14h6M14 16l4-7m-4 7 4 7' stroke='%23fff' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://cdn.tailwindcss.com"></script>
-<script>
-tailwind.config = {
-  theme: {
-    extend: {
-      colors: {
-        ink:   '#0F172A',   // page background — deep slate
-        panel: '#1E293B',   // node / card surfaces
-        edge:  '#334155',   // borders
-        accent: { DEFAULT: '#8B5CF6', hover: '#7C3AED' },
-      },
-      fontFamily: {
-        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
-      },
-      boxShadow: { card: '0 1px 2px 0 rgb(0 0 0 / 0.45)' },
-    }
-  }
-}
-</script>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./assets/demo.css">
 <style>
-  :root{color-scheme:dark}
-  [v-cloak]{display:none}
-  ::-webkit-scrollbar{height:8px;width:8px}
-  ::-webkit-scrollbar-thumb{background:#334155;border-radius:8px}
-  ::-webkit-scrollbar-thumb:hover{background:#475569}
-  ::-webkit-scrollbar-track{background:transparent}
-  .canvas-grid{background-image:radial-gradient(circle,#1E293B 1px,transparent 1px);background-size:22px 22px}
-  @keyframes toast-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-  .toast-enter-active{animation:toast-in .18s ease-out}
-  .toast-leave-active{transition:opacity .25s ease}
-  .toast-leave-to{opacity:0}
-  @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
-  .view-enter-active{animation:rise .22s ease-out}
+:root{
+  --bg:#f3f4f1; --surface:#fff; --ink:#17211b; --muted:#4e5a52; --line:#d9ddd6; --line-strong:#b9c0b7;
+  --green:#0c6a3b; --green-dark:#09552f; --green-soft:#e6f2e9; --amber:#8a5300; --amber-soft:#fff1d1;
+  --red:#a8231a; --red-soft:#fdeae8; --radius:8px;
+  --font:'IBM Plex Sans','Noto Sans Thai',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font:400 14px/1.45 var(--font);overflow-x:hidden}
+[v-cloak]{display:none}
+button,select,textarea,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:default}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* shell */
+.app{height:calc(100dvh - var(--dm-bar-h));display:flex;flex-direction:column;min-width:0}
+.top{display:flex;align-items:center;gap:24px;padding:0 18px;height:52px;flex:none;background:var(--surface);border-bottom:1px solid var(--line)}
+.top h1{font-size:16px;font-weight:700;white-space:nowrap}
+.tabs{display:flex;gap:4px;height:100%}
+.tabs button{border:0;background:none;padding:0 14px;border-bottom:3px solid transparent;color:var(--muted);font-weight:600;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.tabs button[aria-current=page]{color:var(--ink);border-bottom-color:var(--green)}
+.count{background:var(--amber-soft);color:var(--amber);border-radius:10px;padding:0 7px;font-size:12px;line-height:20px;font-weight:700}
+.top .who{margin-left:auto;color:var(--muted);font-size:13px;white-space:nowrap}
+.scene{flex:1;min-height:0;display:flex}
+.scroll{overflow:auto;min-width:0;min-height:0}
+
+/* keep the dish in frame: the empty side of each photo is the part that gets cropped */
+img[src*="dish-hotpot"]{object-position:68% 60%}
+img[src*="dish-sushi"]{object-position:72% 62%}
+img[src*="dish-brunch"]{object-position:16% 55%}
+img[src*="dish-curry"]{object-position:22% 50%}
+
+/* shared bits */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:0 14px;border-radius:var(--radius);border:1px solid var(--line-strong);background:var(--surface);font-weight:600;white-space:nowrap}
+.btn:hover{border-color:var(--ink)}
+.btn.go{background:var(--green);border-color:var(--green);color:#fff}
+.btn.go:hover{background:var(--green-dark)}
+.btn:disabled{background:#eceee9;color:var(--muted);border-color:var(--line);cursor:default}
+.seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:var(--radius);overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:none;min-height:32px;padding:0 11px;font-weight:600;font-size:13px;color:var(--muted)}
+.seg button+button{border-left:1px solid var(--line-strong)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.seg button:focus-visible{outline-offset:-3px}
+.you{display:flex;gap:7px;align-items:flex-start;background:var(--amber-soft);color:var(--amber);border-radius:var(--radius);padding:7px 10px;font-size:13px;font-weight:600}
+.you svg{margin-top:1px}
+.saved{display:flex;gap:7px;align-items:flex-start;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.saved svg{color:var(--green);margin-top:1px}
+
+/* feed */
+.feed{width:250px;flex:none;border-right:1px solid var(--line);background:var(--surface);padding:14px 10px}
+.feed h2{font-size:14px;margin:0 6px 2px}
+.feed>p{margin:0 6px 12px;color:var(--muted);font-size:13px}
+.feed ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.feed button{width:100%;display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;text-align:left;background:none;border:1px solid var(--line);border-radius:10px;padding:8px}
+.feed button[aria-pressed=true]{border-color:var(--green);background:var(--green-soft);box-shadow:inset 0 0 0 1px var(--green)}
+.feed img{width:64px;height:64px;object-fit:cover;border-radius:6px}
+.feed b{display:block;font-size:13.5px;line-height:1.3}
+.feed small{display:block;color:var(--muted);font-size:12.5px;line-height:1.35}
+
+/* run canvas */
+.main{flex:1}
+.canvas{background-color:#fafbf9;background-image:radial-gradient(#cbd1c8 1px,transparent 1px);background-size:18px 18px;border-bottom:1px solid var(--line);padding:10px 18px 12px}
+.runhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.runhead p{color:var(--muted);font-size:13px}
+.runhead .btn{min-height:36px}
+.flow{display:flex;align-items:center}
+.node{position:relative;display:flex;align-items:center;gap:7px;width:149px;height:42px;padding:0 8px;background:var(--surface);border:1.5px solid var(--line-strong);border-radius:9px;text-align:left;line-height:1.2;flex:none;transition:border-color .2s,background-color .2s}
+.node b{display:block;font-size:13px;font-weight:600;white-space:nowrap}
+.node small{display:block;font-size:12px;color:var(--muted);white-space:nowrap}
+.node>svg{width:18px;height:18px;color:var(--muted)}
+.node .mark{position:absolute;right:-7px;top:-7px;width:17px;height:17px;border-radius:50%;background:var(--green);color:#fff;display:none;align-items:center;justify-content:center}
+.node .mark svg{width:11px;height:11px;stroke-width:3}
+.node.done{border-color:var(--green)}
+.node.done>svg{color:var(--green)}
+.node.done .mark{display:flex}
+.node.running{border-color:var(--green);background:var(--green-soft);animation:pulse .8s infinite alternate}
+.node.wait{border-color:#c98a12;background:var(--amber-soft)}
+.node.wait>svg,.node.wait small{color:var(--amber)}
+.node.idle{border-style:dashed}
+@keyframes pulse{to{box-shadow:0 0 0 4px rgba(12,106,59,.18)}}
+.node.short{width:116px}
+.wire{width:14px;height:2px;background:var(--line-strong);flex:none}
+.wire.on{background:var(--green)}
+.lanes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.lanes li{display:flex;align-items:center;position:relative;padding-left:14px}
+.lanes li::before{content:'';position:absolute;left:0;top:-4px;bottom:-4px;border-left:2px solid var(--line-strong)}
+.lanes li:first-child::before{top:50%}
+.lanes li:last-child::before{bottom:50%}
+.lanes li::after{content:'';position:absolute;left:0;width:14px;top:50%;border-top:2px solid var(--line-strong)}
+.lane-name{width:112px;flex:none;font-weight:600;font-size:13px;background:#fafbf9;padding:0 6px;position:relative;z-index:1}
+.then{font-size:12px;color:var(--muted);padding:0 6px;white-space:nowrap}
+
+/* artefacts */
+.results{padding:14px 18px 26px;display:grid;grid-template-columns:minmax(0,270fr) minmax(0,310fr) minmax(0,300fr) minmax(0,260fr);gap:14px;align-items:start}
+.art{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:9px;min-width:0}
+.art>header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-height:34px}
+.art h3{font-size:14px}
+.art.wide{grid-column:span 2}
+.making{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:300px;color:var(--muted);border:1.5px dashed var(--line-strong);border-radius:10px;text-align:center;padding:16px}
+.note{font-size:13px;color:var(--muted)}
+
+.phone{width:100%;max-width:250px;margin:0 auto;border:7px solid #1c211e;border-radius:30px;overflow:hidden;background:#3d5146}
+.lock{min-height:318px;padding:14px 9px;background:#34483d;color:#fff;text-align:center}
+.lock .date{font-size:13px}
+.lock .time{font-size:52px;font-weight:600;line-height:1.1;margin-bottom:16px}
+.push{background:#fbfcfa;color:var(--ink);border-radius:14px;padding:10px;text-align:left}
+.push .app-line{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:4px}
+.push .body-line{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px}
+.push img{width:44px;height:44px;border-radius:7px;object-fit:cover}
+.push b{display:block;font-size:13.5px;line-height:1.35;margin-bottom:2px}
+.push p{font-size:13px;line-height:1.45}
+.limits{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted)}
+
+.social{position:relative;aspect-ratio:1;border-radius:6px;overflow:hidden;display:grid;grid-template-rows:minmax(0,1fr) auto;background:#e8e3d8;border:1px solid var(--line)}
+.social img{width:100%;height:100%;object-fit:cover}
+.social .panel{background:#123524;color:#fff;padding:12px 14px 14px}
+.social .kicker{font-size:12.5px;color:#cfe5d5}
+.social .name{font-size:21px;font-weight:700;line-height:1.2;margin:2px 0 3px}
+.social .place{display:flex;gap:6px;align-items:center;font-size:13px}
+.slot{animation:fill .35s ease-out both}
+@keyframes fill{from{opacity:0;transform:translateY(8px)}}
+.slots{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;font-size:12.5px}
+.slots dt{font-family:ui-monospace,Consolas,monospace;color:var(--green)}
+.slots dd{margin:0;overflow-wrap:anywhere}
+
+.toggles{display:flex;gap:8px;flex-wrap:wrap}
+.caption{border:1px solid var(--line);border-radius:10px;padding:11px;min-height:232px}
+.caption .acct{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;margin-bottom:8px}
+.avatar{width:28px;height:28px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:none}
+.caption .tagline{font-weight:700;margin-bottom:6px}
+.caption p{white-space:pre-line;font-size:13.5px;line-height:1.6}
+
+.home{background:#fff;min-height:318px;padding:11px 10px}
+.home .hello{display:flex;justify-content:space-between;font-weight:700;font-size:14px;margin-bottom:9px}
+.home .hello span{font-weight:400;color:var(--muted);font-size:12px}
+.banners{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.banner{display:grid;grid-template-columns:62px minmax(0,1fr);height:58px;border-radius:9px;overflow:hidden;background:#123524;color:#fff}
+.banner img{width:62px;height:58px;object-fit:cover}
+.banner div{align-self:center;padding:0 8px;min-width:0;line-height:1.22}
+.banner b{display:block;font-size:12.5px}
+.banner small{display:block;font-size:12px;color:#cfe5d5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.banner.pending{background:#fff;color:var(--ink);border:2px dashed #c98a12}
+.banner.pending small{color:var(--amber);font-weight:600}
+.banner.pending img{height:54px}
+.shift-move{transition:transform .5s ease}
+
+.mail{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.mail .subject{padding:8px 12px;border-bottom:1px solid var(--line);font-size:13px}
+.mail .subject b{display:block;font-size:14px}
+.mail .hero{display:grid;grid-template-columns:1fr 1fr;background:#123524;color:#fff}
+.mail .hero div{padding:16px;align-self:center}
+.mail .hero p:first-child{font-size:18px;font-weight:700;line-height:1.35;margin-bottom:6px}
+.mail .hero img{width:100%;height:100%;min-height:150px;max-height:190px;object-fit:cover}
+.mail .foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;font-size:12.5px;color:var(--muted)}
+.mail .cta{background:var(--green);color:#fff;border-radius:6px;padding:6px 12px;font-weight:600}
+
+.admin{width:100%;border-collapse:collapse;font-size:13px}
+.admin th{text-align:left;font-weight:600;color:var(--muted);font-size:12.5px;padding:4px 6px;border-bottom:1px solid var(--line-strong)}
+.admin td{padding:6px;border-bottom:1px solid var(--line)}
+.pill{display:inline-block;border-radius:10px;padding:0 8px;font-size:12px;line-height:20px;font-weight:600;background:var(--green-soft);color:var(--green)}
+.pill.wait{background:var(--amber-soft);color:var(--amber)}
+
+/* slack */
+.msg{display:grid;grid-template-columns:34px minmax(0,1fr);gap:9px;padding:9px 0}
+.msg .avatar{border-radius:7px}
+.msg .who{font-weight:700;font-size:13.5px}
+.msg .who span{font-weight:400;color:var(--muted);font-size:12px;margin-left:5px}
+.msg .tag{background:#ececec;border-radius:3px;font-size:12px;padding:0 4px;margin-left:4px;color:#454545;font-weight:600}
+.msg p{font-size:13.5px}
+.msg.bad p{border-left:3px solid var(--red);padding-left:9px}
+.msg .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+
+/* sheet */
+.book{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--surface)}
+.filebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 14px;border-bottom:1px solid var(--line)}
+.filebar .icon{width:26px;height:30px;border-radius:4px;background:#0f7b45;color:#fff;display:flex;align-items:center;justify-content:center}
+.filebar h2{font-size:15px}
+.filebar .btn{margin-left:auto}
+.howto{padding:9px 14px;border-bottom:1px solid var(--line);background:#fafbf9}
+.howto .you{display:inline-flex}
+.gridwrap{flex:1}
+table.sheet{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px}
+.sheet th{background:#1f5c41;color:#fff;font-weight:600;text-align:left;padding:7px 8px;font-size:12.5px;border-right:1px solid #3b765b;position:sticky;top:0;z-index:2;overflow:hidden;text-overflow:ellipsis}
+.sheet td{border:1px solid var(--line);padding:5px 6px;vertical-align:top;overflow-wrap:anywhere}
+.sheet .num{width:34px;text-align:center;color:var(--muted);background:#f3f4f1}
+.sheet select,.sheet textarea{width:100%;border:1px solid var(--line);border-radius:5px;background:#fff;padding:5px 4px;min-height:32px;font-size:13px}
+.sheet textarea{resize:none;height:82px;line-height:1.45}
+.sheet select:disabled,.sheet textarea:disabled{border-color:transparent;background:transparent;color:var(--ink);opacity:1;appearance:none}
+.sheet textarea:disabled{overflow:hidden}
+.sheet .sub{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.sheet .btn{min-height:32px;padding:0 8px;font-size:12.5px;width:100%;white-space:normal;line-height:1.2;margin-top:5px}
+.sheet img{width:100%;height:48px;object-fit:cover;border-radius:5px;display:block}
+.st-ready select{background:var(--amber-soft);border-color:#c98a12;font-weight:600}
+.st-success,.st-generated{background:var(--green-soft)}
+.st-error{background:var(--red-soft)}
+.st-error .why{color:var(--red);font-weight:600;font-size:12.5px;margin-bottom:5px}
+.sheet td.bad{background:var(--red-soft)}
+.sheet td.bad select{border-color:var(--red)}
+.busy{color:var(--muted);font-style:italic}
+.sheet .blank td{height:30px;padding:0}
+.sheet .blank .num{vertical-align:middle}
+.sheettabs{display:flex;gap:2px;border-top:1px solid var(--line);background:#f3f4f1;padding:0 10px;flex:none;overflow-x:auto}
+.sheettabs button{border:0;background:none;min-height:38px;padding:0 14px;font-weight:600;color:var(--muted);white-space:nowrap}
+.sheettabs button[aria-pressed=true]{background:#fff;color:var(--green);box-shadow:inset 0 -3px var(--green)}
+.dm-panel{width:304px;flex:none;border-left:1px solid var(--line);background:var(--surface);padding:12px 14px}
+.dm-panel h2{font-size:14px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+
+/* re-order */
+.reorder{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
+.channel{background:var(--surface);border-right:1px solid var(--line);padding:0 22px 24px}
+.channel>h2{font-size:15px;padding:13px 0;border-bottom:1px solid var(--line)}
+.channel .msg{max-width:780px}
+.ranks{list-style:none;margin:10px 0;padding:0;border:1px solid var(--line);border-radius:10px}
+.ranks li{display:grid;grid-template-columns:118px minmax(0,1fr) 92px;gap:12px;align-items:center;padding:10px 12px}
+.ranks li+li{border-top:1px solid var(--line)}
+.move{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.move small{display:block;font-weight:600;font-size:12px}
+.up small{color:var(--green)}
+.down small{color:var(--red)}
+.ctr{text-align:right;font-weight:600}
+.ctr small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.thread{margin-left:43px;border-left:3px solid var(--line);padding-left:12px}
+.preview{padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.preview h2{font-size:14px;text-align:center}
+.preview .phone{max-width:270px;flex:none}
+.preview .banner{height:70px;grid-template-columns:84px minmax(0,1fr)}
+.preview .banner img{width:84px;height:70px}
+
+/* dialog and toast */
+.veil{position:fixed;inset:0;background:rgba(15,25,18,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:1000}
+.dialog{background:var(--surface);border-radius:12px;width:min(460px,100%);max-height:100%;overflow:auto;padding:18px}
+.dialog h2{font-size:16px;margin-bottom:10px}
+.dialog dl{display:grid;grid-template-columns:120px minmax(0,1fr);gap:7px 12px;margin:0 0 14px}
+.dialog dt{color:var(--muted)}
+.dialog dd{margin:0;overflow-wrap:anywhere}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:1001;max-width:calc(100vw - 32px)}
+.toast p{background:var(--ink);color:#fff;border-radius:var(--radius);padding:10px 16px;font-weight:600}
+
+@media (max-width:1180px){
+  .results{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .flow{overflow-x:auto;padding:8px 0}
+  .dm-panel{width:250px}
+}
+@media (max-width:760px){
+  .top{flex-wrap:wrap;height:auto;gap:0;padding:0 12px}
+  .top h1{padding:9px 0 3px;font-size:15px}
+  .top .who{display:none}
+  .tabs{width:100%;height:44px;gap:0;justify-content:space-between}
+  .tabs button{padding:0 2px;font-size:13px;gap:5px}
+  .scene{flex-direction:column;overflow-y:auto;overflow-x:hidden}
+  .scroll.main,.scroll.dm-panel,.scroll.channel,.scroll.preview{overflow:visible}
+  .feed{width:100%;border-right:0;border-bottom:1px solid var(--line);padding:10px 12px;overflow:visible}
+  .feed>p{margin-bottom:8px}
+  .feed ul{flex-direction:row;overflow-x:auto;padding:3px}
+  .feed li{flex:none;width:208px}
+  .feed button{height:100%}
+  .main{flex:none}
+  .canvas{padding:10px 12px}
+  .runhead .btn{min-height:44px}
+  .flow{flex-direction:column;align-items:stretch;overflow:visible;padding:0}
+  .flow>.node{width:100%}
+  .lanes li{padding:6px 0}
+  .flow>.wire{width:2px;height:10px;margin-left:22px}
+  .lanes li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+  .lanes li::before,.lanes li::after,.lanes .wire{display:none}
+  .lane-name{grid-column:1/-1;width:auto;background:none;padding:0}
+  .then{grid-column:1/-1;padding:0}
+  .node{width:auto;min-width:0;height:auto;min-height:46px;padding:4px 7px}
+  .node b,.node small{white-space:normal}
+  .results{grid-template-columns:minmax(0,1fr);padding:12px}
+  .art.wide{grid-column:auto}
+  .seg button{min-height:44px;padding:0 14px}
+  .btn{min-height:44px}
+  .mail .hero{grid-template-columns:1fr}
+  .book{flex:none}
+  .filebar .btn{margin-left:0;width:100%}
+  .gridwrap.scroll{overflow:visible}
+  table.sheet,.sheet tbody,.sheet tr,.sheet td{display:block;width:100%}
+  .sheet thead,.sheet colgroup,.sheet .blank{display:none}
+  .sheet tr{border-bottom:8px solid var(--bg);display:flex;flex-direction:column}
+  .sheet td{border:0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:96px minmax(0,1fr);column-gap:8px;align-content:start;align-items:start;padding:7px 12px}
+  .sheet td>*{grid-column:2}
+  .sheet td::before{content:attr(data-label);grid-column:1;grid-row:1/span 4;color:var(--muted);font-size:12.5px;font-weight:600}
+  .sheet td.num{width:100%;order:-2;background:#1f5c41;color:#fff;font-weight:700;display:block;text-align:left}
+  .sheet td.num::before{content:'Row ';color:#fff}
+  .sheet td.status{order:-1}
+  .sheet select,.sheet textarea{min-height:44px;font-size:16px}
+  .sheet textarea{height:88px}
+  .sheet textarea:disabled{height:auto;field-sizing:content;font-size:13.5px}
+  .sheet .btn{min-height:44px}
+  .sheet img{height:80px}
+  .sheettabs{position:sticky;bottom:0;z-index:3}
+  .sheettabs button{min-height:44px;padding:0 11px}
+  .toast{bottom:auto;top:calc(var(--dm-bar-h) + 6px);width:max-content}
+  .dm-panel{width:100%;border-left:0;border-top:8px solid var(--bg)}
+  .reorder{display:flex;flex-direction:column;flex:none}
+  .channel{padding:0 12px 16px;border:0}
+  .ranks li{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
+  .ranks .why-cell{grid-column:1/-1;grid-row:2}
+  .move small{display:inline;margin-left:6px}
+  .thread{margin-left:0}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/vue@3.4.38/dist/vue.global.prod.js"></script>
+<script src="./assets/demo.js"></script>
 </head>
-<body class="bg-ink font-sans text-slate-200 antialiased">
-<div id="app" v-cloak class="flex min-h-screen">
+<body>
+<div id="root"></div>
 
-  <!-- ═══════════════════════ 2. LAYOUT SHELL ═══════════════════════ -->
-
-  <!-- Desktop sidebar -->
-  <aside class="hidden md:flex md:w-60 shrink-0 flex-col border-r border-edge bg-ink">
-    <div class="flex items-center gap-3 px-5 pt-6 pb-5">
-      <div class="grid h-9 w-9 place-items-center rounded-lg bg-accent font-mono text-sm font-bold text-white">wf</div>
-      <div>
-        <div class="text-[15px] font-bold leading-tight text-slate-100">n8n Practice</div>
-        <div class="font-mono text-[10.5px] font-medium tracking-wide text-slate-400">case studies · how it works</div>
-      </div>
-    </div>
-    <nav class="mt-1 flex-1 space-y-1 px-3">
-      <button v-for="n in nav" :key="n.id" @click="view = n.id"
-        class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-[13.5px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        :class="view === n.id ? 'bg-accent/15 text-violet-300' : 'text-slate-400 hover:bg-panel hover:text-slate-200'">
-        <span v-html="n.icon" class="shrink-0"></span>{{ n.label }}
+<script type="text/x-template" id="tpl">
+<div class="app">
+  <header class="top">
+    <h1>Marketing Automation Engine</h1>
+    <nav class="tabs" aria-label="Screens">
+      <button v-for="t in tabs" :key="t.id" type="button" :aria-current="s.tab === t.id ? 'page' : null" @click="s.tab = t.id">
+        {{ t.name }}<span v-if="t.count" class="count">{{ t.count }}<span class="sr"> waiting for you</span></span>
       </button>
     </nav>
-    <div class="mx-3 mb-3 rounded-lg border border-edge bg-panel/60 p-3">
-      <div class="font-mono text-[10px] font-semibold tracking-[0.14em] text-slate-400">REAL SYSTEMS, NOT A PLATFORM</div>
-      <div class="mt-1.5 text-[11px] leading-snug text-slate-400">Two n8n pipelines Jab built and runs for FunNow/Eatigo, explained stage by stage, not sold as a product.</div>
-    </div>
-    <div class="border-t border-edge/60 p-4">
-      <div class="flex items-center gap-3">
-        <div class="grid h-8 w-8 place-items-center rounded-full bg-accent/20 text-[11px] font-bold text-violet-300">JB</div>
-        <div class="min-w-0">
-          <div class="truncate text-[13px] font-semibold text-slate-200">Jab C.</div>
-          <div class="text-[11px] text-slate-400">AI Growth · Corp Dev</div>
+    <span class="who">TableDay marketing team, n8n workflows</span>
+  </header>
+
+  <!-- ───── New restaurants ───── -->
+  <main v-if="s.tab === 'new'" class="scene">
+    <aside class="feed scroll" aria-labelledby="feed-h">
+      <h2 id="feed-h">New restaurants</h2>
+      <p>From the company admin, {{ today }}</p>
+      <ul>
+        <li v-for="r in places" :key="r.id">
+          <button type="button" :aria-pressed="s.sel === r.id" @click="choose(r.id)">
+            <img :src="r.img" alt="">
+            <span><b>{{ r.name }}</b><small>{{ r.area }}, {{ r.city }}</small><small>{{ r.cuisine }}, up to {{ r.off }}% off</small></span>
+          </button>
+        </li>
+      </ul>
+    </aside>
+
+    <div class="main scroll" tabindex="0" role="region" aria-label="Workflow run and results">
+      <section class="canvas" aria-labelledby="run-h">
+        <div class="runhead">
+          <h2 id="run-h" class="sr">Workflow run</h2>
+          <button id="run-btn" type="button" class="btn go" @click="s.run.running ? skip() : run()">
+            <ic :n="s.run.running ? 'skip' : 'play'"></ic>{{ s.run.running ? 'Skip to the end' : 'Run workflow' }}
+          </button>
+          <p role="status">{{ runText }}</p>
         </div>
-      </div>
-      <a href="./index.html" class="mt-3 block rounded-lg border border-edge px-3 py-1.5 text-center text-[12px] font-medium text-slate-400 transition-colors hover:border-accent/60 hover:text-violet-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">← Back to portfolio</a>
-    </div>
-  </aside>
-
-  <!-- Main column -->
-  <div class="flex min-w-0 flex-1 flex-col">
-
-    <!-- Topbar -->
-    <header class="sticky top-0 z-20 flex items-center justify-between border-b border-edge bg-ink/90 px-4 py-3 backdrop-blur md:px-8">
-      <div class="flex items-center gap-3">
-        <div class="grid h-8 w-8 place-items-center rounded-lg bg-accent font-mono text-xs font-bold text-white md:hidden">wf</div>
-        <div>
-          <h1 class="text-[15px] font-bold text-slate-100 md:text-lg">{{ currentNav.label }}</h1>
-          <p class="hidden text-[12px] text-slate-400 md:block">{{ currentNav.sub }}</p>
-        </div>
-      </div>
-      <div class="flex items-center gap-2">
-        <span class="hidden rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-1 text-[11px] font-semibold text-amber-300 sm:block">Interactive demo · real workflows, real numbers</span>
-        <a href="./index.html" class="inline-flex min-h-11 items-center justify-center rounded-full border border-edge px-2.5 py-1 text-[11px] font-semibold text-slate-400 transition-colors hover:border-accent/60 hover:text-violet-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:hidden">Portfolio</a>
-      </div>
-    </header>
-
-    <!-- ═══════════════════════ 3. VIEWS ═══════════════════════ -->
-    <main class="flex-1 px-4 pb-24 pt-5 md:px-8 md:pb-10">
-
-      <!-- ── Lead-Gen Agent ── -->
-      <section v-if="view === 'leadgen'" class="view-enter-active mx-auto max-w-5xl">
-        <div class="rounded-xl border border-edge bg-panel p-4 shadow-card md:p-5">
-          <h2 class="text-[14px] font-bold text-slate-100">The problem this replaced</h2>
-          <p class="mt-1.5 text-[12.5px] leading-relaxed text-slate-400">Before this system, the top of the funnel was a person with a spreadsheet: search a district, copy names and numbers, check one by one against the CRM, then start messaging. It worked, but only when that person had a free afternoon. This pipeline replaced the afternoon.</p>
-        </div>
-        <div class="canvas-grid mt-4 rounded-2xl border border-edge p-4 md:p-8">
-          <stage-pipeline
-            title="Scrape → Dedupe → Enrich &amp; draft → Approve → Outreach &amp; log"
-            subtitle="B2B merchant acquisition, 6 APAC markets · all five stages run in n8n"
-            :stages="leadgenStages"
-            :results="leadgenResults"
-            :change-note="leadgenChange"
-            @toast="toast">
-          </stage-pipeline>
+        <div class="flow">
+          <div class="node" :class="state(0)"><ic n="hook"></ic><span><b>New restaurants</b><small>Admin webhook</small></span><i class="mark"><ic n="check"></ic></i></div>
+          <div class="wire" :class="{ on: s.run.step > 0 }"></div>
+          <div class="node short" :class="state(1)"><ic n="split"></ic><span><b>Split</b><small>{{ places.length }} restaurants</small></span><i class="mark"><ic n="check"></ic></i></div>
+          <div class="wire" :class="{ on: s.run.step > 1 }"></div>
+          <ul class="lanes">
+            <li v-for="lane in lanes" :key="lane.name">
+              <span class="lane-name">{{ lane.name }}</span>
+              <template v-for="(n, i) in lane.nodes" :key="n.title">
+                <span v-if="i" class="wire" :class="{ on: s.run.step > n.at }"></span>
+                <span v-if="n.then" class="then">{{ n.then }}</span>
+                <div class="node" :class="state(n.at, n.waits)"><ic :n="n.icon"></ic><span><b>{{ n.title }}</b><small>{{ n.sub }}</small></span><i class="mark"><ic n="check"></ic></i></div>
+              </template>
+            </li>
+          </ul>
         </div>
       </section>
 
-      <!-- ── Campaign Auto-Setup ── -->
-      <section v-if="view === 'campaigns'" class="view-enter-active mx-auto max-w-5xl">
-        <div class="rounded-xl border border-edge bg-panel p-4 shadow-card md:p-5">
-          <h2 class="text-[14px] font-bold text-slate-100">The problem this replaced</h2>
-          <p class="mt-1.5 text-[12.5px] leading-relaxed text-slate-400">At minimum two push campaigns a day per market, across seven markets, before counting email, in-app popups and banners. Every send used to be a chain of manual steps: name it, pick the segment, set the schedule, paste the copy, attach the creative, test, launch. One brief now fans out through all of it: one form, not one tool per channel.</p>
-        </div>
-        <div class="canvas-grid mt-4 rounded-2xl border border-edge p-4 md:p-8">
-          <stage-pipeline
-            title="Naming → Copy → Payload → Creative"
-            subtitle="Push, EDM, popups and banners, across 7 markets · live for push and EDM"
-            :stages="campaignStages"
-            :results="campaignResults"
-            :change-note="campaignChange"
-            @toast="toast">
-          </stage-pipeline>
-        </div>
-      </section>
-
-      <!-- ── Where it's headed ── -->
-      <section v-if="view === 'roadmap'" class="view-enter-active mx-auto max-w-5xl space-y-4">
-        <div class="rounded-xl border border-edge bg-panel p-4 shadow-card md:p-5">
-          <h2 class="text-[14px] font-bold text-slate-100">A 3-phase maturity model</h2>
-          <p class="mt-1.5 text-[12.5px] leading-relaxed text-slate-400">The two pipelines in the other tabs are Phase 1: the manual grind, automated. Phases 2 and 3 are where the practice is headed next.</p>
-        </div>
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <article v-for="p in roadmapPhases" :key="p.phase" class="rounded-xl border border-edge bg-panel p-4 shadow-card md:p-5">
-            <div class="flex items-center justify-between gap-2">
-              <span class="font-mono text-[10px] font-semibold tracking-[0.14em] text-slate-400">{{ p.phase }}</span>
-              <span class="rounded-full border px-2 py-0.5 font-mono text-[9.5px] font-bold" :class="statusChip[p.status]">{{ p.status.toUpperCase() }}</span>
+      <div class="results">
+        <article class="art" aria-labelledby="a-push">
+          <header>
+            <h3 id="a-push">Push notification</h3>
+            <div v-if="place.lang" class="seg" role="group" aria-label="Push language">
+              <button type="button" :aria-pressed="s.pushLang === 'local'" @click="s.pushLang = 'local'">{{ place.langName }}</button>
+              <button type="button" :aria-pressed="s.pushLang === 'en'" @click="s.pushLang = 'en'">English</button>
             </div>
-            <h3 class="mt-2 text-[15px] font-bold text-slate-100">{{ p.title }}</h3>
-            <p class="mt-1.5 text-[12.5px] leading-relaxed text-slate-400">{{ p.body }}</p>
-          </article>
-        </div>
-        <p class="text-center text-[11.5px] text-slate-400">Phase 2 is partly live today (LLM copy drafts, template creatives). Phase 3 is planned for later this year.</p>
-      </section>
-    </main>
+            <span v-else class="note">English only</span>
+          </header>
+          <div v-if="!ready('push')" class="making"><ic n="clock"></ic>Writing copy and creating the campaign</div>
+          <template v-else>
+            <div class="phone">
+              <div class="lock">
+                <div class="date">{{ longToday }}</div>
+                <div class="time">12:00</div>
+                <div class="push">
+                  <div class="app-line"><span>TableDay</span><span>now</span></div>
+                  <div class="body-line">
+                    <div :lang="pushCopy.lang"><b>{{ pushCopy.title }}</b><p>{{ pushCopy.body }}</p></div>
+                    <img :src="place.img" :alt="place.alt">
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="limits"><span>Title {{ pushCopy.title.length }} of 40</span><span>Body {{ pushCopy.body.length }} of 120</span></div>
+            <p class="saved"><ic n="check"></ic><span>CleverTap campaign "{{ campaignName(place) }}". Scheduled for 12:00 by the workflow.</span></p>
+          </template>
+        </article>
 
-    <!-- Mobile bottom tab bar -->
-    <nav class="fixed inset-x-0 bottom-0 z-30 flex border-t border-edge bg-ink/95 backdrop-blur md:hidden">
-      <button v-for="n in nav" :key="n.id" @click="view = n.id"
-        class="flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[10.5px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
-        :class="view === n.id ? 'text-violet-300' : 'text-slate-400'">
-        <span v-html="n.icon"></span>{{ n.label }}
-      </button>
-    </nav>
-  </div>
+        <article class="art" aria-labelledby="a-img">
+          <header><h3 id="a-img">Social image</h3><span class="note">Fixed template, 3 slots</span></header>
+          <div v-if="!ready('image')" class="making"><ic n="clock"></ic>Filling the template</div>
+          <template v-else>
+            <div class="social" role="group" aria-label="Filled social image" :key="place.id">
+              <img class="slot" :src="place.img" :alt="place.alt">
+              <div class="panel">
+                <div class="kicker">New on TableDay</div>
+                <div class="name slot" style="animation-delay:.12s">{{ place.name }}</div>
+                <div class="place slot" style="animation-delay:.24s"><ic n="pin"></ic>{{ place.area }}, {{ place.city }}</div>
+              </div>
+            </div>
+            <dl class="slots">
+              <dt>branch_name</dt><dd>{{ place.name }}</dd>
+              <dt>location</dt><dd>{{ place.area }}, {{ place.city }}</dd>
+              <dt>image</dt><dd>cover photo from the admin</dd>
+            </dl>
+            <p class="saved"><ic n="check"></ic><span>WordPress: {{ imageAddress(place) }}</span></p>
+          </template>
+        </article>
 
-  <!-- ═══════════════════════ 4. TOASTS ═══════════════════════ -->
-  <div class="pointer-events-none fixed bottom-20 right-4 z-50 flex flex-col items-end gap-2 md:bottom-6">
-    <transition-group name="toast">
-      <div v-for="t in toasts" :key="t.id"
-        class="toast-enter-active flex items-center gap-2 rounded-lg border px-3.5 py-2.5 text-[12.5px] font-semibold shadow-lg"
-        :class="t.kind === 'success' ? 'border-edge bg-panel text-slate-200' : 'border-rose-500/40 bg-rose-950 text-rose-200'">
-        <span v-if="t.kind === 'success'" class="text-lime-400">✓</span><span v-else class="text-rose-400">!</span>{{ t.msg }}
+        <article class="art" aria-labelledby="a-cap">
+          <header><h3 id="a-cap">Social captions</h3><span class="note">Thailand only</span></header>
+          <div v-if="!ready('caption')" class="making"><ic n="clock"></ic>Writing captions</div>
+          <template v-else>
+            <div class="toggles">
+              <div class="seg" role="group" aria-label="Social network">
+                <button type="button" :aria-pressed="s.capNet === 'fb'" @click="setCaption('fb', s.capLang)">Facebook</button>
+                <button id="cap-ig" type="button" :aria-pressed="s.capNet === 'ig'" @click="setCaption('ig', s.capLang)">Instagram</button>
+              </div>
+              <div class="seg" role="group" aria-label="Caption language">
+                <button id="cap-th" type="button" :aria-pressed="s.capLang === 'th'" @click="setCaption(s.capNet, 'th')">Thai</button>
+                <button type="button" :aria-pressed="s.capLang === 'en'" @click="setCaption(s.capNet, 'en')">English</button>
+              </div>
+            </div>
+            <div class="caption" :lang="s.capLang">
+              <div class="acct" lang="en"><span class="avatar">TD</span>{{ s.capNet === 'fb' ? 'TableDay on Facebook' : 'tableday on Instagram' }}</div>
+              <div class="tagline">{{ captions.tagline[s.capLang] }}</div>
+              <p>{{ captions[s.capNet][s.capLang] }}</p>
+            </div>
+            <p v-if="place.cc !== 'TH'" class="note">One post per country. This is the Bangkok post from the same run.</p>
+            <p class="you"><ic n="person"></ic><span>A person posts this by hand.</span></p>
+            <p class="saved"><ic n="check"></ic><span>Social tab of the sheet.</span></p>
+          </template>
+        </article>
+
+        <article class="art" aria-labelledby="a-ban">
+          <header><h3 id="a-ban">App home banner</h3><span v-if="ready('banner')" class="pill" :class="{ wait: !isLive(place) }">{{ isLive(place) ? 'Live' : 'Not live yet' }}</span></header>
+          <div v-if="!ready('banner')" class="making"><ic n="clock"></ic>Making the banner</div>
+          <template v-else>
+            <div class="phone">
+              <div class="home">
+                <div class="hello">TableDay<span>{{ place.city }}</span></div>
+                <ul class="banners">
+                  <li v-for="b in homeFor(place)" :key="b.id" class="banner" :class="{ pending: b.pending }">
+                    <img :src="b.img" :alt="b.alt">
+                    <div><b>{{ b.title }}</b><small>{{ b.pending ? 'Preview only' : b.sub }}</small></div>
+                  </li>
+                </ul>
+              </div>
+            </div>
+            <template v-if="!isLive(place)">
+              <p class="you"><ic n="person"></ic><span>You set the banner row to ready. Then the workflow sets it up.</span></p>
+              <button type="button" class="btn go" :disabled="bannerRow(place).status !== ''" @click="publishBanner(place)">{{ bannerRow(place).status ? 'Setting up' : 'Set row to ready' }}</button>
+            </template>
+            <p v-else class="saved"><ic n="check"></ic><span>Company admin, home banners, set to Display.</span></p>
+          </template>
+        </article>
+
+        <article class="art wide" aria-labelledby="a-mail">
+          <header><h3 id="a-mail">Email</h3><span class="note">Thailand only, starts after the push succeeds</span></header>
+          <div v-if="!ready('email')" class="making"><ic n="clock"></ic>Waiting for the push to succeed</div>
+          <template v-else>
+            <div class="mail" lang="th">
+              <div class="subject"><span lang="en" class="note">Subject</span><b>{{ places[0].push.local.title }}</b></div>
+              <div class="hero">
+                <div><p>{{ emailLines[0] }}</p><p>{{ emailLines[1] }}</p></div>
+                <img :src="places[0].img" :alt="places[0].alt">
+              </div>
+              <div class="foot"><span class="cta">จองโต๊ะเลย</span><span>TableDay</span></div>
+            </div>
+            <p class="saved"><ic n="check"></ic><span>CleverTap email campaign "{{ campaignName(places[0]) }} email".</span></p>
+          </template>
+        </article>
+
+        <article class="art wide" aria-labelledby="a-admin">
+          <header><h3 id="a-admin">Company admin: home banners</h3><span class="note">{{ liveCount }} live</span></header>
+          <table class="admin">
+            <thead><tr><th>Position</th><th>Banner</th><th>City</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr v-for="row in adminRows" :key="row.id"><td>{{ row.pos }}</td><td>{{ row.title }}</td><td>{{ row.city }}</td><td><span class="pill" :class="{ wait: !row.live }">{{ row.live ? 'Display' : 'Waiting for ready' }}</span></td></tr>
+            </tbody>
+          </table>
+          <div class="msg">
+            <span class="avatar">R</span>
+            <div>
+              <div class="who">Relay<span class="tag">APP</span><span>Slack, {{ s.run.at }}</span></div>
+              <p>A new auto campaign has been created for Bangkok.</p>
+              <div class="acts">
+                <button type="button" class="btn" @click="openPlaceCampaign($event)">View push campaign</button>
+                <button type="button" class="btn" @click="s.tab = 'sheet'">View sheet</button>
+              </div>
+            </div>
+          </div>
+        </article>
       </div>
-    </transition-group>
+    </div>
+  </main>
+
+  <!-- ───── Campaign sheet ───── -->
+  <main v-if="s.tab === 'sheet'" class="scene">
+    <section class="book" aria-labelledby="book-h">
+      <div class="filebar">
+        <span class="icon"><ic n="grid"></ic></span>
+        <h2 id="book-h">Auto campaign, TableDay</h2>
+        <span class="note">Google Sheets</span>
+        <button :id="'run-' + s.sheet" type="button" class="btn go" @click="runSheet"><ic n="play"></ic>{{ sheetInfo.run }}</button>
+      </div>
+      <div class="howto"><p class="you"><ic n="person"></ic><span>{{ sheetInfo.you }}</span></p></div>
+      <div class="gridwrap scroll" tabindex="0" role="region" aria-label="Sheet rows">
+        <table v-if="s.sheet === 'gen'" class="sheet">
+          <colgroup><col style="width:34px"><col style="width:9%"><col style="width:10%"><col style="width:15%"><col style="width:16%"><col style="width:15%"><col><col style="width:13%"></colgroup>
+          <thead><tr><th><span class="sr">Row</span></th><th>requester</th><th>country</th><th>context</th><th>segment_name</th><th>title</th><th>body</th><th>status</th></tr></thead>
+          <tbody>
+            <tr v-for="(row, i) in s.gen" :key="row.id">
+              <td class="num">{{ i + 2 }}</td>
+              <td data-label="requester">{{ row.by }}</td>
+              <td data-label="country"><select v-model="row.cc" :disabled="row.status === 'generated'" :aria-label="'Country, row ' + (i + 2)"><option v-for="c in countries" :key="c.cc" :value="c.cc">{{ c.name }}</option></select><span class="sub">{{ langOf(row.cc) }}</span></td>
+              <td data-label="context"><textarea v-model="row.context" :disabled="row.status === 'generated'" :aria-label="'Context, row ' + (i + 2)"></textarea></td>
+              <td data-label="segment_name"><select v-model="row.segment" :aria-label="'Segment, row ' + (i + 2)"><option v-for="o in segmentOptions(row)" :key="o" :value="o">{{ o }}</option></select></td>
+              <td data-label="title"><textarea v-model="row.title" :lang="copyLang(row.cc)" :disabled="row.status !== 'generated'" :aria-label="'Title, row ' + (i + 2)"></textarea></td>
+              <td data-label="body"><textarea v-model="row.body" :lang="copyLang(row.cc)" :disabled="row.status !== 'generated'" :aria-label="'Body, row ' + (i + 2)"></textarea></td>
+              <td data-label="status" class="status" :class="'st-' + row.status">
+                <span v-if="row.status === 'writing'" class="busy">writing</span>
+                <select v-else :id="'gen-status-' + row.id" v-model="row.status" :aria-label="'Status, row ' + (i + 2)">
+                  <option value="">(blank)</option><option value="ready">ready</option><option v-if="row.status === 'generated'" value="generated">generated</option>
+                </select>
+                <button v-if="row.status === 'generated' && !row.copied" type="button" class="btn" @click="copyToPush(row)">Copy to Push tab</button>
+                <span v-if="row.copied" class="sub">Copied to Push Notification</span>
+              </td>
+            </tr>
+            <tr v-for="n in blankRows(s.gen)" :key="'b' + n" class="blank" aria-hidden="true"><td class="num">{{ s.gen.length + 1 + n }}</td><td v-for="c in 7" :key="c"></td></tr>
+          </tbody>
+        </table>
+
+        <table v-if="s.sheet === 'push'" class="sheet">
+          <colgroup><col style="width:34px"><col style="width:13%"><col style="width:10%"><col style="width:16%"><col style="width:15%"><col><col style="width:8%"><col style="width:17%"></colgroup>
+          <thead><tr><th><span class="sr">Row</span></th><th>campaign_name</th><th>country</th><th>segment_name</th><th>title</th><th>body</th><th>start</th><th>status and link</th></tr></thead>
+          <tbody>
+            <tr v-for="(row, i) in s.push" :key="row.id">
+              <td class="num">{{ i + 2 }}</td>
+              <td data-label="campaign_name">{{ row.name }}<span class="sub">requester: {{ row.by }}</span></td>
+              <td data-label="country"><select v-model="row.cc" :disabled="row.status === 'success'" :aria-label="'Country, row ' + (i + 2)"><option v-for="c in countries" :key="c.cc" :value="c.cc">{{ c.name }}</option></select></td>
+              <td data-label="segment_name" :class="{ bad: isBad(row) }"><select :id="'seg-' + row.id" v-model="row.segment" :disabled="row.status === 'success'" :aria-label="'Segment, row ' + (i + 2)"><option v-for="o in segmentOptions(row)" :key="o" :value="o">{{ o }}</option></select></td>
+              <td data-label="title"><textarea v-model="row.title" :lang="copyLang(row.cc)" :disabled="row.status === 'success'" :aria-label="'Title, row ' + (i + 2)"></textarea></td>
+              <td data-label="body"><textarea v-model="row.body" :lang="copyLang(row.cc)" :disabled="row.status === 'success'" :aria-label="'Body, row ' + (i + 2)"></textarea></td>
+              <td data-label="start">{{ row.time }}</td>
+              <td data-label="status" class="status" :class="'st-' + statusKind(row.status)">
+                <span v-if="row.status === 'creating'" class="busy">creating</span>
+                <template v-else-if="row.status === 'success'">success<button type="button" class="btn" @click="openCampaign(row, $event)">Open campaign</button></template>
+                <template v-else>
+                  <p v-if="statusKind(row.status) === 'error'" class="why">{{ row.status }}</p>
+                  <select :id="'push-status-' + row.id" v-model="row.status" :aria-label="'Status, row ' + (i + 2)">
+                    <option value="">(blank)</option><option value="ready">ready</option><option v-if="statusKind(row.status) === 'error'" :value="row.status">error</option>
+                  </select>
+                </template>
+              </td>
+            </tr>
+            <tr v-for="n in blankRows(s.push)" :key="'b' + n" class="blank" aria-hidden="true"><td class="num">{{ s.push.length + 1 + n }}</td><td v-for="c in 7" :key="c"></td></tr>
+          </tbody>
+        </table>
+
+        <table v-if="s.sheet === 'banner'" class="sheet">
+          <colgroup><col style="width:34px"><col><col style="width:12%"><col style="width:12%"><col style="width:12%"><col style="width:13%"><col style="width:12%"><col style="width:17%"></colgroup>
+          <thead><tr><th><span class="sr">Row</span></th><th>banner_title</th><th>requester</th><th>display_platform</th><th>start_date</th><th>region</th><th>image</th><th>status and result</th></tr></thead>
+          <tbody>
+            <tr v-for="(row, i) in s.banners" :key="row.id">
+              <td class="num">{{ i + 2 }}</td>
+              <td data-label="banner_title">{{ row.title }}</td>
+              <td data-label="requester">{{ row.by }}</td>
+              <td data-label="platform">App</td>
+              <td data-label="start_date">{{ today }}</td>
+              <td data-label="region">{{ row.city }}</td>
+              <td data-label="image"><img :src="row.img" :alt="row.alt"></td>
+              <td data-label="status" class="status" :class="'st-' + row.status">
+                <span v-if="row.status === 'creating'" class="busy">creating</span>
+                <template v-else-if="row.status === 'success'">success<button type="button" class="btn" @click="openBanner(row, $event)">Open in admin</button></template>
+                <select v-else v-model="row.status" :aria-label="'Status, row ' + (i + 2)"><option value="">(blank)</option><option value="ready">ready</option></select>
+              </td>
+            </tr>
+            <tr v-for="n in blankRows(s.banners)" :key="'b' + n" class="blank" aria-hidden="true"><td class="num">{{ s.banners.length + 1 + n }}</td><td v-for="c in 7" :key="c"></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="sheettabs" role="group" aria-label="Sheet tabs">
+        <button v-for="(info, id) in sheets" :key="id" type="button" :aria-pressed="s.sheet === id" @click="s.sheet = id">{{ info.name }}</button>
+      </div>
+    </section>
+    <aside class="dm-panel scroll" tabindex="0" aria-labelledby="dm-h">
+      <h2 id="dm-h">Slack: messages from Relay</h2>
+      <div v-for="m in s.slack" :key="m.id" class="msg" :class="{ bad: m.bad }">
+        <span class="avatar">R</span>
+        <div><div class="who">Relay<span>to {{ m.to }}, {{ m.at }}</span></div><p>{{ m.text }}</p></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- ───── Weekly re-order ───── -->
+  <main v-if="s.tab === 'reorder'" class="scene">
+    <div class="reorder">
+      <section class="channel scroll" tabindex="0" aria-labelledby="ch-h">
+        <h2 id="ch-h"># banner-reorder</h2>
+        <div class="msg">
+          <span class="avatar">R</span>
+          <div>
+            <div class="who">Relay<span class="tag">APP</span><span>{{ monday }}, 09:00</span></div>
+            <p><b>Banner re-order review, Bangkok</b><br>Approver: @Mali. {{ ranking.length }} banners reviewed, clicks from the last 30 days.</p>
+            <ol class="ranks">
+              <li v-for="r in ranking" :key="r.id">
+                <span class="move" :class="r.to < r.from ? 'up' : 'down'">{{ r.from }} &rarr; {{ r.to }}<small>{{ r.to < r.from ? 'Move up' : 'Move down' }}</small></span>
+                <span class="why-cell"><b>{{ r.title }}</b><br><span class="note">{{ r.reason }}</span></span>
+                <span class="ctr">{{ r.ctr }}<small>click rate</small></span>
+              </li>
+            </ol>
+            <template v-if="s.reorder === 'pending'">
+              <p class="you"><ic n="person"></ic><span>Nothing moves until a person approves here.</span></p>
+              <div class="acts">
+                <button type="button" class="btn" @click="decide('declined')">Decline</button>
+                <button id="approve-btn" type="button" class="btn go" @click="decide('approved')">Approve</button>
+              </div>
+            </template>
+          </div>
+        </div>
+        <div v-if="s.reorder !== 'pending'" class="thread">
+          <div class="msg">
+            <span class="avatar">R</span>
+            <div>
+              <div class="who">Relay<span class="tag">APP</span><span>{{ s.decidedAt }}</span></div>
+              <p v-if="s.reorder === 'approved'"><b>Banner re-order applied.</b> Bangkok, {{ today }}. Top banner: {{ ranking[0].title }}. {{ ranking.length }} reviewed, approved by @Mali.</p>
+              <template v-else>
+                <p><b>Current order kept.</b> Declined by @Mali.</p>
+                <div class="acts"><button id="ask-again" type="button" class="btn" @click="s.reorder = 'pending'">Ask for the review again</button></div>
+              </template>
+            </div>
+          </div>
+        </div>
+      </section>
+      <aside class="preview scroll" aria-labelledby="pv-h">
+        <h2 id="pv-h">App home, Bangkok</h2>
+        <div class="phone">
+          <div class="home">
+            <div class="hello">TableDay<span>Bangkok</span></div>
+            <transition-group name="shift" tag="ul" class="banners">
+              <li v-for="b in homeFor(places[0])" :key="b.id" class="banner">
+                <img :src="b.img" :alt="b.alt"><div><b>{{ b.title }}</b><small>{{ b.sub }}</small></div>
+              </li>
+            </transition-group>
+          </div>
+        </div>
+        <p class="note" style="text-align:center" role="status">{{ s.reorder === 'approved' ? 'New order saved in the company admin.' : 'This is the current order.' }}</p>
+      </aside>
+    </div>
+  </main>
+
+  <div v-if="s.dialog" class="veil" @click.self="closeDialog" @keydown.esc="closeDialog" @keydown.tab.prevent="focusClose">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-h">
+      <h2 id="dlg-h">{{ s.dialog.heading }}</h2>
+      <dl><template v-for="f in s.dialog.fields" :key="f[0]"><dt>{{ f[0] }}</dt><dd>{{ f[1] }}</dd></template></dl>
+      <button id="dlg-close" type="button" class="btn go" @click="closeDialog">Close</button>
+    </div>
   </div>
+  <div class="toast" aria-live="polite"><p v-if="s.toast">{{ s.toast }}</p></div>
 </div>
+</script>
 
 <script>
-// ═══════════════════════ 5. DATA (workflow names real · case-study numbers real, paraphrased from Jab's own write-ups) ═══════════════════════
+(function () {
+  'use strict';
+  const { createApp, reactive, computed, nextTick, h } = Vue;
 
-const LEADGEN_STAGES = [
-  {
-    id: 1, title: 'Scrape', summary: 'Source new candidates',
-    body: 'A request comes in through Slack — "lead gen for Bangkok, cafe segment." The workflow pulls candidate businesses from the Google Maps API for that region and segment.',
-    tools: ['Goldie Assistant', 'Google Maps API'],
-    why: 'Slack as the front door — BD lives in Slack, so the request interface is a bot, not a form on some internal page they’d have to remember. Adoption came almost entirely from this choice.',
-  },
-  {
-    id: 2, title: 'Dedupe', summary: 'Filter against the CRM',
-    body: 'Every candidate gets checked against the existing book of business in Zoho. Anything already worked with, or already contacted, drops out here.',
-    tools: ['Zoho CRM'],
-    why: 'Dedupe before enrich — enrichment costs money per lead and approval costs attention per lead. Filtering against the CRM first keeps both bills down, and keeps the approval batch short enough that people actually read it. This stage also bought the most trust: BD stopped worrying the system would embarrass them by cold-messaging an existing partner.',
-  },
-  {
-    id: 3, title: 'Enrich & draft', summary: 'LLM fills gaps, drafts outreach',
-    body: 'An LLM fills the gaps — category, size guess, talking points — and drafts personalised outreach per lead.',
-    tools: ['Lead Gen V2 · per-market'],
-    why: 'Per-market sub-workflows, one central writer — each market has its own sub-workflow for different languages, segments and quirks, but they all write to one place with one schema. When something breaks, there’s exactly one sheet to look at.',
-  },
-  {
-    id: 4, title: 'Approve', summary: 'A human reads the batch',
-    body: 'A human looks at the batch before anything sends. BD approves in the sheet — nothing goes out without that.',
-    tools: ['Lead Gen Master · central sheet'],
-    why: 'Human approval stays — it would be easy to remove this step and call the system fully automated. We kept it. Outreach carries the brand, and a person who spends thirty seconds scanning a batch catches the weird cases a pipeline can’t.',
-  },
-  {
-    id: 5, title: 'Outreach & log', summary: 'Send, then log everything back',
-    body: 'Approved leads get email or WhatsApp sequences. Once a merchant responds, the workflow creates the Zoho Account, Contact and Deal, logs the activity, and pulls email replies back into the sheet. Deal stage moves Cold to Warm on reply.',
-    tools: ['Cold Outreach Email', 'Zoho CRM'],
-    why: null,
-  },
-];
+  /* ───── dates, relative to today ───── */
+  const now = new Date();
+  const fmt = (d, opts) => d.toLocaleDateString('en-GB', opts);
+  const today = fmt(now, { day: 'numeric', month: 'short', year: 'numeric' });
+  const longToday = fmt(now, { weekday: 'long', day: 'numeric', month: 'long' });
+  const monday = fmt(new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7)), { weekday: 'long', day: 'numeric', month: 'short' });
+  const week = Math.ceil(((now - new Date(now.getFullYear(), 0, 1)) / 86400000 + new Date(now.getFullYear(), 0, 1).getDay() + 1) / 7);
+  const month = now.getFullYear() + '/' + String(now.getMonth() + 1).padStart(2, '0');
+  const clock = () => new Date().toTimeString().slice(0, 5);
 
-const LEADGEN_RESULTS = [
-  { label: 'MARKETS', value: '6', sub: 'TH · SG · MY · HK · TW · PH' },
-  { label: 'BD SIDE', value: '3 steps', sub: 'request → approve → follow up warm ones' },
-  { label: 'CADENCE', value: 'On schedule', sub: 'not on spare afternoons' },
-];
+  /* ───── sample data ───── */
+  const IMG = (n) => './assets/img/dish-' + n + '.webp';
+  const PLACES = [
+    { id: 'bkk', cc: 'TH', name: 'Baan Ember Hotpot', slug: 'baan-ember-ari', area: 'Ari', city: 'Bangkok', cuisine: 'Thai hotpot', off: 30,
+      img: IMG('hotpot'), alt: 'Prawn tom yum bubbling in a clay pot over charcoal', lang: 'th', langName: 'Thai',
+      push: {
+        local: { title: 'ร้านใหม่ย่านอารีย์ หม้อไฟเดือดๆ', body: 'Baan Ember Hotpot เปิดจองแล้ว ซดน้ำซุปร้อนๆ ลดสูงสุด 30% ชวนเพื่อนมาล้อมหม้อกัน' },
+        en: { title: 'New in Ari: hotpot night', body: 'Baan Ember Hotpot is now on TableDay. Rich broth, up to 30% off. Book a table for your crew.' } } },
+    { id: 'tpe', cc: 'TW', name: 'Mori Tsuki Sushi', slug: 'mori-tsuki-daan', area: "Da'an", city: 'Taipei', cuisine: 'Japanese sushi', off: 20,
+      img: IMG('sushi'), alt: 'Nigiri sushi served on a dark counter', lang: 'zh-TW', langName: '中文',
+      push: {
+        local: { title: '大安新店｜板前壽司開放訂位', body: 'Mori Tsuki Sushi 上線囉！師傅現握當季鮮魚，最高享 8 折，揪朋友坐板前吃一頓。' },
+        en: { title: "New in Da'an: sushi counter", body: 'Mori Tsuki Sushi is now on TableDay. Seasonal nigiri, up to 20% off. Reserve your seat.' } } },
+    { id: 'hkg', cc: 'HK', name: 'Amber Spice House', slug: 'amber-spice-sheung-wan', area: 'Sheung Wan', city: 'Hong Kong', cuisine: 'Southern Thai curry', off: 15,
+      img: IMG('curry'), alt: 'Yellow crab curry with rice noodles on a banana leaf', lang: 'zh-HK', langName: '中文',
+      push: {
+        local: { title: '上環新店｜黃咖喱蟹等緊你', body: 'Amber Spice House 喺 TableDay 訂到枱啦！惹味黃咖喱蟹配米線，低至 85 折，今晚約定你。' },
+        en: { title: 'New in Sheung Wan: crab curry', body: 'Amber Spice House is open for bookings. Yellow crab curry and rice noodles, up to 15% off.' } } },
+    { id: 'sgp', cc: 'SG', name: 'Marigold Table', slug: 'marigold-tiong-bahru', area: 'Tiong Bahru', city: 'Singapore', cuisine: 'Brunch', off: 25,
+      img: IMG('brunch'), alt: 'Fried eggs, sourdough, papaya salad and iced tea', lang: null, langName: '',
+      push: { en: { title: 'New in Tiong Bahru: brunch', body: 'Marigold Table is now on TableDay. Eggs, sourdough and iced tea, up to 25% off. Book your weekend.' } } }
+  ];
+  const CAPTIONS = {
+    tagline: { th: 'หม้อเดือดแล้วที่อารีย์', en: 'The pot is on in Ari' },
+    fb: {
+      th: 'ร้านใหม่บน TableDay มาแล้ว 🍲\nBaan Ember Hotpot ย่านอารีย์ ต้มยำหม้อดินบนเตาถ่าน กุ้งตัวโตจัดเต็ม ลดสูงสุด 30%\n\nเย็นนี้อยากกินกับใคร แท็กเลย แล้วจองโต๊ะผ่าน TableDay',
+      en: 'New on TableDay 🍲\nBaan Ember Hotpot in Ari: tom yum in a clay pot over charcoal, big prawns, up to 30% off.\n\nTag who you would share the pot with, then book your table on TableDay.' },
+    ig: {
+      th: 'ซุปเดือด กุ้งพร้อม คนพร้อมไหม 🔥\nBaan Ember Hotpot · อารีย์\nลดสูงสุด 30% จองผ่าน TableDay\n\n#หม้อไฟ #อารีย์ #กินอะไรดี #TableDay',
+      en: 'Broth bubbling. Who is in? 🔥\nBaan Ember Hotpot · Ari\nUp to 30% off, book on TableDay\n\n#hotpot #Ari #bangkokeats #TableDay' }
+  };
+  const EMAIL_LINES = ['ซดน้ำซุปร้อนๆ ลดสูงสุด 30%', 'ชวนเพื่อนมาล้อมหม้อกัน'];
+  const COUNTRIES = [
+    { cc: 'TH', name: 'Thailand', lang: 'Thai', code: 'th' }, { cc: 'SG', name: 'Singapore', lang: 'English', code: 'en' },
+    { cc: 'TW', name: 'Taiwan', lang: 'Trad. Chinese', code: 'zh-TW' }, { cc: 'HK', name: 'Hong Kong', lang: 'Trad. Chinese', code: 'zh-HK' }
+  ];
+  const SEGMENTS = {
+    TH: ['th_lapsed_30d', 'th_hotpot_fans', 'th_all_users'], SG: ['sg_brunch_fans', 'sg_all_users'],
+    TW: ['tw_japanese_fans', 'tw_all_users'], HK: ['hk_dinner_bookers', 'hk_all_users']
+  };
+  const GEN_COPY = {
+    TH: { title: 'ฝนตกแบบนี้ ต้องหม้อไฟ', body: 'ร้านหม้อไฟใกล้ BTS ยังมีโต๊ะว่างเย็นนี้ แวะมาซดน้ำซุปร้อนๆ กัน จองเลย' },
+    TW: { title: '週末想吃壽司嗎？', body: '大安的板前壽司週末還有位子，看師傅現握、趁鮮入口。現在就訂位。' },
+    HK: { title: '收工食返碟咖喱？', body: '上環咖喱店今晚仲有枱，熱辣辣黃咖喱蟹配米線，即刻訂位啦。' },
+    SG: { title: 'Weekend brunch, sorted', body: 'Tables in Tiong Bahru are filling up. Grab yours for eggs, sourdough and iced tea.' }
+  };
+  const BKK_HOME = [
+    { id: 'curry', title: 'Curry for two', sub: 'Silom', img: IMG('curry'), alt: 'Yellow crab curry', ctr: '2.2%', reason: 'Holds the top slot, but clicks fell for three weeks.' },
+    { id: 'brunch', title: 'Sunday brunch', sub: 'Thonglor', img: IMG('brunch'), alt: 'Eggs and sourdough', ctr: '3.4%', reason: 'Strong on weekends, soft on weekdays.' },
+    { id: 'ember', title: 'Baan Ember Hotpot', sub: 'New in Ari', img: IMG('hotpot'), alt: 'Tom yum in a clay pot', ctr: '6.8%', reason: 'New this week and already the most clicked.' },
+    { id: 'omakase', title: 'Omakase nights', sub: 'Phrom Phong', img: IMG('sushi'), alt: 'Nigiri sushi', ctr: '5.1%', reason: 'Clicks rose two weeks in a row.' }
+  ];
+  const PROPOSED = ['ember', 'omakase', 'brunch', 'curry'];
 
-const LEADGEN_CHANGE = {
-  title: 'What I’d do differently',
-  bullets: [
-    'Replies land in a sheet before they land in the CRM — that made sense when the sheet was the source of truth, less so now. I’d have replies flow straight into the CRM and make the sheet just a view.',
-    'Dead-letter handling came too late. The first version silently skipped leads that failed enrichment — nobody noticed for weeks because the pipeline still produced plenty of output. Failures now go to their own channel.',
-  ],
-};
+  /* run order: each number is one step of the animation */
+  const LANES = [
+    { name: 'Push copy', nodes: [
+      { at: 2, icon: 'pen', title: 'Write copy', sub: 'AI, per city' }, { at: 3, icon: 'send', title: 'Schedule push', sub: 'CleverTap, 12:00' },
+      { at: 10, icon: 'mail', title: 'Build email', sub: 'Banner and layout', then: 'then Email (TH)' }, { at: 11, icon: 'send', title: 'Schedule email', sub: 'CleverTap' } ] },
+    { name: 'Images', nodes: [ { at: 4, icon: 'image', title: 'Fill template', sub: '3 slots' }, { at: 5, icon: 'upload', title: 'Upload image', sub: 'WordPress' } ] },
+    { name: 'Social captions', nodes: [ { at: 6, icon: 'pen', title: 'Write captions', sub: 'AI, Thailand' }, { at: 7, icon: 'grid', title: 'Save to sheet', sub: 'Social tab' } ] },
+    { name: 'Home banner', nodes: [ { at: 8, icon: 'image', title: 'Render banner', sub: 'Fixed template' }, { at: 9, icon: 'person', title: 'Set up in admin', sub: 'When row is ready', waits: true } ] }
+  ];
+  const STEPS_TOTAL = 12;
+  const STEP_MS = 420;
+  const READY_AT = { push: 3, image: 5, caption: 7, banner: 8, email: 11 };
 
-const CAMPAIGN_STAGES = [
-  {
-    id: 1, title: 'Naming', summary: 'Convention, not memory',
-    body: 'Campaign names are generated to convention automatically. Nobody types a name like TH_push_reactivation_2026-07_v2 by hand anymore — which also means the analytics dashboards stopped filling up with almost-matching name variants.',
-    tools: ['Pidgie Assistant'],
-    why: 'Convention as code — the naming convention used to live in a wiki page nobody read. Now it lives in the workflow, so it’s simply impossible to name a campaign wrong.',
-  },
-  {
-    id: 2, title: 'Copy', summary: 'LLM drafts, humans edit',
-    body: 'An LLM drafts the message per locale. Humans review and edit — the draft is a starting point, not the final word.',
-    tools: ['LLM API'],
-    why: 'AI drafts, humans approve — same rule as the lead-gen system. Marketing copy across seven locales is exactly the kind of surface where silent AI mistakes get expensive.',
-  },
-  {
-    id: 3, title: 'Payload', summary: 'Assemble & call CleverTap',
-    body: 'The workflow assembles the full campaign payload — segment reference, schedule, creative slots — and calls the CleverTap API to create the campaign, with every call logged.',
-    tools: ['CleverTap API'],
-    why: 'Logging on every API call — when a campaign looks wrong in CleverTap, the first question is always "what did we actually send?" The log answers it in seconds. This was retrofitted after a confusing week; it should have been there from day one.',
-  },
-  {
-    id: 4, title: 'Creative', summary: 'Template-based assets',
-    body: 'Banner-style assets come from templates through APITemplate.io, so a campaign that needs an image doesn’t need a designer for the routine cases.',
-    tools: ['Auto Content Generation', 'APITemplate.io'],
-    why: null,
-  },
-];
+  const SHEETS = {
+    gen: { name: 'Push Gen', run: 'Run Push Gen', you: 'You write the brief and set status to ready. Read the copy before you carry it over.' },
+    push: { name: 'Push Notification', run: 'Run Push Notification', you: 'You check the copy and set status to ready. Ready rows become real campaigns.' },
+    banner: { name: 'Home banner', run: 'Run banner set-up', you: 'You check the banner and set status to ready. Then it is created in the admin.' }
+  };
 
-const CAMPAIGN_RESULTS = [
-  { label: 'SETUP TIME', value: 'Hours → minutes', sub: 'per campaign, down from a manual chain of steps' },
-  { label: 'TIME RETURNED', value: '~84 hrs/mo', sub: '~12 hrs per market per month' },
-  { label: 'MARKETS', value: '7', sub: 'TH · MY · HK · PH · TW · SG · JP' },
-  { label: 'VOLUME', value: '2+ / day', sub: 'push campaigns per market through the pipeline' },
-];
-
-const CAMPAIGN_CHANGE = {
-  title: 'What I’d do differently',
-  bullets: [
-    'Start with fewer channels. The first version tried to cover push, EDM and in-app at once, and debugging three integrations at the same time slowed the whole rollout. Shipping push alone first would have put real value in front of the team a month earlier.',
-  ],
-};
-
-const ROADMAP_PHASES = [
-  { phase: 'PHASE 1', title: 'Hands', status: 'Done', body: 'Manual setup work automated: naming, payload assembly, scheduling. This is what the lead-gen and campaign pipelines above do today.' },
-  { phase: 'PHASE 2', title: 'Brain: create', status: 'In progress', body: 'AI generates the content itself: copy, banners, video, localization. The first pieces (LLM copy drafts, template-based creatives) are already live; more channels are in progress.' },
-  { phase: 'PHASE 3', title: 'Brain: analyze', status: 'Planned', body: 'AI reads performance data from Mixpanel and Metabase and tunes the setup. A human still makes the final call.' },
-];
-
-// ═══════════════════════ 6. APP ═══════════════════════
-const { createApp, ref, computed } = Vue;
-
-const ICONS = {
-  pipeline: '<svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="12" r="2.5"/><path d="M6 7.5v9"/><path d="M8.5 5.6c4 .8 7 2.7 7 6.4"/></svg>',
-  megaphone: '<svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>',
-  route: '<svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15 9-1.5 5.5L9 16l1.5-5.5Z"/></svg>',
-};
-
-const app = createApp({
-  setup() {
-    const nav = [
-      { id: 'leadgen',   label: 'Lead-Gen Agent',       sub: 'Scrape → dedupe → enrich → approve → outreach, across 6 markets', icon: ICONS.pipeline },
-      { id: 'campaigns', label: 'Campaign Auto-Setup',  sub: 'Naming → copy → payload → creative, hours down to minutes', icon: ICONS.megaphone },
-      { id: 'roadmap',   label: 'Where It’s Headed', sub: 'Hands → brain that creates → brain that analyzes', icon: ICONS.route },
-    ];
-    const view = ref('leadgen');
-    const currentNav = computed(() => nav.find(n => n.id === view.value));
-
-    const toasts = ref([]);
-    let toastSeq = 0;
-    const toast = (msg, kind = 'success') => {
-      const id = ++toastSeq;
-      toasts.value = [...toasts.value, { id, msg, kind }];
-      setTimeout(() => { toasts.value = toasts.value.filter(t => t.id !== id); }, 2600);
-    };
-
-    const statusChip = {
-      'Done':        'border-lime-400/40 bg-lime-400/10 text-lime-400',
-      'In progress': 'border-amber-400/40 bg-amber-400/10 text-amber-300',
-      'Planned':     'border-slate-400/40 bg-slate-400/10 text-slate-400',
-    };
-
+  function initialState() {
     return {
-      nav, view, currentNav, toasts, toast, statusChip,
-      leadgenStages: LEADGEN_STAGES, leadgenResults: LEADGEN_RESULTS, leadgenChange: LEADGEN_CHANGE,
-      campaignStages: CAMPAIGN_STAGES, campaignResults: CAMPAIGN_RESULTS, campaignChange: CAMPAIGN_CHANGE,
-      roadmapPhases: ROADMAP_PHASES,
+      tab: 'new', sel: 'bkk', pushLang: 'local', capNet: 'fb', capLang: 'th',
+      run: { step: STEPS_TOTAL, running: false, at: '09:12' },
+      sheet: 'gen',
+      gen: [
+        { id: 'g1', by: 'Mali', cc: 'TH', context: 'Rainy week, hotpot places near the BTS', segment: 'th_hotpot_fans', ...GEN_COPY.TH, status: 'generated', copied: false },
+        { id: 'g2', by: 'Ken', cc: 'TW', context: "Weekend sushi counters in Da'an", segment: 'tw_japanese_fans', title: '', body: '', status: '', copied: false },
+        { id: 'g3', by: 'Mali', cc: 'HK', context: 'After-work curry in Sheung Wan', segment: 'hk_dinner_bookers', title: '', body: '', status: '', copied: false }
+      ],
+      push: [
+        { id: 'p1', by: 'Ken', name: 'SG Brunch W' + week, cc: 'SG', segment: 'sg_brunch_fans', ...GEN_COPY.SG, time: '11:00', status: 'success', failed: false },
+        { id: 'p2', by: 'Mali', name: 'TH Payday Dinner W' + week, cc: 'TH', segment: 'th_lapsed_30', title: 'เงินเดือนออก ออกไปกินกัน', body: 'มื้อเย็นดีๆ รออยู่ เลือกร้านใกล้บ้านแล้วจองโต๊ะบน TableDay ได้เลย', time: '17:30', status: 'ready', failed: false }
+      ],
+      banners: PLACES.map((p) => ({ id: p.id, title: p.name, city: p.city, img: p.img, alt: p.alt, by: 'Relay (from feed)', status: p.id === 'bkk' ? 'success' : '' })),
+      home: BKK_HOME.map((b) => b.id),
+      reorder: 'pending', decidedAt: '',
+      slack: [{ id: 1, to: 'Ken', at: '09:05', bad: false, text: 'Your campaigns are all set and ready. SG Brunch W' + week + ' is scheduled.' }],
+      dialog: null, toast: ''
     };
-  },
-});
+  }
 
-// Reusable click-through stepper: stage grid + detail panel + results strip + "what I'd change."
-// Used for both the lead-gen (5 stages) and campaign (4 stages) pipelines.
-app.component('stage-pipeline', {
-  props: {
-    title:      { type: String, required: true },
-    subtitle:   { type: String, required: true },
-    stages:     { type: Array, required: true },
-    results:    { type: Array, required: true },
-    changeNote: { type: Object, default: null },
-  },
-  emits: ['toast'],
-  data() {
-    return { activeIndex: 0, playing: false };
-  },
-  computed: {
-    activeStage() { return this.stages[this.activeIndex]; },
-    progressPct() {
-      return this.stages.length > 1 ? (this.activeIndex / (this.stages.length - 1)) * 100 : 100;
-    },
-    gridClass() {
-      const map = {
-        4: 'grid grid-cols-2 gap-2 sm:grid-cols-4',
-        5: 'grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5',
+  const s = reactive(initialState());
+  let timers = [];
+  let opener = null;
+  let toastTimer = 0;
+  let nextId = 2;
+  const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const delay = () => (reduced() ? 0 : 900);
+
+  function toast(text) {
+    s.toast = text;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { s.toast = ''; }, 3500);
+  }
+  function dm(to, text, bad) { s.slack.unshift({ id: nextId++, to, at: clock(), text, bad: !!bad }); }
+
+  /* ───── workflow run ───── */
+  function finishRun() {
+    s.run.step = STEPS_TOTAL;
+    s.run.running = false;
+    s.run.at = clock();
+    Demo.done('run');
+  }
+  let runTimer = 0;
+  function tick() {
+    s.run.step += 1;
+    if (s.run.step >= STEPS_TOTAL) finishRun();
+    else runTimer = setTimeout(tick, STEP_MS);
+  }
+  function run() {
+    clearTimeout(runTimer);
+    s.run.step = 0;
+    s.run.running = true;
+    if (reduced()) finishRun();
+    else runTimer = setTimeout(tick, STEP_MS);
+  }
+  function skip() { clearTimeout(runTimer); finishRun(); }
+  function nodeState(at, waits) {
+    if (s.run.step < at) return 'idle';
+    if (s.run.step === at && s.run.running) return 'running';
+    if (waits) return s.banners.every((b) => b.status === 'success') ? 'done' : 'wait';
+    return 'done';
+  }
+
+  /* ───── new restaurants ───── */
+  function choose(id) {
+    if (id !== s.sel) Demo.done('switch');
+    s.sel = id;
+    s.pushLang = 'local';
+  }
+  function setCaption(net, lang) {
+    s.capNet = net;
+    s.capLang = lang;
+    if (net === 'ig' && lang === 'th') Demo.done('caption');
+  }
+  const campaignName = (p) => p.cc + ' Weekly Highlight W' + week;
+  const imageAddress = (p) => 'tableday.example/uploads/' + month + '/' + p.slug + '.jpg';
+  const bannerRow = (p) => s.banners.find((b) => b.id === p.id);
+  const isLive = (p) => bannerRow(p).status === 'success';
+
+  function homeFor(p) {
+    if (p.id === 'bkk') return s.home.map((id) => BKK_HOME.find((b) => b.id === id));
+    const own = { id: p.id, title: p.name, sub: 'New in ' + p.area, img: p.img, alt: p.alt, pending: !isLive(p) };
+    const others = BKK_HOME.filter((b) => b.img !== p.img).slice(0, 3);
+    const names = ['Weekend picks', 'Near you tonight', 'Tables for groups'];
+    return [own, ...others.map((b, i) => ({ id: b.id, title: names[i], sub: p.city, img: b.img, alt: b.alt }))];
+  }
+  function adminRows() {
+    const bkk = homeFor(PLACES[0]).map((b, i) => ({ id: b.id, pos: i + 1, title: b.title, city: 'Bangkok', live: true }));
+    const rest = PLACES.slice(1).map((p) => ({ id: p.id, pos: isLive(p) ? 1 : '', title: p.name, city: p.city, live: isLive(p) }));
+    return [...bkk, ...rest];
+  }
+
+  /* ───── sheet ───── */
+  const country = (cc) => COUNTRIES.find((c) => c.cc === cc);
+  const isBad = (row) => !SEGMENTS[row.cc].includes(row.segment);
+  const segmentOptions = (row) => (isBad(row) ? [row.segment, ...SEGMENTS[row.cc]] : SEGMENTS[row.cc]);
+  const statusKind = (st) => (st.startsWith('error') ? 'error' : st);
+  const rowNo = (list, row) => list.indexOf(row) + 2;
+
+  function takeReady(list, busyWord) {
+    const rows = list.filter((r) => r.status === 'ready');
+    if (!rows.length) toast('Set a row\'s status to ready first.');
+    rows.forEach((r) => { r.status = busyWord; });
+    return rows;
+  }
+  function byRequester(rows) {
+    return rows.reduce((map, r) => ({ ...map, [r.by]: [...(map[r.by] || []), r] }), {});
+  }
+  function runGen() {
+    const rows = takeReady(s.gen, 'writing');
+    if (!rows.length) return;
+    later(() => {
+      rows.forEach((r) => Object.assign(r, GEN_COPY[r.cc], { status: 'generated', copied: false }));
+      Object.entries(byRequester(rows)).forEach(([who, list]) => dm(who, 'Your push copy is ready. Check row ' + list.map((r) => rowNo(s.gen, r)).join(', ') + ' in Push Gen.'));
+      toast('Title and body written. Status is generated.');
+      Demo.done('gen');
+    }, delay());
+  }
+  function copyToPush(row) {
+    row.copied = true;
+    s.push.push({ id: 'p' + (s.push.length + 1), by: row.by, name: row.cc + ' ' + row.context.split(' ').slice(0, 3).join(' ') + ' W' + week,
+      cc: row.cc, segment: row.segment, title: row.title, body: row.body, time: '18:00', status: '', failed: false });
+    toast('Copied to row ' + (s.push.length + 1) + ' of Push Notification.');
+  }
+  function createCampaign(row) {
+    if (isBad(row)) {
+      row.status = 'error: segment "' + row.segment + '" not found';
+      row.failed = true;
+      dm(row.by, 'One push campaign was not created. Check row ' + rowNo(s.push, row) + ' of Push Notification: segment "' + row.segment + '" not found in CleverTap.', true);
+      return;
+    }
+    row.status = 'success';
+    dm(row.by, 'Campaign created from row ' + rowNo(s.push, row) + ': ' + row.name + '.');
+    if (row.failed) Demo.done('fix');
+  }
+  function runPush() {
+    const rows = takeReady(s.push, 'creating');
+    if (rows.length) later(() => { rows.forEach(createCampaign); toast('Run finished. Check the status column.'); }, delay());
+  }
+  function createBanners(rows) {
+    later(() => {
+      rows.forEach((r) => { r.status = 'success'; dm('Mali', 'Banner created in the admin: ' + r.title + ', ' + r.city + '.'); });
+      toast('Banner set up in the company admin.');
+    }, delay());
+  }
+  function runBanners() {
+    const rows = takeReady(s.banners, 'creating');
+    if (rows.length) createBanners(rows);
+  }
+  function publishBanner(p) {
+    const row = bannerRow(p);
+    row.status = 'creating';
+    createBanners([row]);
+  }
+  function runSheet() { ({ gen: runGen, push: runPush, banner: runBanners })[s.sheet](); }
+
+  /* ───── dialog ───── */
+  function openDialog(heading, fields, event) {
+    opener = event.currentTarget;
+    s.dialog = { heading, fields };
+    nextTick(focusClose);
+  }
+  function focusClose() { document.getElementById('dlg-close').focus(); }
+  function closeDialog() {
+    s.dialog = null;
+    nextTick(() => opener && opener.focus());
+  }
+  function openCampaign(row, event) {
+    openDialog('CleverTap campaign', [['Name', row.name], ['Country', country(row.cc).name], ['Segment', row.segment],
+      ['Title', row.title], ['Body', row.body], ['Send', today + ', ' + row.time], ['Status', 'Scheduled']], event);
+  }
+  function openPlaceCampaign(event) {
+    const p = PLACES[0];
+    openDialog('CleverTap campaign', [['Name', campaignName(p)], ['City', p.city], ['Title', p.push.local.title],
+      ['Body', p.push.local.body], ['Send', today + ', 12:00'], ['Created by', 'The workflow']], event);
+  }
+  function openBanner(row, event) {
+    openDialog('Company admin: banner', [['Title', row.title], ['Region', row.city], ['Platform', 'App'],
+      ['Start date', today], ['Visibility', 'Display']], event);
+  }
+
+  /* ───── re-order ───── */
+  function ranking() {
+    return PROPOSED.map((id, i) => ({ ...BKK_HOME.find((b) => b.id === id), to: i + 1, from: BKK_HOME.findIndex((b) => b.id === id) + 1 }));
+  }
+  function decide(result) {
+    s.reorder = result;
+    s.decidedAt = clock();
+    if (result === 'approved') { s.home = [...PROPOSED]; Demo.done('approve'); }
+  }
+
+  /* ───── icons ───── */
+  const PATHS = {
+    play: 'M7 5l12 7-12 7z', skip: 'M5 5l9 7-9 7zM18 5v14', check: 'M4 12l5 5L20 6', clock: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2',
+    hook: 'M13 3L5 13h6l-1 8 8-10h-6z', split: 'M3 12h6M9 12c4 0 3-7 8-7h4M9 12c4 0 3 7 8 7h4', pen: 'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3',
+    send: 'M21 3L3 11l7 2 2 7z', mail: 'M3 6h18v12H3zM3 7l9 7 9-7', image: 'M3 5h18v14H3zM3 16l5-5 5 5 3-3 5 5M15 9h.01',
+    upload: 'M12 16V4M7 9l5-5 5 5M4 20h16', grid: 'M4 4h16v16H4zM4 10h16M4 15h16M10 4v16',
+    person: 'M12 4a4 4 0 100 8 4 4 0 000-8zM4 21c1-5 15-5 16 0', pin: 'M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11zM12 8a2 2 0 100 4 2 2 0 000-4z'
+  };
+  const Icon = (props) => h('svg', { class: 'i', viewBox: '0 0 24 24', 'aria-hidden': 'true' }, [h('path', { d: PATHS[props.n] })]);
+  Icon.props = ['n'];
+
+  const app = createApp({
+    template: '#tpl',
+    setup() {
+      const place = computed(() => PLACES.find((p) => p.id === s.sel));
+      const pushCopy = computed(() => {
+        const p = place.value;
+        const local = p.lang && s.pushLang === 'local';
+        return { ...p.push[local ? 'local' : 'en'], lang: local ? p.lang : 'en' };
+      });
+      const sheetWaiting = computed(() => s.gen.filter((r) => r.status === 'generated' && !r.copied).length
+        + s.push.filter((r) => statusKind(r.status) === 'error' || r.status === 'ready').length
+        + s.banners.filter((r) => r.status === '').length);
+      const tabs = computed(() => [
+        { id: 'new', name: 'New restaurants' },
+        { id: 'sheet', name: 'Campaign sheet', count: sheetWaiting.value },
+        { id: 'reorder', name: 'Weekly re-order', count: s.reorder === 'pending' ? 1 : 0 }
+      ]);
+      const runText = computed(() => {
+        if (s.run.running) return 'Running. Each step lights up as it finishes.';
+        return 'Last run ' + s.run.at + ': ' + PLACES.length + ' restaurants in ' + PLACES.length + ' cities. Results below.';
+      });
+      return {
+        s, today, longToday, monday, places: PLACES, lanes: LANES, countries: COUNTRIES, captions: CAPTIONS, emailLines: EMAIL_LINES, sheets: SHEETS,
+        place, pushCopy, tabs, runText,
+        sheetInfo: computed(() => SHEETS[s.sheet]),
+        liveCount: computed(() => adminRows().filter((r) => r.live).length),
+        adminRows: computed(adminRows),
+        ranking: computed(ranking),
+        ready: (kind) => !s.run.running || s.run.step > READY_AT[kind],
+        state: nodeState,
+        langOf: (cc) => country(cc).lang,
+        copyLang: (cc) => country(cc).code,
+        blankRows: (list) => Math.max(0, 14 - list.length * 3),
+        run, skip, choose, setCaption, campaignName, imageAddress, bannerRow, isLive, homeFor,
+        segmentOptions, isBad, statusKind, runSheet, copyToPush, publishBanner,
+        openCampaign, openPlaceCampaign, openBanner, closeDialog, focusClose, decide
       };
-      return map[this.stages.length] || 'grid grid-cols-2 gap-2 sm:grid-cols-3';
-    },
-    resultsGridClass() {
-      const map = {
-        3: 'grid grid-cols-1 gap-3 sm:grid-cols-3',
-        4: 'grid grid-cols-2 gap-3 sm:grid-cols-4',
-      };
-      return map[this.results.length] || 'grid grid-cols-2 gap-3 sm:grid-cols-3';
-    },
-  },
-  methods: {
-    selectStage(i) {
-      if (i < 0 || i >= this.stages.length) return;
-      this.activeIndex = i;
-    },
-    stageClass(i) {
-      if (i === this.activeIndex) return 'border-accent bg-accent/10 text-violet-300 shadow-[0_0_0_1px_rgba(139,92,246,0.4)]';
-      if (i < this.activeIndex) return 'border-edge bg-ink/40 text-slate-300 hover:border-accent/40';
-      return 'border-edge bg-panel text-slate-400 hover:border-accent/30 hover:text-slate-300';
-    },
-    badgeClass(i) {
-      if (i === this.activeIndex) return 'bg-accent-hover text-white';
-      if (i < this.activeIndex) return 'bg-lime-400/20 text-lime-400';
-      return 'bg-edge text-slate-400';
-    },
-    playThrough() {
-      if (this.playing) return;
-      this.playing = true;
-      this.activeIndex = 0;
-      let i = 0;
-      const timer = setInterval(() => {
-        i++;
-        if (i >= this.stages.length) {
-          clearInterval(timer);
-          this.playing = false;
-          this.$emit('toast', 'Walked the full pipeline, stage by stage');
-          return;
-        }
-        this.activeIndex = i;
-      }, 1100);
-    },
-  },
-  template: `
-    <div>
-      <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 class="text-[14px] font-bold leading-snug text-slate-100">{{ title }}</h2>
-          <p class="mt-0.5 text-[12px] text-slate-400">{{ subtitle }}</p>
-        </div>
-        <button @click="playThrough" :disabled="playing"
-          class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-edge bg-panel px-3.5 py-2 text-[12.5px] font-semibold text-slate-300 transition-colors hover:border-accent/60 hover:text-violet-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50">
-          {{ playing ? '⏳ Playing…' : '▶ Play through' }}
-        </button>
-      </div>
+    }
+  });
+  app.component('ic', Icon);
+  app.mount('#root');
 
-      <div class="mb-4 h-1.5 w-full overflow-hidden rounded-full bg-edge/60">
-        <div class="h-full rounded-full bg-accent transition-all duration-300" :style="{ width: progressPct + '%' }"></div>
-      </div>
-
-      <div :class="gridClass">
-        <button v-for="(s, i) in stages" :key="s.id" @click="selectStage(i)"
-          :aria-current="i === activeIndex ? 'step' : null"
-          class="rounded-xl border p-3 text-left transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          :class="stageClass(i)">
-          <div class="flex items-center gap-2">
-            <span class="grid h-5 w-5 shrink-0 place-items-center rounded-full font-mono text-[10px] font-bold" :class="badgeClass(i)">{{ i < activeIndex ? '✓' : i + 1 }}</span>
-            <span class="truncate text-[12.5px] font-bold">{{ s.title }}</span>
-          </div>
-          <p class="mt-1 text-[11px] leading-snug opacity-80">{{ s.summary }}</p>
-        </button>
-      </div>
-
-      <div :key="activeStage.id" class="view-enter-active mt-4 rounded-xl border border-edge bg-panel p-4 shadow-card md:p-5">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="rounded border border-accent/40 bg-accent/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-violet-300">STAGE {{ activeIndex + 1 }} / {{ stages.length }}</span>
-          <h3 class="text-[14px] font-bold text-slate-100">{{ activeStage.title }}</h3>
-        </div>
-        <p class="mt-2 text-[13px] leading-relaxed text-slate-300">{{ activeStage.body }}</p>
-        <div v-if="activeStage.tools.length" class="mt-3 flex flex-wrap gap-1.5">
-          <span v-for="t in activeStage.tools" :key="t" class="rounded border border-edge bg-ink px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-slate-400">{{ t }}</span>
-        </div>
-        <button v-if="activeStage.why" @click="$emit('toast', 'Design decision noted: ' + activeStage.title)"
-          class="mt-3 w-full rounded-lg border border-accent/30 bg-accent/5 p-3 text-left transition-colors hover:border-accent/60 hover:bg-accent/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-          <div class="font-mono text-[10px] font-semibold tracking-[0.14em] text-violet-300">WHY THIS MATTERED</div>
-          <p class="mt-1 text-[12px] leading-relaxed text-slate-300">{{ activeStage.why }}</p>
-        </button>
-        <div class="mt-4 flex items-center justify-between border-t border-edge/60 pt-3">
-          <button @click="selectStage(activeIndex - 1)" :disabled="activeIndex === 0"
-            class="inline-flex min-h-11 items-center justify-center rounded-lg px-3 py-1.5 text-[12px] font-semibold text-slate-400 transition-colors hover:bg-ink hover:text-slate-200 disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">← Back</button>
-          <button @click="selectStage(activeIndex + 1)" :disabled="activeIndex === stages.length - 1"
-            class="inline-flex min-h-11 items-center justify-center rounded-lg bg-accent-hover px-3.5 py-1.5 text-[12px] font-semibold text-white transition-colors hover:bg-[#6D28D9] disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Next stage →</button>
-        </div>
-      </div>
-
-      <div class="mt-5" :class="resultsGridClass">
-        <div v-for="r in results" :key="r.label" class="rounded-xl border border-edge bg-panel p-3.5 shadow-card">
-          <div class="font-mono text-[10px] font-semibold tracking-[0.14em] text-slate-400">{{ r.label }}</div>
-          <div class="mt-1 font-mono text-[15px] font-bold text-slate-100 md:text-lg">{{ r.value }}</div>
-          <div class="mt-0.5 text-[11px] text-slate-400">{{ r.sub }}</div>
-        </div>
-      </div>
-
-      <div v-if="changeNote" class="mt-4 rounded-xl border border-dashed border-edge p-4">
-        <div class="font-mono text-[10px] font-semibold tracking-[0.14em] text-slate-400">{{ changeNote.title.toUpperCase() }}</div>
-        <ul class="mt-2 space-y-1.5">
-          <li v-for="(b, i) in changeNote.bullets" :key="i" class="flex gap-2 text-[12px] leading-relaxed text-slate-400">
-            <span class="shrink-0 text-slate-600">—</span><span>{{ b }}</span>
-          </li>
-        </ul>
-      </div>
-    </div>`,
-});
-
-app.mount('#app');
+  /* ───── guided path ───── */
+  const byId = (id) => document.getElementById(id);
+  function genTarget() {
+    if (s.gen.some((r) => r.status === 'ready')) return byId('run-gen');
+    const blank = s.gen.find((r) => r.status === '') || s.gen[0];
+    return byId('gen-status-' + blank.id);
+  }
+  function fixTarget() {
+    const failed = s.push.find((r) => statusKind(r.status) === 'error');
+    if (!failed) return byId('run-push');
+    return byId(isBad(failed) ? 'seg-' + failed.id : 'push-status-' + failed.id);
+  }
+  const openSheet = (tab) => () => { s.tab = 'sheet'; s.sheet = tab; };
+  const openNew = () => { s.tab = 'new'; };
+  function reset() {
+    timers.forEach(clearTimeout);
+    timers = [];
+    clearTimeout(runTimer);
+    clearTimeout(toastTimer);
+    Object.assign(s, initialState());
+  }
+  Demo.init({
+    onReset: reset,
+    steps: [
+      { id: 'run', text: 'Run the new restaurant workflow', target: '#run-btn', show: openNew },
+      { id: 'switch', text: 'Pick another restaurant, watch the image', target: '.feed button[aria-pressed="false"]', show: openNew },
+      { id: 'caption', text: 'Read the Thai Instagram caption', target: () => byId(s.capLang === 'th' ? 'cap-ig' : 'cap-th'), show: openNew },
+      { id: 'gen', text: 'Set row 3 to ready, then run Push Gen', target: genTarget, show: openSheet('gen') },
+      { id: 'fix', text: 'Run the Push tab, fix the error, run again', target: fixTarget, show: openSheet('push') },
+      { id: 'approve', text: 'Approve the new banner order in Slack', target: () => byId(s.reorder === 'declined' ? 'ask-again' : 'approve-btn'), show: () => { s.tab = 'reorder'; } }
+    ]
+  });
+})();
 </script>
 </body>
 </html>

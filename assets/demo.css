@@ -1,0 +1,40 @@
+/* Shared bar on top of every demo. Classes start with "dm-" so they never touch the product UI. */
+:root { --dm-bar-h: 48px; }
+.dm-bar {
+  position: sticky; top: 0; z-index: 900; height: var(--dm-bar-h); box-sizing: border-box;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px;
+  padding: 0 14px; background: #f4faf1; color: #0b2818; border-bottom: 1px solid #c9dfc6;
+  font: 500 13.5px/1.35 Onest, 'Noto Sans Thai', system-ui, sans-serif; letter-spacing: 0;
+}
+.dm-bar *, .dm-bar *::before { box-sizing: border-box; }
+.dm-home { color: #0c6a3b; text-decoration: none; font-weight: 600; white-space: nowrap; padding: 8px 4px; }
+.dm-home:hover { text-decoration: underline; text-underline-offset: 3px; }
+.dm-guide { display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 0; }
+.dm-count { flex: none; font-variant-numeric: tabular-nums; color: #3f5a49; }
+.dm-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.dm-btn {
+  flex: none; min-height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #0c6a3b;
+  background: #0c6a3b; color: #fff; font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.dm-btn:hover { background: #09552f; }
+.dm-btn.dm-quiet { background: transparent; color: #0b2818; border-color: #a9c7aa; }
+.dm-btn.dm-quiet:hover { background: #e3f1df; }
+.dm-side { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.dm-note { color: #3f5a49; }
+.dm-bar :focus-visible, .dm-home:focus-visible { outline: 3px solid #0c6a3b; outline-offset: 2px; border-radius: 8px; }
+.dm-ring {
+  position: fixed; z-index: 899; pointer-events: none; border-radius: 12px;
+  border: 3px solid #0c6a3b; box-shadow: 0 0 0 4px #ffe36e; animation: dm-pulse 1.1s ease-in-out 3;
+}
+@keyframes dm-pulse { 50% { transform: scale(1.03); } }
+.dm-hide-bar { --dm-bar-h: 0px; }
+.dm-hide-bar .dm-bar { display: none; }
+@media (max-width: 760px) {
+  :root { --dm-bar-h: 92px; }
+  .dm-bar { grid-template-columns: 1fr auto; grid-template-rows: 40px 50px; gap: 0 10px; padding: 0 12px; }
+  .dm-guide { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; border-top: 1px solid #d7e8d3; }
+  .dm-text { white-space: normal; font-size: 13px; line-height: 1.25; flex: 1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .dm-btn { min-height: 36px; }
+  .dm-side .dm-btn { min-height: 32px; }
+}
+@media (prefers-reduced-motion: reduce) { .dm-ring { animation: none; } }
