@@ -1,6 +1,6 @@
 # Working demos by Jab Tawanrat
 
-Seven business tools you can try in the browser. Each demo is one HTML file with no build step.
+Nine demos you can try in the browser: eight work tools and one personal app. Each demo is one HTML file with no build step.
 
 **Live:** https://chokchait.github.io/portfolio-demos/
 
@@ -9,10 +9,12 @@ Seven business tools you can try in the browser. Each demo is one HTML file with
 | B2B sales platform | [funcrm.html](funcrm.html) | Take a lead to a signed contract, as a rep and as a manager |
 | Marketing automation | [automation.html](automation.html) | Fill in a campaign and watch each output get made |
 | In-app reward games | [gamification.html](gamification.html) | Play a game and see the data it sends back |
+| Pop-up mini games | [popup-games.html](popup-games.html) | Play a short game and see the event it sends |
 | Project tracker | [beavie.html](beavie.html) | Move tasks and check what is late |
 | Rolls POS | [pos.html](pos.html) | Take an order on two screens |
 | RentBill | [rentbill.html](rentbill.html) | Make the monthly bills from meter readings |
 | StayPitch | [bloom.html](bloom.html) | Track proposals and print a quotation |
+| Squirlie | [squirlie.html](squirlie.html) | Split a purchase into instalments and pay a card bill |
 
 All people, businesses and figures are samples. Nothing you type is saved or sent.
 

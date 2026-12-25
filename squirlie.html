@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Squirlie · Interactive demo</title>
+<meta name="description" content="Clickable demo of Squirlie, a personal money tracker for Thailand: daily spending, credit card bills, instalments, budgets and a 30-day plan. Sample data.">
+<link rel="icon" type="image/webp" href="./assets/img/squirlie-mascot.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./assets/demo.css">
+<style>
+/* Colours, sizes and shadows are the ones the real app uses. */
+:root{
+  --canvas:#E9DDC9; --bg:#FBF6EC; --bg-2:#F3E7D3; --surface:#fff; --edge:rgba(107,58,42,.11); --border:#EADFC9; --border-strong:#A87F49;
+  --primary:#6B3A2A; --primary-soft:#F1E1D2; --primary-fg:#5A2E20; --ring:rgba(107,58,42,.25);
+  --ink:#2F2A26; --text:#4A3F38; --muted:#6A5F55;
+  --green:#4F6B39; --green-soft:#EAF0E2; --green-fg:#33481F; --amber:#B8791E; --amber-soft:#F7EAD3; --amber-fg:#7A4E0E;
+  --red:#C0453B; --red-soft:#FBEAE7; --red-fg:#8B2E26; --teal:#2D6E6A; --teal-fg:#1C4A47;
+  --shadow-sm:0 1px 1px rgba(47,42,38,.04),0 8px 22px rgba(79,54,36,.075); --shadow:0 2px 4px rgba(47,42,38,.05),0 16px 36px rgba(79,54,36,.12);
+  --nav-h:72px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg);scroll-padding-bottom:calc(var(--nav-h) + 40px)}
+body{color:var(--text);font:400 15px/1.55 'Noto Sans Thai',system-ui,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;touch-action:manipulation;text-align:inherit}
+ul,ol{list-style:none}
+h1,h2,h3,b,strong{color:var(--ink);font-weight:700}
+:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+.num,output{font-variant-numeric:tabular-nums}
+.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* one phone on small screens, home and the open screen side by side on wide ones */
+.phone{position:relative;background:radial-gradient(circle at 102% 4%,var(--primary-soft),transparent 18rem),var(--bg)}
+.home-pane{display:none}
+.view{display:flex;flex-direction:column;gap:16px;max-width:32rem;margin-inline:auto;padding:22px 20px calc(var(--nav-h) + 40px + env(safe-area-inset-bottom))}
+.work-pane{min-height:calc(100dvh - var(--dm-bar-h))}
+.nav{position:fixed;inset:auto 0 0;z-index:20;display:flex;height:calc(var(--nav-h) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--surface);border-top:1px solid var(--border);box-shadow:0 -10px 30px rgba(79,54,36,.08)}
+.nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:500;color:var(--muted)}
+.nav button span{display:grid;place-items:center;height:28px;min-width:44px;border-radius:99px}
+.nav [aria-current]{color:var(--primary)}
+.nav [aria-current] span{background:var(--primary-soft)}
+.nav .plus{position:relative;flex:1}
+.nav .plus span{position:absolute;top:-24px;width:56px;height:56px;background:var(--primary);color:#fff;box-shadow:var(--shadow);transition:transform .15s}
+.nav .plus:active span{transform:scale(.95)}
+.nav .plus .ic{width:28px;height:28px}
+.nav .plus[aria-current] span{outline:4px solid var(--primary-soft)}
+@media (min-width:1000px){
+  html{background:var(--canvas)}
+  .work-pane .sticker{display:none}
+  .stage{display:flex;justify-content:center;gap:28px;height:calc(100dvh - var(--dm-bar-h));padding:26px}
+  .phone{display:flex;flex-direction:column;width:440px;min-height:0;border:1px solid var(--border);border-radius:28px;box-shadow:var(--shadow);overflow:hidden}
+  .scroll{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+  .view{padding-bottom:30px}
+  .work-pane .view{padding-bottom:44px}
+  .nav{position:relative;inset:auto;flex:none}
+  .nav .only-phone{display:none}
+}
+
+/* shared parts */
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.bar h1{font-size:20px;line-height:1.35}
+.hello{font-size:14px;color:var(--muted)}
+.lang{display:flex;padding:3px;border-radius:99px;background:var(--bg-2)}
+.lang button{min-height:38px;padding:0 13px;border-radius:99px;font-size:13px;font-weight:600;color:var(--muted)}
+.lang [aria-pressed=true]{background:var(--surface);color:var(--primary);box-shadow:var(--shadow-sm)}
+.card{background:var(--surface);border:1px solid var(--edge);border-radius:20px;box-shadow:var(--shadow-sm)}
+.pad{padding:16px}
+.round{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:99px;color:var(--muted)}
+.round:hover{background:var(--bg-2)}
+.link{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;margin-right:-8px;font-size:13px;font-weight:600;color:var(--primary)}
+.link:hover{text-decoration:underline;text-underline-offset:4px}
+.sec{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sec h2{font-size:14.5px;font-weight:600}
+.small{font-size:12.5px;color:var(--muted)}
+.dot{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:99px;color:#fff}
+.dot .ic{width:18px;height:18px}
+.dot.s{width:32px;height:32px}
+.dot.s .ic{width:16px;height:16px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;padding:0 20px;border-radius:99px;background:var(--primary);color:#fff;font-size:16px;font-weight:600;transition:transform .15s}
+.btn:active,.tile:active{transform:scale(.985)}
+.btn:hover{background:#5A2E20}
+.btn.soft{background:var(--bg-2);color:var(--primary-fg)}
+.btn.soft:hover{background:var(--border)}
+.btn.fit{width:auto;min-height:44px;font-size:14px}
+.btn[aria-disabled=true]{background:var(--bg-2);color:var(--muted);cursor:not-allowed}
+.why{margin-top:7px;text-align:center;font-size:13px;color:var(--muted);min-height:20px}
+.tag{display:inline-flex;align-items:center;white-space:nowrap;min-height:23px;padding:2px 9px;border-radius:99px;background:var(--bg-2);color:var(--muted);font-size:12px;font-weight:500}
+.tag.red{background:var(--red-soft);color:var(--red-fg)}.tag.amber{background:var(--amber-soft);color:var(--amber-fg)}.tag.green{background:var(--green-soft);color:var(--green-fg)}
+.meter{height:8px;border-radius:9px;background:var(--bg-2);overflow:hidden}
+.meter i{display:block;height:100%;border-radius:9px;background:var(--primary);transform-origin:left;transition:transform .4s cubic-bezier(.16,1,.3,1)}
+.meter .warn{background:var(--amber)}.meter .over{background:var(--red)}
+.t-over{color:var(--red-fg)!important}.t-warn{color:var(--amber-fg)!important}.t-in{color:var(--green)!important}.t-save{color:var(--teal)!important}
+
+/* home */
+.hero{position:relative;margin-top:6px;padding:20px;border:1px solid var(--edge);border-radius:24px;box-shadow:var(--shadow);background:linear-gradient(122deg,rgba(251,246,236,.95) 4%,rgba(246,236,219,.87) 54%,rgba(241,225,210,.76)),url(./assets/img/squirlie-grass.webp) center/cover}
+.sticker{position:absolute;right:4px;top:-30px;width:76px;height:76px;transform:rotate(7deg);pointer-events:none}
+.hero .big{font-size:36px;font-weight:700;line-height:1.25;letter-spacing:-.035em;color:var(--green)}
+.hero .big.neg{color:var(--ink)}
+.trend{display:flex;align-items:center;gap:5px;font-size:12.5px;color:var(--text)}
+.trend .ic{width:15px;height:15px}
+.hero dl{display:grid;grid-template-columns:1fr 1fr;gap:12px 10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+.hero dl>div:nth-child(2){text-align:right}
+.hero dl>.wide{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding-top:12px;border-top:1px solid var(--border)}
+dt{font-size:12.5px;color:var(--text)}dd{font-size:18px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.wallet{display:block;width:100%;padding:12px 16px}
+.wallet:hover{box-shadow:var(--shadow)}
+.wallet .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.wallet .row+.row{margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-size:13px}
+.wallet b{font-size:18px;display:flex;align-items:center;gap:3px}.wallet .row+.row b{font-size:14.5px;font-weight:600}
+.wallet .ic{width:16px;height:16px;color:var(--muted)}
+.quick{display:grid;grid-template-columns:1.25fr 1fr auto;gap:8px}
+.tile{white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:7px;min-height:58px;padding:0 14px;border-radius:22px;font-size:14.5px;font-weight:600;transition:transform .15s}
+.tile.main{background:var(--primary);color:#fff;box-shadow:var(--shadow-sm)}
+.tile.main:hover{background:#5A2E20}
+.tile.plan{flex-direction:column;gap:1px;font-size:12px;color:var(--teal-fg)}
+.tile .ic{width:18px;height:18px}
+.snips{display:grid;gap:12px}
+.snip .bar{font-size:13px;margin-bottom:5px}
+.snip .bar>span{display:flex;align-items:center;gap:7px;font-weight:500;color:var(--ink)}
+.minis{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mini{overflow:hidden;width:100%}
+.mini:hover{box-shadow:var(--shadow)}
+.mini>div:last-child{padding:12px}
+.mini b{display:block;font-size:16px;margin-bottom:5px}
+
+/* bank card picture */
+.face{position:relative;overflow:hidden;color:#fff;background:var(--c)}
+.face::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 86% 4%,rgba(255,255,255,.3),transparent 36%),radial-gradient(circle at 8% 96%,rgba(0,0,0,.36),transparent 55%),linear-gradient(125deg,transparent 40%,rgba(0,0,0,.2))}
+.face>*{position:relative}
+.face .top{display:flex;justify-content:space-between;font-size:12px;font-weight:600}
+.face.big{border-radius:24px;min-height:176px;padding:18px 20px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 18px 38px rgba(58,37,25,.16)}
+.face.big p:first-child{font-size:17px;font-weight:600}
+.face.low{padding:10px 12px 9px;min-height:74px;display:flex;flex-direction:column;justify-content:space-between;font-size:13px;font-weight:600}
+.face.chip{width:48px;height:36px;border-radius:9px;flex:none}
+.face.chip i{position:absolute;left:8px;bottom:8px;width:20px;height:4px;border-radius:9px;background:rgba(255,255,255,.6)}
+
+/* lists */
+.rows{padding:4px 6px}
+.txn{display:flex;align-items:center;gap:12px;width:100%;padding:10px 8px;border-radius:16px}
+.txn:hover,.pick:hover{background:var(--bg)}
+.txn>span:nth-child(2){flex:1;min-width:0}
+.txn .nm{display:block;font-weight:500;color:var(--ink)}
+.txn .meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;row-gap:2px;white-space:nowrap;font-size:12.5px;color:var(--muted)}
+.txn .meta .note{flex:1 1 52px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.txn .meta .tag{flex:none}
+.txn>b{font-weight:600;white-space:nowrap}
+.day{margin-bottom:5px;padding-left:4px;font-size:13px;font-weight:600;color:var(--muted)}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);padding:12px 6px;text-align:center}
+.trio.two{grid-template-columns:1fr 1fr}
+.trio>div+div{border-left:1px solid var(--border)}
+.trio b{display:block;font-size:14.5px;font-weight:600}
+.trio .foot{grid-column:1/-1;margin:9px 8px 0;padding-top:8px;border:0!important;border-top:1px solid var(--border)!important;font-size:12.5px;color:var(--muted)}
+.trio .foot b{display:inline;font-size:inherit}
+.field{display:grid;gap:6px;font-size:14px;font-weight:500;color:var(--muted)}
+.field input,.field select,.sel{width:100%;min-height:48px;padding:0 16px;border:1px solid var(--border-strong);border-radius:16px;background:var(--surface);font-size:16px;color:var(--ink)}
+.empty{padding:34px 20px;text-align:center}
+
+/* add */
+.toggle{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:4px;border-radius:99px;background:var(--bg-2)}
+.toggle button{min-height:44px;border-radius:99px;font-weight:600;font-size:14.5px;text-align:center;color:var(--muted)}
+.toggle [aria-pressed=true],.toggle [aria-checked=true]{background:var(--primary);color:#fff}
+.toggle .inc[aria-checked=true]{background:var(--green)}
+.toggle.pale [aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow-sm)}
+.amount{display:block;text-align:center;font-size:40px;line-height:1.3;font-weight:700;letter-spacing:-.03em;color:var(--primary)}
+.amount.inc{color:var(--green)}
+.amount small{font-size:28px;margin-right:4px}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.keys button{display:grid;place-items:center;height:47px;border-radius:18px;background:var(--bg-2);font-size:20px;font-weight:600;color:var(--ink);transition:transform .12s}
+.keys button:hover{background:var(--border)}
+.keys button:active{transform:scale(.95)}
+.lab{margin-bottom:7px;font-size:14px;font-weight:500;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip-b{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 14px 4px 7px;border:1px solid var(--border);border-radius:99px;background:var(--surface);font-size:14px;font-weight:500}
+.chip-b.plain{padding-inline:14px}
+[role=radio][aria-checked=true].chip-b,[role=radio][aria-checked=true].pay{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary);background:var(--primary-soft);color:var(--primary-fg)}
+.pays{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pay{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:58px;border:1px solid var(--border);border-radius:18px;background:var(--surface);font-size:13px;font-weight:500}
+.swatch{width:16px;height:16px;border-radius:9px;background:var(--c)}
+.inst{padding:12px 14px;display:grid;gap:12px}
+.switch{display:flex;align-items:center;justify-content:space-between;min-height:44px;width:100%;font-weight:500;color:var(--ink)}
+.track{width:48px;height:28px;padding:3px;border-radius:99px;background:#8C7F73;transition:background .2s}
+.track i{display:block;width:22px;height:22px;border-radius:99px;background:#fff;transition:transform .2s}
+[aria-checked=true]>.track{background:var(--primary)}[aria-checked=true]>.track i{transform:translateX(20px)}
+.sumline{display:flex;justify-content:space-between;padding:10px 14px;border-radius:14px;background:var(--bg-2);font-size:14px}
+
+/* cards */
+.pick{display:flex;align-items:center;gap:12px;width:100%;padding:12px}
+.pick .grow{flex:1;min-width:0}
+.pick .grow b{font-size:14.5px;font-weight:600}
+.pick .end{text-align:right}.pick .end b{display:block;font-size:14.5px;margin-bottom:3px}
+.pick>.ic{width:18px;height:18px;color:var(--muted)}
+.huge{font-size:30px;line-height:1.3;font-weight:700;color:var(--ink);letter-spacing:-.03em}
+.stack{display:grid;gap:12px}
+.lines>*+*{border-top:1px solid var(--border)}
+.lines>*{padding:13px 16px}
+
+/* stats */
+.donut{display:flex;align-items:center;gap:18px;margin-top:16px;padding-top:16px;border-top:1px solid var(--border)}
+.ringbox{position:relative;width:132px;height:132px;flex:none}
+.ringbox div{position:absolute;inset:24px;display:grid;place-content:center;text-align:center;font-size:12px;line-height:1.3;color:var(--muted)}
+.ringbox b{font-size:22px;line-height:1}
+.key{flex:1;min-width:0;display:grid;gap:6px;font-size:13px}
+.key li{display:flex;align-items:center;gap:8px}
+.key li>span:nth-child(2){flex:1;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.key i{width:10px;height:10px;border-radius:9px;flex:none}
+.share{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:18px}
+.share::before{content:"";position:absolute;inset:0;background:var(--c);opacity:.15;transform:scaleX(var(--w));transform-origin:left}
+.share>*{position:relative}
+.share .grow{flex:1;font-weight:600;color:var(--ink);font-size:14.5px}
+.share .end{text-align:right}.share .end b{display:block;font-size:14.5px;line-height:1.35}
+
+/* plan */
+.fore{position:relative;padding:20px;border-radius:24px;color:#fff;background:linear-gradient(145deg,#6B3A2A,#3F2018);box-shadow:var(--shadow)}
+.fore .sticker{top:-22px;transform:rotate(-6deg)}
+.fore>p{font-size:14px;color:#F3E3D6}
+.fore .huge{color:#fff;font-size:36px}
+.fore dl{display:grid;grid-template-columns:1fr 1fr;margin-top:16px;border-radius:16px;background:rgba(255,255,255,.1)}
+.fore dl>div{padding:10px 14px}.fore dl>div+div{text-align:right;border-left:1px solid rgba(255,255,255,.18)}
+.fore dt{color:#F3E3D6}.fore dd{color:#fff;font-size:16px}
+.path li{position:relative;padding:0 0 18px 26px}
+.path li::before{content:"";position:absolute;left:5px;top:18px;bottom:-6px;width:1px;background:var(--border-strong);opacity:.5}
+.path li:last-child::before{display:none}
+.path li::after{content:"";position:absolute;left:0;top:6px;width:11px;height:11px;border-radius:9px;background:var(--primary)}
+.path h3{font-size:14px;font-weight:600;margin-bottom:7px}
+.path .in{background:var(--green-soft);color:var(--green-fg)}.path .out{background:var(--primary-soft);color:var(--primary)}
+.path .pick{border-radius:20px}
+
+/* sheet and message */
+dialog{position:fixed;inset:auto 0 0;width:100%;max-width:32rem;max-height:90dvh;margin:auto auto 0;padding:14px 20px calc(20px + env(safe-area-inset-bottom));border:0;border-radius:24px 24px 0 0;background:var(--surface);color:var(--text);overflow:auto}
+dialog::backdrop{background:rgba(47,42,38,.45)}
+dialog .bar{margin-bottom:12px}dialog h2{font-size:18px}
+dialog .round{background:var(--bg-2)}
+.duo{display:grid;grid-template-columns:auto 1fr;gap:8px}
+@media (min-width:640px){dialog{inset:0;margin:auto;height:fit-content;max-width:27rem;border-radius:24px}}
+.toast{position:fixed;pointer-events:none;z-index:30;left:50%;bottom:calc(var(--nav-h) + 34px);display:flex;align-items:center;gap:10px;width:max-content;max-width:min(92vw,25rem);padding:9px 18px 9px 10px;border-radius:18px;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow);color:var(--ink);font-size:14px;font-weight:500;transform:translate(-50%,20px);opacity:0;visibility:hidden;transition:transform .25s,opacity .25s,visibility .25s}
+.toast.on{transform:translate(-50%,0);opacity:1;visibility:visible}
+.toast img{width:38px;height:38px}
+@media (min-width:1000px){.toast{left:calc(50% + 234px)}}
+@media (max-width:350px){.view{padding-inline:14px}.hero .big{font-size:31px}.tile{padding:0 9px;gap:4px;font-size:13.5px}.donut{gap:12px}.ringbox{width:112px;height:112px}.ringbox div{inset:24px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main class="stage">
+  <section class="phone home-pane" id="homePane" aria-label="Home"><div class="scroll" id="home" tabindex="-1"></div></section>
+  <section class="phone work-pane" id="workPane" aria-label="Open screen">
+    <div class="scroll" id="work" tabindex="-1"></div>
+    <nav class="nav" id="nav" aria-label="Main menu"></nav>
+  </section>
+</main>
+<dialog id="sheet" aria-labelledby="sheetTitle"></dialog>
+<div class="toast" id="toast" role="status"><img src="./assets/img/squirlie-happy.webp" width="38" height="38" alt=""><span></span></div>
+<script src="./assets/demo.js"></script>
+<script>
+'use strict';
+/* Icons: Lucide (ISC licence), the same set as the real app. */
+const ICONS = {
+  'utensils': '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
+  'bus': '<path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>',
+  'shopping-bag': '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+  'receipt': '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/>',
+  'clapperboard': '<path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z"/><path d="m6.2 5.3 3.1 3.9"/><path d="m12.4 3.4 3.1 4"/><path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
+  'pill': '<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/>',
+  'house': '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  'trending-up': '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
+  'trending-down': '<polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/>',
+  'piggy-bank': '<path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2V5z"/><path d="M2 9v1c0 1.1.9 2 2 2h1"/><path d="M16 11h.01"/>',
+  'ellipsis': '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+  'banknote': '<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
+  'coins': '<circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/>',
+  'briefcase': '<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/>',
+  'arrow-up-right': '<path d="M7 7h10v10"/><path d="M7 17 17 7"/>',
+  'arrow-down-left': '<path d="M17 7 7 17"/><path d="M17 17H7V7"/>',
+  'calendar-range': '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M3 10h18"/><path d="M8 2v4"/><path d="M17 14h-6"/><path d="M13 18H7"/><path d="M7 14h.01"/><path d="M17 18h.01"/>',
+  'chevron-left': '<path d="m15 18-6-6 6-6"/>',
+  'chevron-right': '<path d="m9 18 6-6-6-6"/>',
+  'chevron-down': '<path d="m6 9 6 6 6-6"/>',
+  'list': '<path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/>',
+  'credit-card': '<rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/>',
+  'plus': '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  'delete': '<path d="M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><path d="m12 9 6 6"/><path d="m18 9-6 6"/>',
+  'landmark': '<line x1="3" x2="21" y1="22" y2="22"/><line x1="6" x2="6" y1="18" y2="11"/><line x1="10" x2="10" y1="18" y2="11"/><line x1="14" x2="14" y1="18" y2="11"/><line x1="18" x2="18" y1="18" y2="11"/><polygon points="12 2 20 7 4 7"/>',
+  'x': '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  'arrow-left': '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+  'repeat-2': '<path d="m2 9 3-3 3 3"/><path d="M13 18H7a2 2 0 0 1-2-2V6"/><path d="m22 15-3 3-3-3"/><path d="M11 6h6a2 2 0 0 1 2 2v10"/>',
+  'pencil': '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
+  'chart-pie': '<path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z"/><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/>',
+  'sliders-horizontal': '<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>',
+  'arrow-right': '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>'
+};
+
+/* ---------- words: [Thai, English] ---------- */
+const T = {
+  hello: ['สวัสดี', 'Hello'], home: ['หน้าแรก', 'Home'], list: ['รายการ', 'Entries'], cards: ['บัตร', 'Cards'], stats: ['สถิติ', 'Stats'], add: ['เพิ่มรายการ', 'Add entry'],
+  left: ['เหลือใช้เดือนนี้', 'Left to spend this month'], income: ['รายรับ', 'Income'], expense: ['รายจ่าย', 'Spending'], saved: ['ออม/ลงทุน', 'Savings'], savedNote: ['ไม่รวมในรายจ่าย', 'not counted as spending'],
+  more: ['ใช้จ่ายมากกว่าเดือนก่อน {0}', '{0} more spending than last month'], less: ['ใช้จ่ายน้อยกว่าเดือนก่อน {0}', '{0} less spending than last month'], same: ['ใช้จ่ายเท่ากับเดือนก่อน', 'Same spending as last month'],
+  wallet: ['เงินที่มีอยู่', 'Money on hand'], since: ['ตั้งยอดไว้ {0}', 'Balance set {0}'], afterBills: ['หลังจ่ายบิลบัตร {0}', 'After card bills of {0}'],
+  payOut: ['จ่ายออก', 'Money out'], payIn: ['รับเข้า', 'Money in'], plan: ['วางแผน', 'Plan'],
+  budgets: ['งบประมาณ', 'Budgets'], allBudgets: ['ดูงบทั้งหมด', 'All budgets'], creditCards: ['บัตรเครดิต', 'Credit cards'], seeAll: ['ดูทั้งหมด', 'See all'], thisCycle: ['ยอดรอบนี้', 'This cycle'], recent: ['รายการล่าสุด', 'Latest entries'],
+  prev: ['เดือนก่อนหน้า', 'Previous month'], next: ['เดือนถัดไป', 'Next month'], allPay: ['ทุกวิธีจ่ายเงิน', 'All payment types'], filter: ['กรองตามวิธีจ่ายเงิน', 'Filter by payment type'], net: ['คงเหลือ', 'Left'], netNote: ['หักจากคงเหลือแล้ว', 'already taken off'],
+  CASH: ['เงินสด', 'Cash'], BANK: ['โอน', 'Transfer'], CARD: ['บัตรเครดิต', 'Credit card'], part: ['ผ่อน {0}/{1}', 'Part {0} of {1}'], regular: ['ประจำ', 'Monthly'], upcoming: ['รอถึงรอบ', 'Upcoming'], none: ['ไม่มีรายการในเดือนนี้', 'No entries for this month'],
+  category: ['หมวดหมู่', 'Category'], payWith: ['วิธีจ่ายเงิน', 'Paid with'], pickCard: ['เลือกบัตร', 'Choose a card'], split: ['ผ่อนชำระ 0%', 'Pay in instalments, 0%'], what: ['ซื้ออะไร', 'What did you buy?'], months: ['{0} เดือน', '{0} months'], each: ['ยอดต่องวด', 'Each month'], note: ['โน้ต (ไม่บังคับ)', 'Note (optional)'], date: ['วันที่', 'Date'],
+  save: ['บันทึกรายการ', 'Save entry'], savePlan: ['สร้างแผนผ่อน', 'Save instalment plan'], needAmount: ['ใส่จำนวนเงินก่อน', 'Enter an amount first'], needCat: ['เลือกหมวดหมู่ก่อน', 'Choose a category'], needCard: ['เลือกบัตรก่อน', 'Choose a card'], needWhat: ['กรอกชื่อของที่ซื้อก่อน', 'Enter what you bought'],
+  del: ['ลบตัวเลข', 'Delete digit'], point: ['จุดทศนิยม', 'Decimal point'], amount: ['จำนวนเงิน (บาท)', 'Amount (baht)'], type: ['ประเภทรายการ', 'Entry type'],
+  okSaved: ['บันทึกแล้ว', 'Saved'], okPlan: ['สร้างแผนผ่อน {0} งวดแล้ว', 'Plan saved. {0} payments added to the card.'], okPaid: ['บันทึกการจ่ายบิลแล้ว ไม่นับเป็นรายจ่ายซ้ำ', 'Bill payment saved. It is not counted as spending twice.'], okGone: ['ลบรายการแล้ว', 'Entry deleted'],
+  openBills: ['บิลที่ยังเปิดอยู่', 'Open bills'], unpaid: ['ยังไม่ได้จ่าย', 'Still to pay'], dueOn: ['ครบกำหนด {0}', 'Due {0}'], inDays: ['ครบกำหนดอีก {0} วัน', 'Due in {0} days'], late: ['เลยกำหนด {0} วัน', '{0} days late'], settled: ['ไม่ต้องจ่าย', 'Nothing due'], cycleIs: ['รอบนี้ {0}', 'This cycle {0}'],
+  back: ['กลับ', 'Back'], current: ['รอบบิลปัจจุบัน', 'Current cycle'], used: ['ใช้ไป {0}', 'Used {0}'], free: ['วงเงินคงเหลือ {0}', '{0} left'], laterParts: ['งวดผ่อนในรอบถัดไป {0}', '{0} of instalments in later cycles'], history: ['บิลที่ปิดรอบแล้ว', 'Closed bills'],
+  UNPAID: ['ยังไม่จ่าย', 'Unpaid'], PARTIAL: ['จ่ายบางส่วน', 'Part paid'], PAID: ['จ่ายแล้ว', 'Paid'], ZERO: ['ไม่มียอด', 'No charges'], payBill: ['จ่ายบิล', 'Pay bill'], payTitle: ['จ่ายบิล{0}', 'Pay {0} bill'], billTotal: ['ยอดบิล', 'Bill total'], paidSoFar: ['จ่ายไปแล้ว', 'Paid so far'], paidOn: ['วันที่จ่าย', 'Payment date'], saveOnly: ['บันทึก', 'Save'], tooMuch: ['ใส่ยอดระหว่าง 0.01 ถึง {0}', 'Enter an amount from ฿0.01 to {0}'],
+  plans: ['กำลังผ่อน', 'Instalments'], planDone: ['ผ่านรอบแล้ว {0}/{1}', '{0} of {1} billed'], planLeft: ['เหลือ {0} งวด รวม {1}', '{0} left, {1}'],
+  spentMonth: ['รายจ่ายเดือนนี้', 'Spending this month'], where: ['เงินไปไหน', 'Where it went'], other: ['หมวดอื่นๆ', 'Other'], noSpend: ['ยังไม่มีรายจ่ายในเดือนนี้', 'No spending this month yet'],
+  usedUp: ['ใช้ไปแล้ว', 'Spent'], budgetAll: ['งบรวม', 'Total budget'], of: ['{0} จาก {1}', '{0} of {1}'], budgetLeft: ['เหลือ {0}', '{0} left'], budgetOver: ['เกินงบ {0}', '{0} over'], setBudget: ['ตั้งงบ', 'Set budget'], noBudget: ['ยังไม่ตั้งงบ', 'No budget yet'], perMonth: ['งบต่อเดือน (บาท)', 'Budget per month (baht)'],
+  planTitle: ['แผนการเงิน', 'Money plan'], netDays: ['สุทธิคาดการณ์ {0} วัน', 'Expected net, next {0} days'], moneyIn: ['เงินเข้า', 'Coming in'], moneyOut: ['ต้องเตรียมจ่าย', 'To pay'], days: ['{0} วัน', '{0} days'], range: ['ระยะเวลา', 'Time range'], ahead: ['เส้นทางเงินข้างหน้า', 'What is coming up'], items: ['{0} รายการ', '{0} items'], bill: ['บิล{0}', '{0} bill'], billCycle: ['รอบบิล {0}', '{0} cycle'], monthly: ['รายการประจำ', 'Every month'], basis: ['คิดจากรายการประจำ บิลบัตร และงวดผ่อน', 'From monthly items, card bills and instalments'],
+  edit: ['แก้ไขรายการ', 'Edit entry'], remove: ['ลบ', 'Delete'], close: ['ปิด', 'Close'], setWallet: ['ตั้งยอดเงินที่มีอยู่', 'Set money on hand'], walletHint: ['ใส่ยอดตอนเริ่มวันนี้ แอปจะบวกลบรายการของวันนี้ให้เอง', 'Enter the balance at the start of today. The app adds today\'s entries by itself.'], partHint: ['งวดผ่อนแก้ทีละงวดไม่ได้', 'One part of a plan cannot be edited on its own.']
+};
+const MONTHS = [['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'], ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']];
+const SHORT = [['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'], MONTHS[1].map(m => m.slice(0, 3))];
+const DAYS = [['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'], ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']];
+
+/* ---------- sample data. Money is whole satang (1 baht = 100), as in the real app ---------- */
+const TODAY = '2026-12-25';
+const CATS = [
+  { id: 'food', name: ['อาหาร', 'Food'], icon: 'utensils', color: '#F59E0B', role: 'SPENDING' },
+  { id: 'travel', name: ['เดินทาง', 'Transport'], icon: 'bus', color: '#3B82F6', role: 'SPENDING' },
+  { id: 'shop', name: ['ช้อปปิ้ง', 'Shopping'], icon: 'shopping-bag', color: '#EC4899', role: 'SPENDING' },
+  { id: 'bills', name: ['บิล/ที่พัก', 'Bills and rent'], icon: 'receipt', color: '#6366F1', role: 'SPENDING' },
+  { id: 'fun', name: ['บันเทิง', 'Fun'], icon: 'clapperboard', color: '#8B5CF6', role: 'SPENDING' },
+  { id: 'health', name: ['สุขภาพ', 'Health'], icon: 'pill', color: '#10B981', role: 'SPENDING' },
+  { id: 'house', name: ['ของใช้ในบ้าน', 'Household'], icon: 'house', color: '#14B8A6', role: 'SPENDING' },
+  { id: 'fund', name: ['ลงทุน / DCA', 'Investing'], icon: 'trending-up', color: '#0EA5E9', role: 'SAVINGS' },
+  { id: 'save', name: ['เงินออม', 'Savings'], icon: 'piggy-bank', color: '#A855F7', role: 'SAVINGS' },
+  { id: 'pay', name: ['เงินเดือน', 'Salary'], icon: 'banknote', color: '#22C55E', role: 'SPENDING', income: true },
+  { id: 'side', name: ['งานเสริม', 'Side work'], icon: 'briefcase', color: '#F97316', role: 'SPENDING', income: true },
+  { id: 'back', name: ['เงินคืน', 'Cashback'], icon: 'coins', color: '#64748B', role: 'SPENDING', income: true }
+];
+const CARDS = [
+  { id: 'main', name: ['บัตรหลัก', 'Everyday card'], last4: '2044', net: 'Visa', color: '#0B7A57', cut: 20, due: 5, limit: 8000000 },
+  { id: 'trip', name: ['บัตรเที่ยว', 'Travel card'], last4: '7315', net: 'Mastercard', color: '#B4501B', cut: 8, due: 28, limit: 5000000 }
+];
+const RULES = [
+  { id: 'r1', name: ['เงินเดือน', 'Salary'], cat: 'pay', cents: 3850000, day: 1, income: true },
+  { id: 'r2', name: ['ค่าห้อง', 'Room rent'], cat: 'bills', cents: 750000, day: 1 },
+  { id: 'r3', name: ['กองทุนรวม', 'Index fund'], cat: 'fund', cents: 300000, day: 2 },
+  { id: 'r4', name: ['ค่าเน็ตบ้าน', 'Home internet'], cat: 'bills', cents: 59900, day: 14 }
+];
+let state;
+
+/* ---------- dates and billing cycles ---------- */
+const pad = n => String(n).padStart(2, '0');
+const addMonths = (key, n) => { const [y, m] = key.split('-').map(Number), t = y * 12 + m - 1 + n; return Math.floor(t / 12) + '-' + pad(t % 12 + 1); };
+const dayIn = (key, day) => { const [y, m] = key.split('-').map(Number); return key + '-' + pad(Math.min(day, new Date(Date.UTC(y, m, 0)).getUTCDate())); };
+const stamp = iso => Date.parse(iso + 'T00:00:00Z');
+const daysTo = (a, b) => Math.round((stamp(b) - stamp(a)) / 864e5);
+const plusDays = (iso, n) => new Date(stamp(iso) + n * 864e5).toISOString().slice(0, 10);
+const cycleOf = (card, iso) => { const key = iso.slice(0, 7); return iso <= dayIn(key, card.cut) ? key : addMonths(key, 1); };
+const cycleEnd = (card, key) => dayIn(key, card.cut);
+const cycleDue = (card, key) => { const due = dayIn(key, card.due); return due > cycleEnd(card, key) ? due : dayIn(addMonths(key, 1), card.due); };
+/* The first part takes the rounding, so the parts always add up to the price. */
+function splitParts(cents, months, card, iso) {
+  const each = Math.floor(cents / months), first = cycleOf(card, iso);
+  return Array.from({ length: months }, (_, i) => ({ no: i + 1, cents: i ? each : cents - each * (months - 1), date: i ? cycleEnd(card, addMonths(first, i)) : iso }));
+}
+
+/* ---------- starting state ---------- */
+function freshState() {
+  let n = 0;
+  const e = (date, cat, baht, note, pay = 'BANK', card = null, more = {}) => ({ id: 't' + (++n), type: CATS.find(c => c.id === cat).income ? 'IN' : 'OUT', cents: Math.round(baht * 100), cat, note, pay, card, date, ...more });
+  const txns = [];
+  [['2026-09', 0], ['2026-10', 1], ['2026-11', 2], ['2026-12', 3]].forEach(([m, i]) => {
+    RULES.forEach(r => { const date = dayIn(m, r.day); if (date <= TODAY) txns.push(e(date, r.cat, r.cents / 100, r.name, 'BANK', null, { rule: r.id })); });
+    txns.push(
+      e(m + '-04', 'food', [1684, 1932.5, 1745, 1876][i], ['ซื้อของเข้าตู้เย็น', 'Groceries'], 'CARD', 'main'), e(m + '-07', 'travel', [620, 540, 700, 640][i], ['เติมบัตรรถไฟฟ้า', 'Train card top-up']),
+      e(m + '-09', 'bills', [1184.25, 1267.5, 1092.75, 1038.5][i], ['ค่าไฟ', 'Electricity']), e(m + '-11', 'fun', 419, ['ดูหนังออนไลน์', 'Film streaming'], 'CARD', 'main'),
+      e(m + '-13', 'house', [465, 382, 518, 447][i], ['น้ำยาซักผ้า ทิชชู', 'Laundry liquid, tissues'], 'CARD', 'main'), e(m + '-16', 'food', [1210, 1378, 1295, 1342][i], ['ข้าวเที่ยงทั้งสัปดาห์', 'Lunches for the week'], 'CASH'));
+    if (i < 3) txns.push(e(m + '-19', 'shop', [890, 1290, 2150][i], ['เสื้อผ้า', 'Clothes'], 'CARD', 'trip'), e(m + '-23', 'food', [964, 1108, 1236][i], ['มื้อเย็นกับเพื่อน', 'Dinner with friends'], 'CARD', 'main'));
+  });
+  txns.push(
+    e('2026-11-27', 'travel', 2480, ['ตั๋วรถไฟไปเชียงใหม่', 'Train to Chiang Mai'], 'CARD', 'trip'), e('2026-12-05', 'fun', 1650, ['ที่พักเชียงใหม่', 'Guesthouse, Chiang Mai'], 'CARD', 'trip'),
+    e('2026-12-12', 'side', 4200, ['แปลเอกสาร', 'Translation job']), e('2026-12-17', 'health', 380, ['ยาแก้แพ้', 'Allergy medicine'], 'CASH'), e('2026-12-20', 'shop', 1190, ['ของขวัญปีใหม่', 'New Year gifts'], 'CARD', 'trip'),
+    e('2026-12-22', 'travel', 164, ['แท็กซี่', 'Taxi'], 'CASH'), e('2026-12-23', 'food', 428, ['มื้อเย็นกับเพื่อน', 'Dinner with friends'], 'CARD', 'main'), e('2026-12-24', 'food', 95, ['ข้าวมันไก่ กาแฟ', 'Chicken rice, coffee'], 'CASH'));
+  const plan = { id: 'p1', card: 'main', name: ['โน้ตบุ๊ก', 'Laptop'], cents: 1890000, months: 10 };
+  splitParts(plan.cents, plan.months, CARDS[0], '2026-10-12').forEach(p => txns.push(e(p.date, 'shop', p.cents / 100, plan.name, 'CARD', 'main', { plan: plan.id, no: p.no, months: plan.months })));
+  const pays = [];
+  CARDS.forEach(c => { const last = addMonths(cycleOf(c, TODAY), -1); for (let k = '2026-09'; k < last; k = addMonths(k, 1)) { const sum = cycleSum(txns, c, k); if (sum) pays.push({ card: c.id, cycle: k, cents: sum, date: cycleDue(c, k) }); } });
+  return { txns, pays, plans: [plan], budgets: { food: 600000, travel: 200000, shop: 350000, fun: 200000 }, wallet: { cents: 964000, asOf: '2026-12-01' }, nextId: 1 };
+}
+
+/* ---------- sums ---------- */
+const sum = (list, f = x => x.cents) => list.reduce((a, x) => a + f(x), 0);
+const catOf = id => CATS.find(c => c.id === id), cardOf = id => CARDS.find(c => c.id === id);
+function cycleSum(txns, card, key) { return sum(txns.filter(t => t.card === card.id && cycleOf(card, t.date) === key), t => t.type === 'OUT' ? t.cents : -t.cents); }
+const cyclePaid = (card, key) => sum(state.pays.filter(p => p.card === card.id && p.cycle === key));
+const passes = (t, filter) => filter === 'ALL' || t.pay === filter || t.card === filter;
+function monthSums(key, filter = 'ALL') {
+  const all = state.txns.filter(t => t.date.slice(0, 7) === key && passes(t, filter)), role = r => all.filter(t => catOf(t.cat).role === r);
+  const income = sum(role('SPENDING').filter(t => t.type === 'IN')), expense = sum(role('SPENDING').filter(t => t.type === 'OUT')), savings = sum(role('SAVINGS'), t => t.type === 'OUT' ? t.cents : -t.cents);
+  return { income, expense, savings, net: income - expense - savings };
+}
+/* Card charges are debt. They leave the wallet only when the bill is paid. */
+function walletNow() {
+  const inside = d => d >= state.wallet.asOf && d <= TODAY;
+  return state.wallet.cents + sum(state.txns.filter(t => t.pay !== 'CARD' && inside(t.date)), t => t.type === 'IN' ? t.cents : -t.cents) - sum(state.pays.filter(p => inside(p.date)));
+}
+function closedBills(card) {
+  const last = addMonths(cycleOf(card, TODAY), -1), out = [];
+  for (let key = last; key >= '2026-09'; key = addMonths(key, -1)) { const total = cycleSum(state.txns, card, key), paid = cyclePaid(card, key); out.push({ key, total, paid, left: Math.max(0, total - paid), due: cycleDue(card, key) }); }
+  return out;
+}
+const openBills = card => closedBills(card).filter(b => b.left > 0).sort((a, b) => a.due < b.due ? -1 : 1);
+const unpaidAll = () => sum(CARDS.flatMap(openBills), b => b.left);
+function byCategory(key) {
+  const map = {};
+  state.txns.filter(t => t.type === 'OUT' && t.date.slice(0, 7) === key && catOf(t.cat).role === 'SPENDING').forEach(t => { map[t.cat] = (map[t.cat] || 0) + t.cents; });
+  return Object.entries(map).map(([id, cents]) => ({ cat: catOf(id), cents })).sort((a, b) => b.cents - a.cents);
+}
+function budgetOf(id, key) {
+  const limit = state.budgets[id] || 0, spent = sum(byCategory(key).filter(x => x.cat.id === id));
+  return { limit, spent, pct: limit ? Math.round(spent / limit * 100) : 0, cls: spent >= limit ? 'over' : spent * 100 >= limit * 80 ? 'warn' : '' };
+}
+function comingUp(horizon) {
+  const until = plusDays(TODAY, horizon), out = [];
+  RULES.forEach(r => { for (let k = TODAY.slice(0, 7); k <= until.slice(0, 7); k = addMonths(k, 1)) { const date = dayIn(k, r.day); if (date > TODAY && date <= until) out.push({ date, name: L(r.name), detail: t('monthly'), cents: r.cents, income: r.income }); } });
+  CARDS.forEach(c => {
+    const now = cycleOf(c, TODAY), bills = openBills(c).map(b => b.key);
+    for (let k = now; cycleDue(c, k) <= until; k = addMonths(k, 1)) bills.push(k);
+    bills.forEach(k => { const cents = cycleSum(state.txns, c, k) - cyclePaid(c, k); if (cents > 0 && cycleDue(c, k) <= until) out.push({ date: cycleDue(c, k), name: t('bill', L(c.name)), detail: t('billCycle', shortMonth(k)), cents, card: c.id }); });
+  });
+  return out.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+}
+
+/* ---------- text helpers ---------- */
+let lang = (navigator.language || '').toLowerCase().startsWith('th') ? 0 : 1;
+const L = pair => Array.isArray(pair) ? pair[lang] : pair;
+const t = (key, ...v) => T[key][lang].replace(/\{(\d)\}/g, (_, i) => v[i]);
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const thb = c => (c < 0 ? '-' : '') + '฿' + (Math.abs(c) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const monthName = k => MONTHS[lang][k.slice(5) - 1] + ' ' + k.slice(0, 4);
+const shortMonth = k => SHORT[lang][k.slice(5, 7) - 1] + ' ' + k.slice(0, 4);
+const dayShort = d => +d.slice(8) + ' ' + SHORT[lang][d.slice(5, 7) - 1];
+const dayLong = d => DAYS[lang][new Date(stamp(d)).getUTCDay()] + ' ' + dayShort(d);
+const ic = name => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+const dot = (c, small) => `<span class="dot${small ? ' s' : ''}" style="background:${c.color}">${ic(c.icon)}</span>`;
+const meter = (part, cls) => `<div class="meter"><i class="${cls || ''}" style="transform:scaleX(${Math.max(0, Math.min(1, part))})"></i></div>`;
+const act = (name, value) => `data-act="${name}"${value === undefined ? '' : ` data-v="${esc(value)}"`}`;
+const mascot = '<img class="sticker" src="./assets/img/squirlie-mascot.webp" width="76" height="76" alt="">';
+
+/* ---------- screen state ---------- */
+const wideScreen = matchMedia('(min-width:1000px)');
+const ROUTES = ['home', 'list', 'add', 'cards', 'card', 'stats', 'budgets', 'plan'];
+const freshDraft = () => ({ type: 'OUT', raw: '0', cat: null, pay: 'CASH', card: null, split: false, months: 10, what: '', note: '', date: TODAY });
+let ui = { route: 'home', month: TODAY.slice(0, 7), card: null, filter: 'ALL', horizon: 30 }, draft = freshDraft();
+const shownRoute = () => wideScreen.matches && ui.route === 'home' ? 'add' : ui.route;
+
+/* ---------- screens ---------- */
+const monthBar = heading => `<div class="bar"><button class="round" ${act('month', -1)} aria-label="${t('prev')}">${ic('chevron-left')}</button><${heading} style="font-size:18px">${monthName(ui.month)}</${heading}><button class="round" ${act('month', 1)} aria-label="${t('next')}">${ic('chevron-right')}</button></div>`;
+const backBar = (title, to) => `<div class="bar" style="justify-content:flex-start"><button class="round" ${act('go', to)} aria-label="${t('back')}">${ic('arrow-left')}</button><h1>${title}</h1></div>`;
+function txnRow(x) {
+  const c = catOf(x.cat), later = x.date > TODAY;
+  const tags = (later ? `<span class="tag amber">${t('upcoming')}</span>` : '') + (x.plan ? `<span class="tag">${t('part', x.no, x.months)}</span>` : '') + (x.rule ? `<span class="tag">${t('regular')}</span>` : '');
+  return `<button class="txn" ${act('edit', x.id)}>${dot(c)}<span><span class="nm">${L(c.name)}</span><span class="meta">${x.plan ? '' : `<span>${t(x.pay)}</span>`}${tags}${L(x.note) ? `<span class="note">${esc(L(x.note))}</span>` : ''}</span></span><b class="num ${x.type === 'IN' ? 't-in' : ''}">${x.type === 'IN' ? '+' : '-'}${thb(x.cents)}</b></button>`;
+}
+function trend(now, before) {
+  const d = now - before;
+  return `<p class="trend">${d ? ic(d > 0 ? 'trending-up' : 'trending-down') : ''}${d > 0 ? t('more', thb(d)) : d < 0 ? t('less', thb(-d)) : t('same')}</p>`;
+}
+function dueTag(bill) {
+  if (!bill) return `<span class="tag green">${t('settled')}</span>`;
+  const d = daysTo(TODAY, bill.due);
+  return `<span class="tag ${d < 0 ? 'red' : d <= 3 ? 'amber' : ''}">${d < 0 ? t('late', -d) : t('inDays', d)}</span>`;
+}
+const billStatus = b => b.total <= 0 ? 'ZERO' : b.paid <= 0 ? 'UNPAID' : b.paid < b.total ? 'PARTIAL' : 'PAID';
+const statusTag = b => { const s = billStatus(b); return `<span class="tag ${{ UNPAID: 'red', PARTIAL: 'amber', PAID: 'green', ZERO: '' }[s]}">${t(s)}</span>`; };
+
+const SCREENS = {
+  home() {
+    const key = TODAY.slice(0, 7), m = monthSums(key), old = monthSums(addMonths(key, -1)), owed = unpaidAll(), have = walletNow();
+    const top = Object.keys(state.budgets).map(id => ({ cat: catOf(id), ...budgetOf(id, key) })).sort((a, b) => b.pct - a.pct).slice(0, 3);
+    const latest = state.txns.filter(x => x.date <= TODAY).sort(newest).slice(0, 5);
+    return `<div class="bar"><div><p class="hello">${t('hello')}</p><h1>${monthName(key)}</h1></div>
+      <div class="lang" role="group" aria-label="Language / ภาษา"><button lang="th" aria-pressed="${!lang}" ${act('lang', 0)}>ไทย</button><button lang="en" aria-pressed="${!!lang}" ${act('lang', 1)}>EN</button></div></div>
+    <div class="hero">${mascot}<p class="trend">${t('left')}</p><p class="big num ${m.net < 0 ? 'neg' : ''}">${thb(m.net)}</p>${trend(m.expense, old.expense)}
+      <dl><div><dt>${t('income')}</dt><dd class="t-in">${thb(m.income)}</dd></div><div><dt>${t('expense')}</dt><dd>${thb(m.expense)}</dd></div><div class="wide"><dt>${t('saved')}, ${t('savedNote')}</dt><dd class="t-save">${thb(m.savings)}</dd></div></dl></div>
+    <button class="card wallet" ${act('wallet')}><span class="row"><span><span class="small" style="color:var(--text)">${t('wallet')}</span><br><span class="small">${t('since', dayShort(state.wallet.asOf))}</span></span><b class="num">${thb(have)}${ic('chevron-right')}</b></span>
+      ${owed ? `<span class="row"><span>${t('afterBills', thb(owed))}</span><b class="num ${have < owed ? 't-over' : ''}">${thb(have - owed)}</b></span>` : ''}</button>
+    <div class="quick"><button class="tile main" ${act('quick', 'OUT')}>${ic('arrow-up-right')}${t('payOut')}</button><button class="tile card" style="color:var(--green-fg)" ${act('quick', 'IN')}>${ic('arrow-down-left')}${t('payIn')}</button><button class="tile card plan" ${act('go', 'plan')}>${ic('calendar-range')}${t('plan')}</button></div>
+    <section class="card pad" style="padding-top:6px"><div class="sec"><h2>${t('budgets')}</h2><button class="link" ${act('go', 'budgets')}>${t('allBudgets')}</button></div><div class="snips">${top.map(b => `<div class="snip"><div class="bar"><span>${dot(b.cat, 1)}${L(b.cat.name)}</span><b class="num ${b.cls ? 't-' + b.cls : ''}">${b.pct}%</b></div>${meter(b.pct / 100, b.cls)}</div>`).join('')}</div></section>
+    <section><div class="sec"><h2>${t('creditCards')}</h2><button class="link" ${act('go', 'cards')}>${t('seeAll')}</button></div><div class="minis">${CARDS.map(c => `<button class="card mini" ${act('card', c.id)}><div class="face low" style="--c:${c.color}"><span>${L(c.name)}</span><span class="num">•• ${c.last4}</span></div><div><span class="small">${t('thisCycle')}</span><b class="num">${thb(cycleSum(state.txns, c, cycleOf(c, TODAY)))}</b>${dueTag(openBills(c)[0])}</div></button>`).join('')}</div></section>
+    <section><div class="sec"><h2>${t('recent')}</h2><button class="link" ${act('go', 'list')}>${t('seeAll')}</button></div><div class="card rows">${latest.map(txnRow).join('')}</div></section>`;
+  },
+  list() {
+    const m = monthSums(ui.month, ui.filter), days = {};
+    state.txns.filter(x => x.date.slice(0, 7) === ui.month && passes(x, ui.filter)).sort(newest).forEach(x => (days[x.date] = days[x.date] || []).push(x));
+    const options = [['ALL', t('allPay')], ['CASH', t('CASH')], ['BANK', t('BANK')], ...CARDS.map(c => [c.id, `${L(c.name)} •• ${c.last4}`])];
+    return `${monthBar('h1')}<select class="sel" data-in="filter" aria-label="${t('filter')}">${options.map(([v, n]) => `<option value="${v}"${v === ui.filter ? ' selected' : ''}>${n}</option>`).join('')}</select>
+    <div class="card trio"><div><span class="small">${t('income')}</span><b class="num t-in">${thb(m.income)}</b></div><div><span class="small">${t('expense')}</span><b class="num">${thb(m.expense)}</b></div><div><span class="small">${t('net')}</span><b class="num ${m.net < 0 ? 't-over' : 't-in'}">${thb(m.net)}</b></div>${m.savings ? `<div class="foot">${t('saved')} <b class="num t-save">${thb(m.savings)}</b> ${t('netNote')}</div>` : ''}</div>
+    ${Object.entries(days).map(([d, rows]) => `<section><h2 class="day">${dayLong(d)}</h2><div class="card rows">${rows.map(txnRow).join('')}</div></section>`).join('') || `<div class="card empty">${t('none')}</div>`}`;
+  },
+  add() {
+    const inc = draft.type === 'IN', cats = CATS.filter(c => !!c.income === inc), why = blocked(), cents = toCents(draft.raw);
+    const radio = (on, name, v, cls, body) => `<button role="radio" aria-checked="${on}" class="${cls}" ${act(name, v)}>${body}</button>`;
+    return `<h1 style="font-size:20px">${t('add')}</h1>
+    <div class="toggle" role="radiogroup" aria-label="${t('type')}">${radio(!inc, 'type', 'OUT', '', t('expense'))}${radio(inc, 'type', 'IN', 'inc', t('income'))}</div>
+    <div><output class="amount ${inc ? 'inc' : ''}" aria-live="polite"><small>฿</small>${showRaw(draft.raw)}</output><div class="keys" style="margin-top:8px">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'del'].map(k => `<button ${act('key', k)}${k === 'del' ? ` aria-label="${t('del')}"` : k === '.' ? ` aria-label="${t('point')}"` : ''}>${k === 'del' ? ic('delete') : k}</button>`).join('')}</div></div>
+    <div><p class="lab">${t('category')}</p><div class="chips" role="radiogroup" aria-label="${t('category')}">${cats.map(c => radio(draft.cat === c.id, 'cat', c.id, 'chip-b', dot(c, 1) + L(c.name))).join('')}</div></div>
+    <div><p class="lab">${t('payWith')}</p><div class="pays" role="radiogroup" aria-label="${t('payWith')}">${[['CASH', 'banknote'], ['BANK', 'landmark'], ['CARD', 'credit-card']].map(([p, i]) => radio(draft.pay === p, 'paytype', p, 'pay', ic(i) + t(p))).join('')}</div></div>
+    ${draft.pay === 'CARD' ? `<div class="chips" role="radiogroup" aria-label="${t('pickCard')}">${CARDS.map(c => radio(draft.card === c.id, 'pickcard', c.id, 'chip-b plain', `<i class="swatch" style="--c:${c.color}"></i>${L(c.name)} <span class="small num">•• ${c.last4}</span>`)).join('')}</div>` : ''}
+    ${draft.pay === 'CARD' && draft.card && !inc ? `<div class="card inst"><button class="switch" role="switch" aria-checked="${draft.split}" ${act('split')}><span>${t('split')}</span><span class="track"><i></i></span></button>${draft.split ? `<label class="field">${t('what')}<input data-in="what" maxlength="60" value="${esc(draft.what)}"></label><div class="chips" role="radiogroup" aria-label="${t('split')}">${[3, 6, 10].map(n => radio(draft.months === n, 'months', n, 'chip-b plain', t('months', n))).join('')}</div><p class="sumline"><span>${t('each')}</span><b class="num">${thb(Math.floor(cents / draft.months))}</b></p>` : ''}</div>` : ''}
+    ${draft.split ? '' : `<label class="field">${t('note')}<input data-in="note" maxlength="60" value="${esc(draft.note)}"></label>`}
+    <div><button class="btn" aria-disabled="${!!why}" ${act('save')}>${draft.split ? t('savePlan') : t('save')}</button><p class="why" id="why">${why ? t(why) : ''}</p></div>`;
+  },
+  cards() {
+    const open = CARDS.flatMap(openBills), sorted = CARDS.map(c => ({ c, b: openBills(c)[0] })).sort((x, y) => ((x.b && x.b.due) || '9') < ((y.b && y.b.due) || '9') ? -1 : 1);
+    return `<h1 style="font-size:20px">${t('creditCards')}</h1><div class="card trio two"><div><span class="small">${t('openBills')}</span><b class="num">${thb(sum(open, b => b.total))}</b></div><div><span class="small">${t('unpaid')}</span><b class="num ${open.length ? 't-over' : 't-in'}">${thb(unpaidAll())}</b></div></div>
+    <div class="stack">${sorted.map(({ c, b }) => `<button class="card pick" ${act('card', c.id)}><span class="face chip" style="--c:${c.color}"><i></i></span><span class="grow"><b>${L(c.name)}</b> <span class="small num">•• ${c.last4}</span><br><span class="small">${b ? t('dueOn', dayShort(b.due)) : t('cycleIs', thb(cycleSum(state.txns, c, cycleOf(c, TODAY))))}</span></span><span class="end"><b class="num">${thb(b ? b.left : 0)}</b>${dueTag(b)}</span>${ic('chevron-right')}</button>`).join('')}</div>`;
+  },
+  card() {
+    const c = cardOf(ui.card), now = cycleOf(c, TODAY), total = cycleSum(state.txns, c, now), mine = state.txns.filter(x => x.card === c.id);
+    const debt = sum(mine, x => x.type === 'OUT' ? x.cents : -x.cents) - sum(state.pays.filter(p => p.card === c.id)), later = sum(mine.filter(x => x.plan && cycleOf(c, x.date) > now));
+    const plans = state.plans.filter(p => p.card === c.id).map(p => { const left = mine.filter(x => x.plan === p.id && x.date > TODAY); return { ...p, left: left.length, owe: sum(left) }; });
+    return `${backBar(L(c.name), 'cards')}<div class="face big" style="--c:${c.color}"><div class="top"><span>Squirlie</span><span>${c.net}</span></div><div><p>${L(c.name)}</p><p class="num">•••• ${c.last4}</p></div></div>
+    <section class="card pad stack"><div class="sec"><h2>${t('current')}</h2><span class="small">${dayShort(plusDays(cycleEnd(c, addMonths(now, -1)), 1))} - ${dayShort(cycleEnd(c, now))}</span></div><p class="huge num">${thb(total)}</p><p class="small">${t('dueOn', dayShort(cycleDue(c, now)))}${later ? '<br>' + t('laterParts', thb(later)) : ''}</p><div>${meter(debt / c.limit, debt > c.limit ? 'over' : debt >= c.limit * .8 ? 'warn' : '')}<p class="bar small" style="margin-top:6px"><span>${t('used', thb(debt))}</span><span>${t('free', thb(c.limit - debt))}</span></p></div></section>
+    <section><h2 class="day">${t('history')}</h2><div class="card lines">${closedBills(c).filter(b => b.total > 0).slice(0, 3).map(b => `<div class="stack"><div class="bar"><div><b style="font-weight:600">${shortMonth(b.key)}</b><p class="small">${t('dueOn', dayShort(b.due))}</p></div><div style="text-align:right"><b class="num">${thb(b.total)}</b><br>${statusTag(b)}</div></div>${b.left ? `<button class="btn" data-bill ${act('paybill', b.key)}>${t('payBill')}</button>` : ''}</div>`).join('')}</div></section>
+    ${plans.length ? `<section><h2 class="day">${t('plans')}</h2><div class="card lines">${plans.map(p => `<div><div class="bar"><b style="font-weight:600">${esc(L(p.name))}</b><b class="num" style="font-weight:600">${thb(p.cents)}</b></div><p class="bar small"><span>${t('planDone', p.months - p.left, p.months)}</span><span>${t('planLeft', p.left, thb(p.owe))}</span></p></div>`).join('')}</div></section>` : ''}`;
+  },
+  stats() {
+    const rows = byCategory(ui.month), total = sum(rows), old = monthSums(addMonths(ui.month, -1)).expense;
+    if (!total) return `<h1 style="font-size:20px">${t('stats')}</h1>${monthBar('h2')}<div class="card empty">${t('noSpend')}</div>`;
+    const parts = rows.slice(0, 4).map(r => ({ name: L(r.cat.name), color: r.cat.color, cents: r.cents })), rest = sum(rows.slice(4));
+    if (rest) parts.push({ name: t('other'), color: 'var(--border-strong)', cents: rest });
+    const R = 55, C = 2 * Math.PI * R; let turn = -90;
+    const arcs = parts.map(p => { const share = p.cents / total, dash = Math.max(0, share - 4 / 360) * C, a = turn; turn += share * 360; return `<circle cx="66" cy="66" r="${R}" fill="none" stroke="${p.color}" stroke-width="21" stroke-dasharray="${dash} ${C - dash}" transform="rotate(${a} 66 66)"/>`; }).join('');
+    const pct = c => Math.round(c / total * 100);
+    return `<h1 style="font-size:20px">${t('stats')}</h1>${monthBar('h2')}<section class="card pad" style="position:relative;margin-top:14px">${mascot}<p class="small">${t('spentMonth')}</p><p class="huge num">${thb(total)}</p>${old ? trend(total, old) : ''}
+      <div class="donut"><div class="ringbox"><svg viewBox="0 0 132 132" width="100%" role="img" aria-label="${parts.map(p => `${p.name} ${pct(p.cents)}%`).join(', ')}">${arcs}</svg><div><b class="num">${pct(parts[0].cents)}%</b>${parts[0].name}</div></div><ul class="key">${parts.map(p => `<li><i style="background:${p.color}"></i><span>${p.name}</span><b class="num" style="font-weight:600">${pct(p.cents)}%</b></li>`).join('')}</ul></div></section>
+    <section><h2 class="day">${t('where')}</h2><ol class="stack" style="gap:7px">${rows.map(r => `<li class="card share" style="--c:${r.cat.color};--w:${r.cents / total}">${dot(r.cat, 1)}<span class="grow">${L(r.cat.name)}</span><span class="end"><b class="num">${thb(r.cents)}</b><span class="small num" style="color:var(--text)">${(r.cents / total * 100).toFixed(1)}%</span></span></li>`).join('')}</ol></section>`;
+  },
+  budgets() {
+    const list = CATS.filter(c => !c.income && c.role === 'SPENDING').map(cat => ({ cat, ...budgetOf(cat.id, ui.month) })), set = list.filter(b => b.limit), unset = list.filter(b => !b.limit), spent = sum(set, b => b.spent), limit = sum(set, b => b.limit);
+    return `${backBar(t('budgets'), 'home')}${monthBar('h2')}<div class="card pad"><div class="bar"><div><span class="small">${t('usedUp')}</span><p class="huge num" style="font-size:24px">${thb(spent)}</p></div><div style="text-align:right"><span class="small">${t('budgetAll')}</span><p class="num" style="font-weight:600;font-size:17px">${thb(limit)}</p></div></div>${meter(limit ? spent / limit : 0, spent >= limit ? 'over' : spent >= limit * .8 ? 'warn' : '')}</div>
+    <div class="card lines">${set.map(b => `<button class="pick" style="display:block" ${act('budget', b.cat.id)}><span class="bar" style="margin-bottom:8px;justify-content:flex-start">${dot(b.cat)}<span class="grow"><b>${L(b.cat.name)}</b><br><span class="small num">${t('of', thb(b.spent), thb(b.limit))}</span></span><b class="num ${b.cls ? 't-' + b.cls : ''}">${b.pct}%</b></span>${meter(b.pct / 100, b.cls)}<span class="small num ${b.cls === 'over' ? 't-over' : ''}">${b.spent >= b.limit ? t('budgetOver', thb(b.spent - b.limit)) : t('budgetLeft', thb(b.limit - b.spent))}</span></button>`).join('')}</div>
+    ${unset.length ? `<section><h2 class="day">${t('noBudget')}</h2><div class="card lines">${unset.map(b => `<button class="pick" ${act('budget', b.cat.id)}>${dot(b.cat)}<span class="grow"><b>${L(b.cat.name)}</b></span><span class="link">${t('setBudget')}</span></button>`).join('')}</div></section>` : ''}`;
+  },
+  plan() {
+    const all = comingUp(ui.horizon), into = sum(all.filter(e => e.income)), out = sum(all.filter(e => !e.income)), days = {};
+    all.forEach(e => (days[e.date] = days[e.date] || []).push(e));
+    const row = e => { const body = `<span class="dot ${e.income ? 'in' : 'out'}">${ic(e.card ? 'credit-card' : 'repeat-2')}</span><span class="grow"><b>${e.name}</b><br><span class="small">${e.detail}</span></span><b class="num ${e.income ? 't-in' : ''}">${e.income ? '+' : '-'}${thb(e.cents)}</b>`; return e.card ? `<button class="pick" ${act('card', e.card)}>${body}</button>` : `<div class="pick" style="background:none">${body}</div>`; };
+    return `${backBar(t('planTitle'), 'home')}<section class="fore" style="margin-top:8px">${mascot}<p>${t('netDays', ui.horizon)}</p><p class="huge num">${into >= out ? '+' : ''}${thb(into - out)}</p><p style="font-size:12.5px">${t('basis')}</p><dl><div><dt>${t('moneyIn')}</dt><dd>${thb(into)}</dd></div><div><dt>${t('moneyOut')}</dt><dd>${thb(out)}</dd></div></dl></section>
+    <div class="toggle pale" role="group" aria-label="${t('range')}">${[30, 60, 90].map(n => `<button aria-pressed="${ui.horizon === n}" ${act('horizon', n)}>${t('days', n)}</button>`).join('')}</div>
+    <section><div class="sec" style="margin-bottom:12px"><h2 style="font-size:17px">${t('ahead')}</h2><span class="small">${t('items', all.length)}</span></div><ol class="path">${Object.entries(days).map(([d, rows]) => `<li><h3>${dayLong(d)}</h3><div class="card lines" style="--x:0">${rows.map(row).join('')}</div></li>`).join('')}</ol></section>`;
+  }
+};
+const newest = (a, b) => a.date !== b.date ? (a.date < b.date ? 1 : -1) : (b.added || 0) - (a.added || 0);
+
+/* ---------- drawing. Focus stays on the same control after a redraw ---------- */
+const $ = id => document.getElementById(id);
+function draw(top) {
+  const el = document.activeElement, pane = el && el.closest('#home,#work,#nav'), tag = el && (el.dataset.act ? `[data-act="${el.dataset.act}"]${el.dataset.v === undefined ? '' : `[data-v="${el.dataset.v}"]`}` : el.dataset.in ? `[data-in="${el.dataset.in}"]` : null);
+  const route = shownRoute();
+  document.documentElement.lang = lang ? 'en' : 'th';
+  $('homePane').setAttribute('aria-label', t('home'));
+  $('home').innerHTML = wideScreen.matches ? `<div class="view">${SCREENS.home()}</div>` : '';
+  $('homePane').style.display = wideScreen.matches ? 'flex' : 'none';
+  $('work').innerHTML = `<div class="view">${SCREENS[route]()}</div>`;
+  const now = { card: 'cards', plan: 'home', budgets: 'home' }[route] || route;
+  const item = (r, icon) => `<button class="${r === 'home' ? 'only-phone' : ''}" ${act('go', r)}${now === r ? ' aria-current="page"' : ''}><span>${ic(icon)}</span>${t(r)}</button>`;
+  $('nav').innerHTML = item('home', 'house') + item('list', 'list') + `<button class="plus" ${act('go', 'add')} aria-label="${t('add')}"${now === 'add' ? ' aria-current="page"' : ''}><span>${ic('plus')}</span></button>` + item('cards', 'credit-card') + item('stats', 'chart-pie');
+  if (top) { $('work').scrollTop = 0; if (!wideScreen.matches) scrollTo(0, 0); }
+  if (pane && tag) { const again = pane.querySelector(tag); if (again) again.focus({ preventScroll: true }); else $('work').focus({ preventScroll: true }); }
+}
+function go(route, more = {}) { $('toast').classList.remove('on'); ui = { ...ui, month: TODAY.slice(0, 7), ...more, route }; draw(true); }
+let toastTimer;
+function say(text) { const el = $('toast'); el.querySelector('span').textContent = text; el.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 3200); }
+
+/* ---------- adding ---------- */
+const toCents = raw => Math.round(Number(raw) * 100) || 0;
+const showRaw = raw => { const [a, b] = raw.split('.'); return Number(a).toLocaleString('en-US') + (b === undefined ? '' : '.' + b); };
+function typeKey(raw, k) {
+  if (k === 'del') return raw.length > 1 ? raw.slice(0, -1) : '0';
+  if (k === '.') return raw.includes('.') ? raw : raw + '.';
+  if (/\.\d\d$/.test(raw) || raw.replace(/\..*/, '').length > 6 && !raw.includes('.')) return raw;
+  return raw === '0' ? k : raw + k;
+}
+function blocked() {
+  if (toCents(draft.raw) <= 0) return 'needAmount';
+  if (!draft.cat) return 'needCat';
+  if (draft.pay === 'CARD' && !draft.card) return 'needCard';
+  if (draft.split && !draft.what.trim()) return 'needWhat';
+  return null;
+}
+function saveDraft() {
+  if (blocked()) return;
+  const cents = toCents(draft.raw), id = state.nextId, base = { type: draft.type, cat: draft.cat, pay: draft.pay, card: draft.card, added: id };
+  if (draft.split) {
+    const plan = { id: 'n' + id, card: draft.card, name: draft.what.trim(), cents, months: draft.months };
+    const parts = splitParts(cents, plan.months, cardOf(plan.card), draft.date).map(p => ({ ...base, id: plan.id + '-' + p.no, cents: p.cents, date: p.date, note: plan.name, plan: plan.id, no: p.no, months: plan.months }));
+    state = { ...state, nextId: id + 1, plans: [...state.plans, plan], txns: [...state.txns, ...parts] };
+    say(t('okPlan', plan.months)); Demo.done('split');
+  } else {
+    state = { ...state, nextId: id + 1, txns: [...state.txns, { ...base, id: 'n' + id, cents, date: draft.date, note: draft.note.trim() }] };
+    say(t('okSaved')); if (draft.type === 'OUT') Demo.done('add');
+  }
+  draft = { ...freshDraft(), type: draft.type }; draw(true);
+}
+
+/* ---------- sheets ---------- */
+function openSheet(title, body, onSave) {
+  const box = $('sheet');
+  box.innerHTML = `<div class="bar"><h2 id="sheetTitle">${title}</h2><button class="round" type="button" data-close aria-label="${t('close')}">${ic('x')}</button></div><form class="stack" novalidate>${body}</form>`;
+  box.querySelector('[data-close]').onclick = () => box.close();
+  box.querySelector('form').onsubmit = ev => { ev.preventDefault(); if (onSave(box.querySelector('form').elements) !== false) box.close(); };
+  box.showModal();
+}
+$('sheet').addEventListener('click', ev => { if (ev.target === $('sheet')) $('sheet').close(); });
+const money = (label, cents) => `<label class="field">${label}<input name="amount" inputmode="decimal" autocomplete="off" value="${cents / 100}"></label><p class="why" style="margin:0;text-align:left;color:var(--red-fg)" role="alert" data-err></p>`;
+function readMoney(form, max, min = 1) {
+  const cents = Math.round(Number(form.amount.value.replace(/,/g, '')) * 100);
+  if (form.amount.value.trim() && cents >= min && cents <= max) return cents;
+  $('sheet').querySelector('[data-err]').textContent = t('tooMuch', thb(max)); form.amount.focus(); return null;
+}
+const MAX = 999999900, saveBtn = () => `<button class="btn">${t('saveOnly')}</button>`;
+const SHEETS = {
+  paybill(key) {
+    const c = cardOf(ui.card), b = closedBills(c).find(x => x.key === key);
+    openSheet(t('payTitle', L(c.name)), `<div class="sumline"><span>${t('billTotal')}</span><b class="num">${thb(b.total)}</b></div>${b.paid ? `<div class="sumline"><span>${t('paidSoFar')}</span><b class="num">${thb(b.paid)}</b></div>` : ''}${money(t('amount'), b.left)}${saveBtn()}`, form => {
+      const cents = readMoney(form, b.left); if (cents === null) return false;
+      state = { ...state, pays: [...state.pays, { card: c.id, cycle: key, cents, date: TODAY }] }; draw(); say(t('okPaid')); Demo.done('pay');
+    });
+  },
+  budget(id) {
+    openSheet(L(catOf(id).name), money(t('perMonth'), state.budgets[id] || 0) + saveBtn(), form => { const cents = readMoney(form, MAX); if (cents === null) return false; state = { ...state, budgets: { ...state.budgets, [id]: cents } }; draw(); say(t('okSaved')); });
+  },
+  wallet() {
+    openSheet(t('setWallet'), `<p>${t('walletHint')}</p>${money(t('amount'), walletNow())}${saveBtn()}`, form => { const cents = readMoney(form, MAX, 0); if (cents === null) return false; state = { ...state, wallet: { cents, asOf: TODAY } }; draw(); say(t('okSaved')); });
+  },
+  edit(id) {
+    const x = state.txns.find(e => e.id === id);
+    if (x.plan) return openSheet(L(x.note), `<div class="sumline"><span>${t('part', x.no, x.months)}, ${dayShort(x.date)}</span><b class="num">${thb(x.cents)}</b></div><p>${t('partHint')}</p><button class="btn soft">${t('close')}</button>`, () => {});
+    openSheet(t('edit'), `${money(t('amount'), x.cents)}<label class="field">${t('note')}<input name="note" maxlength="60" value="${esc(L(x.note) || '')}"></label><div class="duo"><button class="btn soft" type="button" data-del>${t('remove')}</button>${saveBtn()}</div>`, form => {
+      const cents = readMoney(form, MAX); if (cents === null) return false;
+      const note = form.note.value.trim(); state = { ...state, txns: state.txns.map(e => e.id === id ? { ...e, cents, note: note === L(e.note) ? e.note : note } : e) }; draw(); say(t('okSaved'));
+    });
+    $('sheet').querySelector('[data-del]').onclick = () => { state = { ...state, txns: state.txns.filter(e => e.id !== id) }; $('sheet').close(); draw(); say(t('okGone')); };
+  }
+};
+
+/* ---------- clicks ---------- */
+const ACTIONS = {
+  go: v => { go(v); if (v === 'stats' || v === 'plan') Demo.done(v); },
+  card: v => go('card', { card: v }), lang: v => { lang = +v; draw(); }, month: v => { ui = { ...ui, month: addMonths(ui.month, +v) }; draw(); }, horizon: v => { ui = { ...ui, horizon: +v }; draw(); },
+  quick: v => { draft = { ...freshDraft(), type: v, pay: v === 'IN' ? 'BANK' : 'CASH' }; go('add'); },
+  type: v => { draft = { ...draft, type: v, cat: null, split: false }; draw(); }, key: v => { draft = { ...draft, raw: typeKey(draft.raw, v) }; draw(); }, cat: v => { draft = { ...draft, cat: v }; draw(); },
+  paytype: v => { draft = { ...draft, pay: v, ...(v === 'CARD' ? {} : { card: null, split: false }) }; draw(); }, pickcard: v => { draft = { ...draft, card: v }; draw(); }, split: () => { draft = { ...draft, split: !draft.split }; draw(); }, months: v => { draft = { ...draft, months: +v }; draw(); },
+  save: saveDraft, ...SHEETS
+};
+document.addEventListener('click', ev => { const el = ev.target.closest('[data-act]'); if (el) ACTIONS[el.dataset.act](el.dataset.v); });
+document.addEventListener('input', ev => {
+  const key = ev.target.dataset.in; if (!key) return;
+  if (key === 'filter') { ui = { ...ui, filter: ev.target.value }; draw(); return; }
+  draft = { ...draft, [key]: ev.target.value };
+  const why = blocked(); $('why').textContent = why ? t(why) : ''; document.querySelector('[data-act=save]').setAttribute('aria-disabled', !!why);
+});
+document.addEventListener('keydown', ev => {
+  if (shownRoute() !== 'add' || $('sheet').open || ev.ctrlKey || ev.metaKey || ev.altKey || /INPUT|SELECT/.test(ev.target.tagName)) return;
+  const k = ev.key === 'Backspace' ? 'del' : ev.key; if (/^(\d|\.|del)$/.test(k)) { ev.preventDefault(); ACTIONS.key(k); }
+});
+wideScreen.addEventListener('change', () => draw());
+
+/* ---------- start ---------- */
+function start() { state = freshState(); draft = freshDraft(); const q = new URLSearchParams(location.search), v = q.get('view'); if (q.get('lang')) lang = q.get('lang') === 'th' ? 0 : 1; if ($('sheet').open) $('sheet').close(); go(ROUTES.includes(v) && v !== 'card' ? v : 'home'); }
+Demo.init({
+  onReset: start,
+  steps: [
+    { id: 'add', text: 'Record a ฿120 lunch: type the amount, pick Food and save.', target: '#work .keys', show: () => { draft = freshDraft(); go('add'); } },
+    { id: 'split', text: 'Split a ฿9,900 phone into 10 monthly payments on a card.', target: '#work .inst', show: () => { draft = { ...freshDraft(), raw: '9900', cat: 'shop', pay: 'CARD', card: 'main', split: true, what: L(['มือถือใหม่', 'New phone']) }; go('add'); } },
+    { id: 'pay', text: 'Pay the Travel card bill that is due in 3 days.', target: '#work [data-bill]', show: () => go('card', { card: 'trip' }) },
+    { id: 'stats', text: 'Open Stats to see where the money went.', target: '#nav [data-v=stats]' },
+    { id: 'plan', text: 'Open Plan to see the next 30 days.', target: '[data-act=go][data-v=plan]', show: () => { if (!wideScreen.matches) go('home'); } }
+  ]
+});
+start();
+</script>
+</body>
+</html>
