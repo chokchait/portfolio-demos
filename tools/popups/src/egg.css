@@ -1,0 +1,5 @@
+:root { --card: #ff9b80; }
+canvas, .crack { touch-action: none; }
+.crack { min-height: 92px; border-radius: 46px; font-size: 27px; transition: transform .06s; }
+.crack:active { transform: scale(.95); }
+@media (max-height: 600px) { .crack { min-height: 80px; } }

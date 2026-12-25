@@ -59,6 +59,32 @@ function text(value, x, y, size, color, weight = 800) {
   ctx.font = `${weight} ${size}px Onest, "Noto Thai", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = color; ctx.fillText(value, x, y);
 }
 
+/** What the player can see, in drawing units. Wider or taller than W x H on some screens. */
+const edges = () => ({ l: -view.x / view.s, r: (canvas.clientWidth - view.x) / view.s, t: -view.y / view.s, b: H + UNDER });
+const spot = event => { const box = canvas.getBoundingClientRect(); return { x: (event.clientX - box.left - view.x) / view.s, y: (event.clientY - box.top - view.y) / view.s }; };
+/** One action for finger, key and screen reader. A held key counts once. */
+function press(el, run) {
+  el.addEventListener('pointerdown', e => { if (!e.button) run(e); });
+  el.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); if (!e.repeat) run(e); });
+  el.addEventListener('keyup', e => { if (e.key === ' ') e.preventDefault(); });
+  el.addEventListener('click', e => { if (e.detail === 0) run(e); });
+}
+/** Real buttons on top of places in the picture, so keys and screen readers can reach them. */
+let spots = [];
+function addSpots(places, size, run) {
+  spots = places.map(([x, y], i) => { const el = document.createElement('button'); el.type = 'button'; el.className = 'spot'; $('.stage').append(el); press(el, () => run(i)); return { el, x, y, size }; });
+}
+function placeSpots() {
+  for (const { el, x, y, size } of spots) { el.hidden = !!ending; el.style.cssText = `left:${view.x + (x - size / 2) * view.s}px;top:${view.y + (y - size / 2) * view.s}px;width:${size * view.s}px;height:${size * view.s}px`; }
+}
+/** Short words that float up, such as +10. */
+let pops = [];
+const pop = (value, x, y, color = '#fffdf3', size = 24) => { pops = [...pops, { value, x: clamp(x, 46, W - 46), y, color, size, at: 0 }]; };
+function drawPops(dt) {
+  pops = pops.map(p => ({ ...p, at: p.at + dt })).filter(p => p.at < .9);
+  for (const p of pops) { ctx.save(); ctx.globalAlpha = clamp((.9 - p.at) * 4); ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = '#0b2818'; const y = p.y - (calm ? 0 : ease(p.at / .6) * 24); text(p.value, p.x, y, p.size, p.color); ctx.strokeText(p.value, p.x, y); ctx.fillText(p.value, p.x, y); ctx.restore(); }
+}
+
 // ---------- confetti ----------
 let bits = [];
 function party(x, y, colors) {
@@ -81,8 +107,11 @@ const COMMON = {
   th: { close: 'ปิด', again: 'เล่นอีกครั้ง', keep: 'เก็บรางวัล', sample: 'รางวัลตัวอย่าง', gone: 'รางวัลรอบนี้หมดแล้ว', goneSub: 'รอบหน้าเราจะบอกคุณก่อน', done: 'กลับไปที่แอป', reopen: 'เปิดเกมอีกครั้ง' },
   en: { close: 'Close', again: 'Play again', keep: 'Save it', sample: 'Sample reward', gone: 'All rewards are gone', goneSub: 'We will tell you first next time', done: 'Back to the app', reopen: 'Open the game again' },
 };
+/** The reward in words. A reward can depend on how the round went. */
+const prizeName = (lang, result) => { const v = GAME.text[lang][result.prize]; return typeof v === 'function' ? v(result) : v; };
 const t = (key, ...args) => { const v = GAME.text[settings.lang][key] ?? COMMON[settings.lang][key]; return typeof v === 'function' ? v(...args) : v; };
-let round = 0, startedAt = 0, ending = null, open = false;
+let round = 0, startedAt = 0, ending = null, open = false, readyTimer = 0;
+const ready = () => $('.end').classList.contains('ready');
 const seconds = () => startedAt ? Math.round((performance.now() - startedAt) / 100) / 10 : 0;
 const begin = () => { if (!startedAt) startedAt = performance.now(); };
 function headline(title, sub) { $('h1').textContent = title; $('.sub').textContent = sub; }
@@ -97,7 +126,7 @@ function paint() {
   const { result } = ending, prize = result.prize && settings.rewards;
   headline(...GAME.ending(result));
   $('.prize').hidden = !result.prize;
-  $('.prize b').textContent = prize ? t(result.prize) : t('gone');
+  $('.prize b').textContent = prize ? prizeName(settings.lang, result) : t('gone');
   $('.prize small').textContent = prize ? t('sample') : t('goneSub');
   const main = $('.end .cta'), other = $('.end .again');
   main.textContent = prize ? t('keep') : result.prize ? t('done') : t('again');
@@ -109,9 +138,10 @@ function finish(result) {
   send(result.event, { ...result.props, reward: result.prize ? (settings.rewards ? result.prize : 'none_left') : 'none', plays: round, seconds: seconds() }, result.profile);
   paint();
   $('.end').classList.add('reveal');
+  readyTimer = setTimeout(() => $('.end').classList.add('ready'), 600);   // a player who is still tapping must not press Save by accident
   if (document.activeElement === document.body || $('.card').contains(document.activeElement)) $('.end .cta').focus({ preventScroll: true });
 }
-function start() { round += 1; startedAt = 0; ending = null; bits = []; GAME.reset(); paint(); }
+function start() { clearTimeout(readyTimer); $('.end').classList.remove('ready'); round += 1; startedAt = 0; ending = null; bits = []; pops = []; GAME.reset(); paint(); }
 function show(focus) {
   open = true; $('.card').hidden = $('.scrim').hidden = false; $('.reopen').hidden = true;
   send('popup_game_opened', { game: GAME.id });
@@ -132,15 +162,16 @@ function frame(now) {
   fit();
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.setTransform(view.dpr * view.s, 0, 0, view.dpr * view.s, view.dpr * view.x, view.dpr * view.y);
-  GAME.draw(dt); drawParty(dt);
+  placeSpots(); GAME.draw(dt); drawPops(dt); drawParty(dt);
   requestAnimationFrame(frame);
 }
 $('.x').addEventListener('click', () => close('button'));
 $('.reopen').addEventListener('click', () => show(true));
-$('.end .again').addEventListener('click', () => { start(); $('.card').focus({ preventScroll: true }); });
+$('.end .again').addEventListener('click', () => { if (!ready()) return; start(); $('.card').focus({ preventScroll: true }); });
 $('.end .cta').addEventListener('click', () => {
+  if (!ready()) return;
   if (!ending.result.prize) { start(); $('.card').focus({ preventScroll: true }); return; }
-  if (settings.rewards) { send('reward_saved', { game: GAME.id, reward: ending.result.prize }); tell({ type: 'reward', label: { th: GAME.text.th[ending.result.prize], en: GAME.text.en[ending.result.prize] } }); }
+  if (settings.rewards) { send('reward_saved', { game: GAME.id, reward: ending.result.prize }); tell({ type: 'reward', label: { th: prizeName('th', ending.result), en: prizeName('en', ending.result) } }); }
   close(settings.rewards ? 'reward' : 'button');
 });
 document.addEventListener('keydown', event => {

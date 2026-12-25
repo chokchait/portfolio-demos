@@ -36,8 +36,13 @@ canvas { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% + 1
 .prize small { display: block; font-size: 13px; font-weight: 600; color: #3f5a49; }
 .reveal { animation: rise .4s cubic-bezier(.2, 1.1, .35, 1); }
 .reopen { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 14px 24px; border-radius: 28px; background: #0c6a3b; color: #fff; font-weight: 700; }
+.big { min-height: 72px; border-radius: 36px; margin-bottom: 14px; }
+.spot { position: absolute; padding: 0; background: none; border-radius: 50%; }
+.meter { position: relative; display: grid; place-items: center; width: 100%; min-height: 72px; padding: 0 20px; margin-bottom: 14px; border-radius: 36px; overflow: hidden; background: #fffdf3; color: #0b2818; font-size: 21px; font-weight: 800; }
+.meter::before { content: ""; position: absolute; inset: 0; background: #ffcf26; transform-origin: 0 50%; transform: scaleX(var(--left, 1)); }
+.meter span { position: relative; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-@media (max-height: 600px) { .card, [data-format="full"] .card { grid-template-rows: auto minmax(0, 1fr) 142px; } .card { height: calc(100% - 24px); } [data-format="full"] .head { padding-top: 24px; } [data-format="full"] .x { top: 14px; } [data-format="sheet"] .card { height: calc(100% - 28px); } .foot { padding-bottom: 12px; } .prize { min-height: 54px; } }
+@media (max-height: 600px) { .card, [data-format="full"] .card { grid-template-rows: auto minmax(0, 1fr) 142px; } .card { height: calc(100% - 24px); } [data-format="full"] .head { padding-top: 24px; } [data-format="full"] .x { top: 14px; } [data-format="sheet"] .card { height: calc(100% - 28px); } .foot { padding-bottom: 12px; } .big, .meter { min-height: 64px; margin-bottom: 8px; } .prize { min-height: 54px; } }
 @media (max-width: 345px), (max-height: 600px) { h1 { font-size: 23px; } :lang(th) h1 { font-size: 22px; } .sub { font-size: 14.5px; } .head { padding-top: 18px; min-height: 92px; } .foot { padding-inline: 12px; } .prize b { font-size: 17px; } .again { padding: 0 12px; } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes pop { from { opacity: 0; transform: translate(-50%, -46%) scale(.86); } }

@@ -1,0 +1,4 @@
+:root { --card: #c3ede2; }
+.foot { background: #3fae68; }
+.play .cta { background: #ffcf26; color: #0b2818; }
+canvas { touch-action: manipulation; }

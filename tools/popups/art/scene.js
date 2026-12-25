@@ -8,6 +8,7 @@ const vinyl = (color, more) => new THREE.MeshPhysicalMaterial({ color, roughness
 
 const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
 renderer.shadowMap.enabled = true;
+renderer.localClippingEnabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.toneMappingExposure = 1.14;
@@ -308,6 +309,174 @@ function candle() {
   return g;
 }
 
+// ---------- fishing ----------
+function face(g, at, size, dark) { const m = add(g, ball(size), dark, ...at); m.scale.z = 0.6; m.castShadow = false; }
+/** Side view, looking right. bend swings the tail for the swimming frames. */
+function fish(color, belly, fin, bend) {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const shape = ball(1, 64, 40), at = shape.attributes.position, colors = [], top = new THREE.Color(color), low = new THREE.Color(belly);
+  for (let i = 0; i < at.count; i++) {
+    let x = at.getX(i), y = at.getY(i), z = at.getZ(i);
+    const thin = x < 0 ? 1 + x * 0.42 : 1 - x * 0.08; y *= 0.8 * thin; z *= 0.58 * thin;
+    z += x < 0 ? bend * x * x * 0.5 : 0; at.setXYZ(i, x * 1.12, y, z);
+    const c = top.clone().lerp(low, THREE.MathUtils.smoothstep(-y, 0.12, 0.34)); colors.push(c.r, c.g, c.b);
+  }
+  shape.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3)); shape.computeVertexNormals();
+  add(body, shape, vinyl('#ffffff', { vertexColors: true }));
+  const finMat = leafMat(fin), tail = new THREE.Group(); tail.position.set(-1.0, 0, bend * 0.5); tail.rotation.y = -bend * 1.0; body.add(tail);
+  [[1, 0.95], [-1, 0.95]].forEach(([s, l]) => { const f = add(tail, leafGeometry(l, 0.3, 0.2, 0.09), finMat); f.rotation.z = Math.PI / 2 - s * 0.62; });
+  const back = add(body, leafGeometry(0.75, 0.3, 0.3, 0.09), finMat, 0.12, 0.62, 0); back.rotation.z = 0.95;
+  const side = add(body, leafGeometry(0.55, 0.22, 0.4, 0.08), finMat, 0.12, -0.12, 0.55); side.rotation.set(0.35, 0, 2.0 + bend * 0.5);
+  const white = add(body, ball(0.27), vinyl('#ffffff'), 0.62, 0.17, 0.4); white.scale.z = 0.5; white.castShadow = false;
+  face(body, [0.69, 0.18, 0.52], 0.155, vinyl(C.ink, { roughness: 0.18, clearcoat: 1 }));
+  add(body, ball(0.05, 14, 10), new THREE.MeshBasicMaterial({ color: '#fff' }), 0.65, 0.25, 0.62).castShadow = false;
+  add(body, tube([[0.92, -0.16, 0.36], [0.84, -0.23, 0.42], [0.73, -0.22, 0.47]], 0.035, 16), vinyl(C.ink)).castShadow = false;
+  g.rotation.y = -0.16;
+  return g;
+}
+function boot() {
+  const g = new THREE.Group(), m = vinyl('#b5713c'), sole = vinyl(C.cream);
+  add(g, turned([[0, -0.6], [0.5, -0.6], [0.5, 0.1], [0.53, 0.95], [0.44, 0.95], [0.4, 0.3], [0, 0.2]]), m, -0.36, 0.1, 0);
+  const heel = add(g, ball(0.55), m, -0.34, -0.42, 0); heel.scale.y = 0.8;
+  const toe = add(g, ball(0.55), m, 0.32, -0.46, 0); toe.scale.set(1.35, 0.78, 1);
+  const s = add(g, new THREE.CapsuleGeometry(0.2, 1.25, 10, 30).rotateZ(Math.PI / 2), sole, 0.16, -0.86, 0); s.scale.z = 2.5;
+  add(g, new THREE.TorusGeometry(0.52, 0.12, 14, 60).rotateX(Math.PI / 2), sole, -0.36, 1.05, 0);
+  return g;
+}
+function boat() {
+  const g = new THREE.Group(), shape = ball(1, 72, 40), at = shape.attributes.position;
+  for (let i = 0; i < at.count; i++) { let x = at.getX(i), y = at.getY(i), z = at.getZ(i); y = y > 0 ? y * 0.05 : y; at.setXYZ(i, x * 1.9, y * 0.85 + Math.pow(Math.abs(x), 3) * 0.24, z * 0.95); }
+  shape.computeVertexNormals(); add(g, shape, vinyl(C.coral));
+  const rim = []; for (let i = 0; i <= 64; i++) { const a = i / 64 * Math.PI * 2, x = Math.cos(a); rim.push([x * 1.9, 0.04 + Math.pow(Math.abs(x), 3) * 0.24, Math.sin(a) * 0.95]); }
+  add(g, tube(rim, 0.11, 160), vinyl(C.cream));
+  add(g, tube([[0.5, 0.0, 0.3], [1.1, 0.9, 0.3], [1.9, 1.65, 0.3], [2.55, 1.85, 0.3]], 0.06), vinyl(C.leaf));
+  return g;
+}
+function hook() {
+  const g = new THREE.Group(), m = vinyl(C.yellow, { roughness: 0.25 });
+  add(g, tube([[0, 1, 0], [0, 0.1, 0], [-0.08, -0.45, 0], [-0.42, -0.62, 0], [-0.72, -0.4, 0], [-0.74, 0.02, 0]], 0.12), m);
+  add(g, ball(0.12), m, -0.74, 0.02, 0); add(g, ball(0.2), vinyl(C.coral), 0, 1.02, 0);
+  return g;
+}
+function weed(color) {
+  const g = new THREE.Group();
+  [[-0.35, 2.0, 0.24, 0.25], [0.05, 2.7, 0.28, -0.05], [0.42, 1.6, 0.22, -0.3]].forEach(([x, l, w, lean]) => { const f = add(g, leafGeometry(l, w, 0.5, 0.08), leafMat(color), x, 0, 0); f.rotation.z = lean; });
+  return g;
+}
+
+// ---------- shopping basket ----------
+/** The front half is a second picture, so a sweet can fall in between. */
+function basket(front) {
+  const g = new THREE.Group(), clip = front ? [new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.02)] : [];
+  const m = c => vinyl(c, { side: THREE.DoubleSide, clippingPlanes: clip });
+  add(g, turned([[0, -1.3], [1.25, -1.3], [1.42, -1.2], [1.86, 0.32], [1.76, 0.32], [1.34, -1.1], [0, -1.16]], false), m(C.leaf));
+  [-0.28, -0.72].forEach(y => { const radius = 1.86 - (0.32 - y) * 0.29; add(g, new THREE.TorusGeometry(radius, 0.07, 12, 90).rotateX(Math.PI / 2), m('#5cd08c'), 0, y, 0).castShadow = false; });
+  for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2; add(g, tube([[Math.sin(a) * 1.45, -1.15, Math.cos(a) * 1.45], [Math.sin(a) * 1.86, 0.28, Math.cos(a) * 1.86]], 0.06, 6), m('#5cd08c')).castShadow = false; }
+  add(g, new THREE.TorusGeometry(1.83, 0.14, 16, 100).rotateX(Math.PI / 2), m(C.cream), 0, 0.34, 0);
+  if (!front) { const arc = []; for (let i = 0; i <= 24; i++) { const a = i / 24 * Math.PI; arc.push([Math.cos(a) * 1.78, 0.36 + Math.sin(a) * 1.55, -0.25]); } add(g, tube(arc, 0.12, 90), vinyl(C.yellow)); }
+  return g;
+}
+
+// ---------- claw machine ----------
+function toy(kind, wing = 0) {
+  const g = new THREE.Group();
+  const main = { cat: C.yellow, bear: '#c98a55', frog: '#7ccb4a', bunny: C.white, chick: C.coral }[kind], m = vinyl(main), pale = vinyl(C.cream), dark = vinyl(C.ink, { roughness: 0.18, clearcoat: 1 });
+  const head = add(g, ball(0.92, 64, 44), m, 0, 0.62, 0); head.scale.set(1.1, 0.92, 0.94);
+  const body = add(g, ball(0.6), m, 0, -0.5, 0); body.scale.set(1, 1.05, 0.86);
+  const tum = add(g, ball(0.42), pale, 0, -0.5, 0.25); tum.scale.set(0.95, 1, 0.74);
+  [-1, 1].forEach(s => {
+    const arm = add(g, ball(0.2), m, s * 0.62, -0.34, 0.14); arm.scale.set(0.85, 1.5, 0.85); arm.rotation.z = s * 0.55;
+    if (wing) { arm.scale.set(1.0, 2.5, 0.6); arm.position.set(s * 0.82, wing > 0 ? 0.02 : -0.5, 0); arm.rotation.z = s * (wing > 0 ? 2.2 : 0.75); }
+    const foot = add(g, ball(0.26), m, s * 0.33, -1.03, 0.2); foot.scale.set(1, 0.72, 1.25);
+    const big = kind === 'frog', ex = big ? 0.5 : 0.38, ey = big ? 1.42 : 0.62, ez = big ? 0.34 : 0.8;
+    if (big) { add(g, ball(0.34), m, s * 0.5, 1.36, 0.08); add(g, ball(0.25), vinyl('#ffffff'), s * 0.5, 1.4, 0.2).castShadow = false; }
+    const eye = add(g, ball(0.13), dark, s * ex, ey, ez); eye.scale.set(0.88, 1.15, 0.6); eye.castShadow = false;
+    add(g, ball(0.042, 12, 8), new THREE.MeshBasicMaterial({ color: '#fff' }), s * ex - 0.04, ey + 0.07, ez + 0.08).castShadow = false;
+    const cheek = add(g, ball(0.15), vinyl('#ff8f73', { roughness: 0.6, clearcoat: 0.1 }), s * 0.66, 0.38, 0.62); cheek.scale.set(1, 0.68, 0.4); cheek.rotation.y = s * 0.7; cheek.castShadow = false;
+    if (kind === 'cat') { const e = add(g, new THREE.ConeGeometry(0.34, 0.62, 40), m, s * 0.62, 1.42, 0); e.rotation.z = -s * 0.36; const i = add(g, new THREE.ConeGeometry(0.19, 0.4, 32), vinyl(C.coral), s * 0.61, 1.38, 0.17); i.rotation.z = -s * 0.36; }
+    if (kind === 'bear') { add(g, ball(0.34), m, s * 0.74, 1.28, 0); const i = add(g, ball(0.2), pale, s * 0.75, 1.29, 0.2); i.scale.z = 0.6; }
+    if (kind === 'bunny') { const e = add(g, ball(0.26), m, s * 0.36, 1.85, 0); e.scale.set(0.9, 2.5, 0.7); e.rotation.z = -s * 0.16; const i = add(g, ball(0.15), vinyl('#ffab98'), s * 0.36, 1.85, 0.13); i.scale.set(0.9, 2.6, 0.6); i.rotation.z = -s * 0.16; }
+  });
+  if (kind === 'chick') { const b = add(g, ball(0.27), vinyl(C.yellow), 0, 0.4, 0.86); b.scale.set(1.25, 0.5, 0.85); [-0.14, 0.02, 0.18].forEach((x, i) => { const f = add(g, ball(0.13), m, x, 1.5 + (i === 1 ? 0.1 : 0), 0); f.scale.y = 1.7; f.rotation.z = -x * 2; }); }
+  else {
+    if (kind === 'bear') { const z = add(g, ball(0.3), pale, 0, 0.36, 0.74); z.scale.set(1.15, 0.85, 0.6); }
+    if (kind !== 'frog') { const n = add(g, ball(0.075), kind === 'bunny' ? vinyl(C.coral) : dark, 0, 0.46, kind === 'bear' ? 0.94 : 0.87); n.scale.set(1.3, 0.85, 0.7); n.castShadow = false; }
+    const wide = kind === 'frog' ? 0.32 : 0.12, y0 = kind === 'frog' ? 0.52 : 0.34, z0 = kind === 'bear' ? 0.93 : 0.86;
+    add(g, tube([[-wide, y0, z0 - wide * 0.25], [-wide * 0.5, y0 - 0.08, z0], [0, y0 - (kind === 'frog' ? 0.1 : 0.03), z0 + 0.01], [wide * 0.5, y0 - 0.08, z0], [wide, y0, z0 - wide * 0.25]], 0.032, 30), dark).castShadow = false;
+  }
+  return g;
+}
+function claw(open) {
+  const g = new THREE.Group(), metal = vinyl(C.cream, { roughness: 0.25 });
+  add(g, turned([[0, 0.62], [0.26, 0.6], [0.34, 0.42], [0.62, 0.22], [0.72, 0], [0.66, -0.14], [0, -0.16]]), vinyl(C.yellow));
+  [[-1, 0], [1, 0], [0, 1]].forEach(([sx, sz]) => {
+    const w = 0.55 + open * 0.55, tip = 0.12 + open * 0.75, pts = [[0.42, -0.08], [w + 0.12, -0.5], [w + 0.08, -1.0], [tip, -1.45]];
+    add(g, tube(pts.map(([d, y]) => [sx * d, y, sz * d]), 0.1), metal); add(g, ball(0.13), vinyl(C.coral), sx * tip, -1.45, sz * tip);
+  });
+  return g;
+}
+const rounded = (shape, x, y, w, h, r) => { shape.moveTo(x + r, y); shape.lineTo(x + w - r, y); shape.quadraticCurveTo(x + w, y, x + w, y + r); shape.lineTo(x + w, y + h - r); shape.quadraticCurveTo(x + w, y + h, x + w - r, y + h); shape.lineTo(x + r, y + h); shape.quadraticCurveTo(x, y + h, x, y + h - r); shape.lineTo(x, y + r); shape.quadraticCurveTo(x, y, x + r, y); return shape; };
+function booth() {
+  const g = new THREE.Group();
+  const outer = rounded(new THREE.Shape(), -4, -4, 8, 8.1, 0.9); outer.holes.push(rounded(new THREE.Path(), -3.35, -3.2, 6.7, 6.5, 0.6));
+  add(g, new THREE.ExtrudeGeometry(outer, { depth: 0.5, bevelEnabled: true, bevelThickness: 0.16, bevelSize: 0.12, bevelSegments: 8, curveSegments: 24 }), vinyl(C.leaf));
+  [-3, -2, -1, 0, 1, 2, 3].forEach((x, i) => add(g, ball(0.17), vinyl(i % 2 ? C.cream : C.yellow), x, 3.72, 0.68));
+  return g;
+}
+function balls() {
+  const g = new THREE.Group(), colors = [C.leaf, C.yellow, C.cream, C.mint, C.lime], b = ball(0.36, 32, 22), mats = colors.map(c => vinyl(c));
+  for (let row = 0; row < 3; row++) for (let i = 0; i < 12; i++) add(g, b, mats[(i * 3 + row * 2 + (i % 4)) % 5], -3.4 + i * 0.62 + (row % 2) * 0.3, -0.42 * row + 0.08 * Math.sin(i * 2.7 + row), row * 0.4);
+  return g;
+}
+
+// ---------- small parts for the 2D scenes ----------
+function mole(gold) {
+  const g = new THREE.Group(), m = vinyl('#9a6a4c'), pale = vinyl('#f3d3b4'), dark = vinyl(C.ink, { roughness: 0.18, clearcoat: 1 });
+  const body = add(g, new THREE.CapsuleGeometry(0.86, 0.9, 24, 60), m, 0, 0, 0); body.scale.z = 0.88;
+  const snout = add(g, ball(0.44), pale, 0, 0.36, 0.66); snout.scale.set(1.15, 0.8, 0.7);
+  const nose = add(g, ball(0.2), vinyl(C.coral), 0, 0.56, 1.0); nose.scale.set(1.25, 0.85, 0.7);
+  add(g, new THREE.CapsuleGeometry(0.1, 0.1, 8, 20), vinyl('#ffffff'), 0, 0.12, 0.95).castShadow = false;
+  [-1, 1].forEach(s => {
+    const eye = add(g, ball(0.12), dark, s * 0.38, 0.84, 0.66); eye.scale.set(0.9, 1.2, 0.6); add(g, ball(0.04, 12, 8), new THREE.MeshBasicMaterial({ color: '#fff' }), s * 0.38 - 0.03, 0.91, 0.75);
+    const paw = add(g, ball(0.27), pale, s * 0.66, -0.3, 0.72); paw.scale.set(1, 0.72, 0.8);
+  });
+  if (gold) { add(g, turned([[0, 0.72], [0.5, 0.62], [0.84, 0.2], [0.9, -0.08], [0, -0.08]]), vinyl(C.yellow), 0, 1.2, 0); add(g, new THREE.TorusGeometry(0.86, 0.1, 14, 70).rotateX(Math.PI / 2), vinyl(C.yellow), 0, 1.16, 0); add(g, ball(0.19), vinyl('#ffffff'), 0, 1.5, 0.74); }
+  return g;
+}
+function mallet() {
+  const g = new THREE.Group();
+  add(g, new THREE.CapsuleGeometry(0.13, 2.2, 10, 24), vinyl(C.cream), 0, -1.0, 0);
+  add(g, new THREE.CapsuleGeometry(0.5, 0.7, 20, 40).rotateZ(Math.PI / 2), vinyl(C.coral), 0, 0.4, 0);
+  [-0.42, 0.42].forEach(x => add(g, new THREE.TorusGeometry(0.5, 0.07, 12, 50).rotateY(Math.PI / 2), vinyl(C.yellow), x, 0.4, 0));
+  return g;
+}
+function bush(berries) {
+  const g = new THREE.Group();
+  [[0, 0.1, 0, 0.95], [-0.85, -0.18, 0.1, 0.68], [0.85, -0.18, 0.1, 0.68], [-0.45, 0.2, 0.3, 0.62], [0.48, 0.16, 0.34, 0.62], [0, -0.28, 0.62, 0.66], [-1.25, -0.42, 0, 0.42], [1.25, -0.42, 0, 0.42]].forEach(([x, y, z, r], i) => add(g, ball(r), vinyl(i % 3 === 1 ? '#3dbb6d' : i % 3 ? '#23a05a' : '#2dae63'), x, y, z));
+  berries.forEach(([x, y, z]) => add(g, ball(0.13), vinyl(C.coral), x, y, z));
+  return g;
+}
+const eggRadius = y => 0.98 * Math.sqrt(Math.max(0, 1 - (y / 1.28) ** 2)) * (1 - y * 0.13);
+function eggShell(from, to, jag) {
+  const pts = []; for (let i = 0; i <= 60; i++) { const y = from + (to - from) * i / 60; pts.push(new THREE.Vector2(eggRadius(y), y)); }
+  const shape = new THREE.LatheGeometry(pts, 96), at = shape.attributes.position;
+  if (jag) for (let i = 0; i < at.count; i++) { const y = at.getY(i), k = Math.max(0, 1 - Math.abs(y) / 0.3), a = Math.atan2(at.getX(i), at.getZ(i)) / (Math.PI * 2) * 11; at.setY(i, y + (Math.abs((a % 1 + 1) % 1 - 0.5) * 4 - 1) * 0.13 * k); }
+  shape.computeVertexNormals(); return shape;
+}
+function egg(cracks) {
+  const g = new THREE.Group(); add(g, eggShell(-1.28, 1.28), vinyl('#fff3dc'));
+  const line = vinyl('#7a4a24', { clearcoat: 0 });
+  for (let k = 0; k < cracks; k++) { const pts = []; for (let i = 0; i <= 13; i++) { const a = -0.95 + (k ? 0.2 : 0) + i / 13 * 1.75, y = (k ? -0.3 : 0.12) + (i % 2 ? 0.14 : -0.1); pts.push([Math.sin(a) * (eggRadius(y) + 0.005), y, Math.cos(a) * (eggRadius(y) + 0.005)]); }
+    for (let i = 0; i < pts.length - 1; i++) add(g, tube([pts[i], pts[i].map((v, j) => (v + pts[i + 1][j]) / 2 * 1.004), pts[i + 1]], 0.03, 6), line).castShadow = false; }
+  return g;
+}
+function shell(top) { const g = new THREE.Group(); add(g, eggShell(top ? 0 : -1.28, top ? 1.28 : 0, true), vinyl('#fff3dc', { side: THREE.DoubleSide })); g.rotation.x = top ? -0.35 : 0.35; return g; }
+function yolk() { const g = new THREE.Group(), w = add(g, ball(1), vinyl('#fffdf3'), 0, 0, 0); w.scale.set(1.15, 0.36, 0.95); const y = add(g, ball(0.55), vinyl('#ffb91f', { roughness: 0.2 }), 0, 0.26, 0.1); y.scale.y = 0.8; return g; }
+function bowl(front) {
+  const g = new THREE.Group(), clip = front ? [new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.02)] : [], m = c => vinyl(c, { side: THREE.DoubleSide, clippingPlanes: clip });
+  add(g, turned([[0, -1.2], [0.8, -1.2], [0.86, -1.0], [1.7, -0.55], [2.1, 0.2], [2.0, 0.2], [1.6, -0.45], [0, -0.95]], false), m(C.leaf)); add(g, new THREE.TorusGeometry(2.05, 0.11, 16, 110).rotateX(Math.PI / 2), m(C.cream), 0, 0.22, 0); return g;
+}
+
 // ---------- sheet ----------
 // name: [build, width, height, centre y, pixels per unit]. World units, so the games can place parts exactly.
 const LAYERS = [[1.78, '#8ccf62', C.cream, C.yellow], [1.6, C.yellow, C.coral, null], [1.42, '#fff3d2', '#62c98a', C.coral], [1.24, C.coral, C.cream, null], [1.06, '#8ccf62', C.yellow, C.cream]];
@@ -322,6 +491,21 @@ const sheet = {
   can: [can, 4.9, 3.6, 0.2, 80],
   'cake-stand': [stand, 4.6, 2.6, -0.6, 100], 'cake-holder': [holder, 1.9, 2.4, 0.95, 100], 'cake-topper': [topper, 2.1, 2.7, 1.1, 100], 'cake-candle': [candle, 0.5, 1.7, 0.72, 100],
 };
+[['small', '#b9e34e', '#fbffe0', C.leaf], ['mid', C.coral, '#ffe3cf', '#ff9b5a'], ['gold', '#ffc51c', '#fff6c8', '#ff8a2b']].forEach(([name, ...c]) => [-1, 0, 1].forEach(b => { sheet[`fish-${name}-${b + 1}`] = [() => fish(...c, b * 0.55), 3.9, 2.6, 0.1, 58]; }));
+['cat', 'bear', 'frog', 'bunny', 'chick'].forEach(k => { sheet['toy-' + k] = [() => toy(k), 2.7, k === 'bunny' ? 4.2 : 3.5, k === 'bunny' ? 0.62 : 0.3, 92]; });
+Object.assign(sheet, {
+  'sea-boot': [boot, 2.4, 2.4, 0, 50], 'sea-boat': [boat, 5.2, 3.2, 0.55, 80], 'sea-hook': [hook, 2.0, 2.2, 0.2, 60], 'sea-weed': [() => weed('#1f9a63'), 2.4, 3.2, 1.3, 64],
+  'basket-back': [() => basket(false), 4.4, 4.2, 0.35, 92], 'basket-front': [() => basket(true), 4.4, 3.0, -0.5, 92],
+  'claw-open': [() => claw(1), 3.2, 2.8, -0.45, 72], 'claw-half': [() => claw(0.45), 3.2, 2.8, -0.45, 72], 'claw-shut': [() => claw(0.05), 3.2, 2.8, -0.45, 72],
+  'claw-booth': [booth, 8.7, 8.9, 0.05, 84], 'claw-balls': [balls, 8.0, 2.4, -0.3, 80],
+});
+Object.assign(sheet, {
+  'bird-0': [() => { const g = toy('chick', 1); g.rotation.y = 0.75; return g; }, 3.6, 3.7, 0.3, 60], 'bird-1': [() => { const g = toy('chick', -1); g.rotation.y = 0.75; return g; }, 3.6, 3.7, 0.3, 60],
+  'mole-plain': [() => mole(false), 2.5, 3.2, 0.1, 84], 'mole-gold': [() => mole(true), 2.7, 3.9, 0.45, 84], 'mole-mallet': [mallet, 2.4, 3.8, -0.6, 60],
+  'bush-a': [() => bush([[-0.7, 0.3, 0.72], [0.3, 0.12, 1.05], [0.95, 0.05, 0.66]]), 3.8, 2.6, 0, 80], 'bush-b': [() => bush([]), 3.8, 2.6, 0, 80],
+  'egg-0': [() => egg(0), 2.4, 3.0, 0, 90], 'egg-1': [() => egg(1), 2.4, 3.0, 0, 90], 'egg-2': [() => egg(2), 2.4, 3.0, 0, 90], 'egg-top': [() => shell(true), 2.4, 2.4, 0.6, 80], 'egg-low': [() => shell(false), 2.4, 2.4, -0.6, 80],
+  'egg-yolk': [yolk, 2.6, 1.6, 0.1, 70], 'egg-bowl-back': [() => bowl(false), 4.7, 3.0, -0.4, 84], 'egg-bowl-front': [() => bowl(true), 4.7, 2.4, -0.7, 84],
+});
 LAYERS.forEach(([r, a, b, c], i) => { sheet[`cake-${i + 1}`] = [() => cakeLayer(r, a, b, c, i * 1.7), r * 2 + 0.6, 2.1, 0.5, 100]; });
 const GROW = 22, BLOOM = 8;
 for (let i = 0; i < GROW + BLOOM; i++) sheet[`sprout-${String(i).padStart(2, '0')}`] = [() => sprout(Math.min(1, i / (GROW - 1)), Math.max(0, (i - GROW + 1) / BLOOM)), 4.4, 4.6, 1.35, 72];

@@ -1,0 +1,2 @@
+:root { --card: #2fa866; --cta: #ffcf26; --on-cta: #0b2818; }
+canvas, .drag { touch-action: none; }

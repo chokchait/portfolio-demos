@@ -12,6 +12,14 @@ const GAMES = {
   jar: { title: 'Fill your jar', sprites: /^(jar-|sweet-)/ },
   plant: { title: 'Water the bulb', sprites: /^(vase-|water|roots|can$|bulb-|sprout-)/ },
   cake: { title: 'Stack the cake', sprites: /^cake-/ },
+  fish: { title: 'Go fishing', sprites: /^(fish|sea)-/ },
+  toss: { title: 'Fill the basket', sprites: /^(basket-|sweet-(mango|strawberry|pistachio))/ },
+  claw: { title: 'Claw machine', sprites: /^(claw|toy)-/ },
+  trail: { title: 'Walk the path', sprites: /^toy-(frog|bear)/ },
+  bush: { title: 'Who is hiding?', sprites: /^(bush-|toy-)/ },
+  bird: { title: 'Fly, chick', sprites: /^bird-/ },
+  egg: { title: 'Crack the eggs', sprites: /^egg-/ },
+  mole: { title: 'Bop the mole', sprites: /^(mole-|toy-bunny)/ },
 };
 const fill = (text, values) => text.replace(/\{\{([\w:-]+)\}\}/g, (all, key) => {
   if (key.startsWith('font:')) return inline(`art/fonts/${key.slice(5)}.woff2`, 'font/woff2');
